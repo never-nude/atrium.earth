@@ -585,9 +585,11 @@ async function check(engine, viewport, route, motion = 'reduce') {
         // External analytics must not make a static-site smoke check fail.
         await page.route('https://cloud.umami.is/**', route => route.fulfill({ status: 204 }));
         // The model CDN permits Atrium's origin. Serve its original bytes to loopback QA.
+        // Spatial rooms buffer complete models through the loopback relay.
+        const modelRelayTimeout = route.id === 'spatial-museum' ? 30_000 : 15_000;
         if (localOrigin) await page.route(/^https:\/\/models\.atrium\.earth\/models\/(?:previews|first-views)\/.+\.glb$/, async route => {
           try {
-            const response = await readBrowserModel(route.request().url(), { timeout: 15000 });
+            const response = await readBrowserModel(route.request().url(), { timeout: modelRelayTimeout });
             await route.fulfill({ ...response, headers: { ...response.headers, 'access-control-allow-origin': new URL(origin).origin } });
           } catch (error) {
             errors.push(`First model delivery attempt failed for ${route.request().url()}: ${error.message}`);
