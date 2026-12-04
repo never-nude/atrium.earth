@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   upload:
-    if: ${{ inputs.manifest != 'docs/ingest/2026-11-16-step4-pages-copy.json' }}
+    if: ${{ inputs.manifest != 'docs/ingest/2026-11-16-step4-pages-copy.json' && inputs.manifest != 'docs/ingest/global-200-20261204-draft-transfer.json' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -138,3 +138,58 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 90
+
+  global-200:
+    # Draft release metadata requires a token with repository push access.
+    permissions:
+      contents: write
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/release-135-models-20261204' && inputs.manifest == 'docs/ingest/global-200-20261204-draft-transfer.json' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/
+            /docs/ingest/global-200-20261204-reviewed.json
+            /docs/ingest/global-200-20261204-draft-transfer.json
+            /src/data/previews.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify exact draft assets and stage approved 3D files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MANIFEST: ${{ inputs.manifest }}
+          SHARD: ${{ matrix.shard }}
+        run: python3 scripts/stage-global-200-transfer.py
+      - name: Upload immutable models and verify complete public readbacks
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: >-
+          node scripts/upload-previews-r2.mjs
+          --input=.atrium-ingest/reviewed-preview-upload/slugs.txt
+          --previews=.atrium-ingest/reviewed-preview-upload/previews.json
+          --previews-dir=.atrium-ingest/reviewed-preview-upload/models
+          --report=.atrium-ingest/reviewed-preview-upload/report.json
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: release-135-model-shard-${{ matrix.shard }}
+          path: |
+            .atrium-ingest/reviewed-preview-upload/report.json
+            .atrium-ingest/reviewed-preview-upload/source-proof.json
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14
