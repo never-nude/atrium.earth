@@ -9,22 +9,12 @@ export function selectHomepageWorks({ programme, reviewed, previews, date, roomW
     used.add(work.slug);
     return work;
   }
-  // Curator-selected lead for What Survives, subject to existing homepage
-  // approval and preview-size checks, with the normal lead as fallback.
-  const iznikLead = programme.focus.slug === 'what-survives'
-    ? programme.focus.works.find(work => work.slug === 'asia/iznik-jug-english-mounts-fitzwilliam'
-      && reviewedSlugs.has(work.slug) && isPreviewBudgetEligible(work, previews) && !used.has(work.slug))
-    : null;
-  const lead = reserve(iznikLead ?? exhibitionLeadForDate(programme.focus, reviewedSlugs, previews, date, used));
+  const unreserved = work => !used.has(work.slug);
+  const lead = reserve(exhibitionLeadForDate(programme.focus, reviewedSlugs, previews, date, used));
   if (!lead) throw new Error(`Homepage exhibition ${programme.focus.slug} needs a distinct reviewed lead within the auto-start budget.`);
 
-  // Curator-selected homepage comparison. Keep the existing editorial ordering
-  // as fallback if either seated figure is already reserved for another slot.
-  const seatedPair = programme.pairings.find(({ a, b }) =>
-    new Set([a.slug, b.slug]).has('rodin/the-thinker')
-    && new Set([a.slug, b.slug]).has('sub-saharan-africa/seated-figure-middle-niger')
-    && !used.has(a.slug) && !used.has(b.slug));
-  const pair = seatedPair ?? programme.pairings.find(({ a, b }) => !used.has(a.slug) && !used.has(b.slug));
+  // Keep the scheduled comparison intact when an earlier slot already uses a work.
+  const pair = programme.pairings.find(({ a, b }) => unreserved(a) && unreserved(b));
   if (pair) {
     reserve(pair.a);
     reserve(pair.b);
@@ -33,13 +23,16 @@ export function selectHomepageWorks({ programme, reviewed, previews, date, roomW
     .slice(0, 2)
     .map(exhibition => ({ exhibition, work: reserve(exhibitionLeadForDate(exhibition, reviewedSlugs, previews, date, used)) }));
 
-  const roomWork = reserve(roomWorks.find(work => reviewedSlugs.has(work.slug) && !used.has(work.slug)));
-  const spatialWork = reserve(spatialWorks.find(work => !used.has(work.slug)));
+  const roomWork = reserve(rotateContextWork(
+    roomWorks.filter(work => reviewedSlugs.has(work.slug) && unreserved(work)),
+    date, `room:${programme.room?.id ?? 'homepage'}`,
+  ));
+  const spatialWork = reserve(rotateContextWork(spatialWorks.filter(unreserved), date, 'homepage:ar-vr'));
   const wingCards = wings.map(({ wing, count }) => ({
     wing,
     count,
     featured: reserve(rotateContextWork(
-      reviewed.filter(work => work.wing === wing.id && !used.has(work.slug) && isPreviewBudgetEligible(work, previews)),
+      reviewed.filter(work => work.wing === wing.id && unreserved(work) && isPreviewBudgetEligible(work, previews)),
       date, `wing:${wing.id}`,
     )),
   }));
