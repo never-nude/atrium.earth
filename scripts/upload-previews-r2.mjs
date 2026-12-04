@@ -68,7 +68,7 @@ async function putObject({ endpoint, bucket, key, body, hash, credentials }) {
     payloadHash: hash,
     ...credentials,
   });
-  const response = await fetch(url, { method: 'PUT', headers, body });
+  const response = await fetch(url, { method: 'PUT', headers: { ...headers, connection: 'close' }, body, signal: AbortSignal.timeout(45000) });
   if (!response.ok) {
     const text = (await response.text()).slice(0, 400);
     const error = new Error(`R2 PUT ${response.status} ${response.statusText}: ${text}`);
@@ -78,7 +78,7 @@ async function putObject({ endpoint, bucket, key, body, hash, credentials }) {
 }
 
 async function verifyPublic(url, hash, bytes) {
-  const response = await fetch(url);
+  const response = await fetch(url, { headers: { connection: 'close' }, signal: AbortSignal.timeout(45000) });
   if (!response.ok) throw new Error(`public GET ${response.status} ${response.statusText}`);
   const body = Buffer.from(await response.arrayBuffer());
   if (body.length !== bytes) throw new Error(`public size ${body.length} != ${bytes}`);
