@@ -533,6 +533,39 @@ async function checkArtworkFullscreen(page, viewer, canvas) {
   }
 }
 
+async function checkHomepageHero(page, viewport) {
+  const hero = page.locator('.home-programme-hero');
+  const layout = await hero.evaluate(element => {
+    const stage = element.querySelector('[data-stage][data-glb]:not([data-glb=""])');
+    const title = element.querySelector('#v3-home-title');
+    if (!stage || !title) throw new Error('The homepage hero must show an interactive sculpture and a title');
+    const heroBounds = element.getBoundingClientRect();
+    const stageBounds = stage.getBoundingClientRect();
+    return {
+      featuredWork: element.dataset.featuredWork,
+      widthRatio: stageBounds.width / heroBounds.width,
+      centerOffset: (stageBounds.left + stageBounds.width / 2) - (heroBounds.left + heroBounds.width / 2),
+      heroWidth: heroBounds.width,
+      stageHeight: stageBounds.height,
+      stageBottom: stageBounds.bottom,
+      titleTop: title.getBoundingClientRect().top,
+    };
+  });
+  if (layout.stageHeight <= 0 || layout.widthRatio <= 0) throw new Error('The homepage sculpture stage must be visible');
+  if (viewport.width >= 1100 && (layout.widthRatio < 0.9 || Math.abs(layout.centerOffset) > layout.heroWidth * 0.02)) {
+    throw new Error('The sculpture stage must span the hero and be horizontally centered on desktop');
+  }
+  if (viewport.width <= 800 && layout.stageBottom > layout.titleTop + 1) {
+    throw new Error('The homepage sculpture stage must appear above the title on phones');
+  }
+  const record = hero.getByRole('link', { name: 'View object', exact: true });
+  const expectedRecord = new URL(`works/${layout.featuredWork}/`, page.url());
+  const href = await record.getAttribute('href');
+  if (!layout.featuredWork || !href || new URL(href, page.url()).href !== expectedRecord.href) {
+    throw new Error('The homepage hero record link must open the featured sculpture');
+  }
+}
+
 async function check(engine, viewport, route, motion = 'reduce') {
   let browserServer, browser, context, page;
   const errors = [];
@@ -608,6 +641,7 @@ async function check(engine, viewport, route, motion = 'reduce') {
         await phase('font readiness', () => page.evaluate(() => Promise.race([document.fonts.ready, new Promise(resolve => setTimeout(resolve, 1500))])));
         await phase('install axe', () => page.addScriptTag({ path: axePath }));
         Object.assign(result, await phase('page measurements', () => page.evaluate(measurePage, viewport.width === 390)));
+        if (route.id === 'homepage') await phase('homepage hero layout', () => checkHomepageHero(page, viewport));
         await phase('route behaviour', async () => {
           if (route.id === 'collection') {
             const search = page.locator('[data-v3-search]');

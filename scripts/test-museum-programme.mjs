@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { buildFeaturedSelection, HOMEPAGE_PREVIEW_LIMIT } from '../src/lib/featured-selection.mjs';
+import { firstViewFor } from '../src/lib/first-view-models.mjs';
 import { selectHomepageWorks } from '../src/lib/homepage-selection.mjs';
-import { AUTO_START_MODEL_LIMIT } from '../src/lib/viewer-preview.mjs';
+import { AUTO_START_MODEL_LIMIT, isWithinInitialPreviewBudget } from '../src/lib/viewer-preview.mjs';
 import {
   buildMuseumProgramme, exhibitionLeadForDate, isPreviewBudgetEligible, parseProgrammeDate, programmeCalendar, rotateContextWork,
   GENERAL_HERO_PROMPT, PROGRAMME_LAYOUTS, PROGRAMME_SECTIONS,
@@ -15,7 +16,9 @@ const programmesBefore = JSON.stringify(programmes);
 const content = read('../src/data/v3-content.json');
 const review = read('../src/data/featured-works.json');
 const reviewBefore = JSON.stringify(review);
-const previews = read('../src/data/previews.json');
+const firstViews = read('../src/data/first-view-models.json');
+const previews = Object.fromEntries(Object.entries(read('../src/data/previews.json'))
+  .map(([slug, original]) => [slug, firstViewFor(slug, original, firstViews[slug]) ?? original]));
 const renders = new Set(read('../src/data/renders.json'));
 const visible = read('../src/data/catalog.json').filter(work => !work.hidden)
   .map(work => ({ ...work, hasPreview: Boolean(previews[work.slug]?.url) }));
@@ -23,7 +26,8 @@ const bySlug = new Map(visible.map(work => [work.slug, work]));
 const reviewed = buildFeaturedSelection(review, visible, renders);
 const approved = new Set(review.works.filter(work => work.homepage).map(work => work.slug));
 const homepageWorks = reviewed.filter(work => approved.has(work.slug));
-const eligible = homepageWorks.filter(work => previews[work.slug]?.bytes > 0 && previews[work.slug].bytes <= HOMEPAGE_PREVIEW_LIMIT);
+const eligible = homepageWorks.filter(work => isPreviewBudgetEligible(work, previews));
+const heroEligible = eligible.filter(work => isWithinInitialPreviewBudget(previews[work.slug].bytes));
 const baseExhibitionSource = fs.readFileSync(new URL('../src/lib/v2.ts', import.meta.url), 'utf8');
 const baseAccents = new Map([...baseExhibitionSource.matchAll(/\bslug: '([^']+)'[\s\S]*?\baccent: '(#[a-f\d]{6})'/gu)].map(match => [match[1], match[2]]));
 const exhibitions = [
@@ -70,7 +74,7 @@ for (const focus of programmes.focuses) {
   assert.equal(focus.accent, undefined, 'Programme records do not duplicate exhibition color identities.');
 }
 assert.equal(reviewed.length, 250, 'The explicit featured membership remains unchanged.');
-assert.ok(eligible.length >= 7);
+assert.ok(heroEligible.length >= 7);
 assert.ok(surfacePair, 'The replacement surface comparison resolves from the reviewed catalogue.');
 assert.ok(rejectedPair, 'Excluding a homepage pairing preserves its catalogue entry.');
 assert.ok(homepagePairings.includes(surfacePair));
@@ -117,10 +121,10 @@ for (let week = 0; week < 32; week += 1) {
   assert.equal(programme.heroQueue.length, 7);
   assert.equal(new Set(programme.heroQueue.map(work => work.slug)).size, 7);
   const focus = new Set(programme.focus.works.map(work => work.slug));
-  const focusEligible = eligible.filter(work => focus.has(work.slug));
+  const focusEligible = heroEligible.filter(work => focus.has(work.slug));
   const focusSlots = Math.min(4, focusEligible.length);
   assert.ok(programme.heroQueue.slice(0, focusSlots).every(work => focus.has(work.slug)));
-  if (eligible.filter(work => !focus.has(work.slug)).length >= 7 - focusSlots) {
+  if (heroEligible.filter(work => !focus.has(work.slug)).length >= 7 - focusSlots) {
     assert.ok(programme.heroQueue.slice(focusSlots).every(work => !focus.has(work.slug)));
   }
   const dailyHeroes = [];
@@ -131,7 +135,7 @@ for (let week = 0; week < 32; week += 1) {
     assert.equal(daily.layout, programme.layout);
     assert.equal(daily.hero, programme.heroQueue[offset]);
     assert.ok(approved.has(daily.hero.slug));
-    assert.ok(previews[daily.hero.slug].bytes <= HOMEPAGE_PREVIEW_LIMIT);
+    assert.ok(previews[daily.hero.slug].bytes <= AUTO_START_MODEL_LIMIT);
     assert.ok(previews[daily.hero.slug].bytes > 0);
     assert.equal(daily.heroPrompt, focus.has(daily.hero.slug) ? daily.focusIntro : GENERAL_HERO_PROMPT);
   }
@@ -164,7 +168,7 @@ assert.notDeepEqual(forDate('2026-11-02').heroQueue, forDate('2027-06-14').heroQ
 // A single contextual work never forces seven copies: the broader approved pool
 // fills the week, preferring geographic groups not already in the queue.
 const sample = Array.from({ length: 12 }, (_, index) => ({ slug: `sample-${index}`, hasPreview: true, wing: index < 6 ? 'europe' : ['asia', 'africa', 'americas-oceania'][index % 3] }));
-const samplePreviews = Object.fromEntries(sample.map(work => [work.slug, { bytes: HOMEPAGE_PREVIEW_LIMIT }]));
+const samplePreviews = Object.fromEntries(sample.map(work => [work.slug, { bytes: AUTO_START_MODEL_LIMIT }]));
 const sampleFocus = { slug: 'single', works: [sample[0]], invitation: 'Look closely.' };
 const single = buildMuseumProgramme({ date: '2026-11-02', exhibitions: [sampleFocus], homepageWorks: sample, previews: samplePreviews });
 assert.equal(single.heroQueue[0], sample[0]);
@@ -203,7 +207,7 @@ const canonicalAccent = buildMuseumProgramme({ date: '2026-11-02', programmes: a
 assert.equal(canonicalAccent.accent, '#a0b0c0');
 const fallbackAccent = buildMuseumProgramme({ date: '2026-11-02', programmes: accentConfig, exhibitions: [{ ...sampleFocus, accent: 'invalid' }], homepageWorks: sample, previews: samplePreviews });
 assert.equal(fallbackAccent.accent, '#c0d0e0');
-assert.equal(isPreviewBudgetEligible(sample[0], samplePreviews), true, 'The exact 15 MiB boundary is eligible.');
+assert.equal(isPreviewBudgetEligible(sample[0], { [sample[0].slug]: { bytes: HOMEPAGE_PREVIEW_LIMIT } }), true, 'The exact 15 MiB boundary is eligible for contextual review.');
 assert.equal(isPreviewBudgetEligible({ ...sample[0], hidden: true }, samplePreviews), false);
 assert.equal(isPreviewBudgetEligible({ ...sample[0], hasPreview: false }, samplePreviews), false);
 assert.equal(isPreviewBudgetEligible({ slug: sample[0].slug }, samplePreviews), false);
@@ -215,7 +219,7 @@ const small = buildMuseumProgramme({ date: '2026-11-08', exhibitions: [sampleFoc
 assert.equal(small.heroQueue.length, 3, 'A reduced approved pool stays small rather than padding with duplicates or unreviewed works.');
 assert.equal(new Set(small.heroQueue).size, 3);
 assert.ok(small.heroQueue.includes(small.hero));
-const overBudget = { ...samplePreviews, 'sample-0': { bytes: HOMEPAGE_PREVIEW_LIMIT + 1 }, 'sample-1': { bytes: 0 } };
+const overBudget = { ...samplePreviews, 'sample-0': { bytes: AUTO_START_MODEL_LIMIT + 1 }, 'sample-1': { bytes: 0 } };
 const budgeted = buildMuseumProgramme({ date: '2026-11-02', exhibitions: [sampleFocus], homepageWorks: [...sample, sample[2]], previews: overBudget });
 assert.ok(!budgeted.heroQueue.some(work => work.slug === 'sample-0' || work.slug === 'sample-1'));
 assert.equal(new Set(budgeted.heroQueue.map(work => work.slug)).size, 7);
@@ -247,10 +251,12 @@ const selectionArgs = {
 const distinct = selectHomepageWorks(selectionArgs);
 assert.ok(distinct.pair, 'Choose the next approved comparison instead of breaking the pair.');
 assert.notEqual(distinct.pair, surfacePair);
+const contextualLeads = { exhibition: new Set(), room: new Set(), spatial: new Set() };
 for (let offset = 0; offset < 224; offset++) {
   const date = new Date(anchor + offset * DAY);
   const programme = buildMuseumProgramme({ ...inputs, date });
-  const selection = selectHomepageWorks({ ...selectionArgs, programme, date });
+  const roomWorks = programme.room.slugs.map(slug => bySlug.get(slug)).filter(Boolean);
+  const selection = selectHomepageWorks({ ...selectionArgs, programme, date, roomWorks });
   assert.ok(selection.pair, `Keep a full comparison on ${date.toISOString()}`);
   const workSlots = [
     programme.hero, selection.lead, selection.pair?.a, selection.pair?.b,
@@ -259,8 +265,16 @@ for (let offset = 0; offset < 224; offset++) {
   assert.equal(new Set(workSlots.map(work => work.slug)).size, workSlots.length, date.toISOString());
   assert.deepEqual(new Set(selection.usedSlugs), new Set(workSlots.map(work => work.slug)));
   assert.ok(previews[selection.lead.slug].bytes <= AUTO_START_MODEL_LIMIT);
+  if (selection.roomWork) assert.ok(roomWorks.includes(selection.roomWork));
+  assert.ok(selectionArgs.spatialWorks.includes(selection.spatialWork));
+  if (programme.focus.slug === 'what-survives') contextualLeads.exhibition.add(selection.lead.slug);
+  if (selection.roomWork) contextualLeads.room.add(selection.roomWork.slug);
+  contextualLeads.spatial.add(selection.spatialWork.slug);
   assert.equal(selection.teasers.length, 2);
   assert.equal(selection.newest.length, 4);
+}
+for (const [slot, leads] of Object.entries(contextualLeads)) {
+  assert.ok(leads.size > 1, `The ${slot} spotlight rotates through its reviewed works.`);
 }
 
 const atCap = { slug: 'at-cap', hasPreview: true };
@@ -305,4 +319,4 @@ assert.notEqual(invalidDateCheck.status, 0);
 assert.match(invalidDateCheck.stderr, /Invalid programme date/u);
 
 assert.equal(JSON.stringify(programmes), programmesBefore, 'Programme comparison decisions remain immutable.');
-console.log(`Museum programme passed: 8 four-week focuses, 1 fixed layout, ${eligible.length} budgeted homepage-approved heroes; 32 UTC weeks, 28-day boundaries, comparison spotlights/exclusions and immutable inputs checked.`);
+console.log(`Museum programme passed: 8 four-week focuses, ${heroEligible.length} homepage-approved heroes within 3 MB, 32 UTC weeks, contextual rotation, comparison spotlights/exclusions and immutable inputs checked.`);

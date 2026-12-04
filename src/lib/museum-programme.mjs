@@ -103,8 +103,8 @@ function buildHeroQueue(homepageWorks, previews, focusSlugs, weekKey) {
   // Homepage approval is a separate existing review. The caller supplies only
   // homepageFeaturedWorks, never all featured works or newly imported records.
   const eligible = uniqueBy(homepageWorks ?? [], work => work.slug)
-    .filter(work => isPreviewBudgetEligible(work, previews));
-  if (!eligible.length) throw new Error('The museum programme needs a homepage-approved hero within the 15 MiB preview budget.');
+    .filter(work => isPreviewBudgetEligible(work, previews) && isWithinInitialPreviewBudget(previews[work.slug].bytes));
+  if (!eligible.length) throw new Error('The museum programme needs a homepage-approved hero within the auto-start preview budget.');
   const queueLength = Math.min(7, eligible.length);
   const queue = [];
   const inFocus = eligible.filter(work => focusSlugs.has(work.slug));

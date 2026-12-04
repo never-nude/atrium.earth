@@ -14,7 +14,6 @@ import { selectHomepageWorks } from '../lib/homepage-selection.mjs';
 import spatialManifest from '../../public/spatial-museum/collection-manifest.json';
 import { inlinePreviewMap as previews, featuredWorks, workBySlug, type Work } from '../lib/catalog';
 import { withBase } from '../lib/urls';
-import { arVrCount, arVrFeatured } from '../lib/spatial-catalog';
 import { shortWorkTitle } from '../lib/work-titles';
 import { wingSummaries } from '../lib/wings';
 
@@ -23,12 +22,15 @@ const room = currentProgramme.room ?? spatialManifest.rooms[0];
 const selection = selectHomepageWorks({
   programme: currentProgramme, reviewed: featuredWorks, previews, date: programmeDate,
   roomWorks: (room?.slugs ?? []).map(workBySlug).filter((work): work is Work => Boolean(work)),
-  spatialWorks: arVrFeatured, wings: wingSummaries, newestWorks: [...curatedRecentWorks, ...newestWorks],
+  spatialWorks: featuredWorks.filter(work => work.spatialAccess.enabled),
+  wings: wingSummaries, newestWorks: [...curatedRecentWorks, ...newestWorks],
 });
 const isDiscobolus = featuredWork.slug === 'discobolus';
-const heroTransform = isDiscobolus
-  ? { ...featuredWork.modelTransform, viewDirection: [0.8, 0.25, -0.65] }
-  : featuredWork.modelTransform;
+const heroTransform = {
+  fit: 1.1,
+  ...featuredWork.modelTransform,
+  ...(isDiscobolus && { viewDirection: [0.8, 0.25, -0.65] }),
+};
 const heroAppearance = {
   ...featuredWork.materialAppearance,
   backdropTop: '#1c2b41',
@@ -45,6 +47,9 @@ const recorded = (value: string) => value && !/not yet recorded|pending|unassign
 const heroMaker = recorded(featuredWork.maker);
 const heroDate = recorded(featuredWork.displayDate);
 const heroMedium = recorded(featuredWork.medium);
+const heroTitle = shortWorkTitle(featuredWork.title);
+const heroHref = withBase(v3WorkRoute(featuredWork));
+const heroCredit = [heroMaker, heroDate].filter(Boolean).join(' · ');
 const heroAlt = [
   `${[featuredWork.title, heroMaker, heroDate].filter(Boolean).join(', ')}.`,
   heroMedium ? `${heroMedium} sculpture in a still view against a dark ground.` : 'Still view of the sculpture against a dark ground.',
@@ -56,7 +61,7 @@ const heroAlt = [
   description={`Explore ${collectionCount.toLocaleString('en-US')} works of art and craftsmanship in 3D, from antiquity to today. Discover exhibitions, galleries, and immersive AR and VR experiences.`}
   image={featuredWork.thumbnailImage}
 >
-  <div class="home-programme" data-programme data-programme-week={currentProgramme.weekKey} data-programme-day={currentProgramme.dayKey} data-programme-layout={currentProgramme.layout} data-programme-hero={featuredWork.slug} style={`--home-programme-accent:${currentProgramme.accent}`}>
+  <div class="home-programme" data-programme data-programme-week={currentProgramme.weekKey} data-programme-day={currentProgramme.dayKey} data-programme-layout={currentProgramme.layout} data-programme-hero={featuredWork.slug}>
   <section class="v3-hero home-programme-hero" aria-labelledby="v3-home-title" data-home-section="hero" data-featured-work={featuredWork.slug}>
     <div class="v3-hero__viewer">
       <Viewer
@@ -80,23 +85,17 @@ const heroAlt = [
 
     <div class="v3-hero__veil" aria-hidden="true"></div>
     <div class="v3-hero__copy">
-      <p class="v3-kicker">A museum you can move through</p>
-      <h1 id="v3-home-title" class="v3-display">What hands<br />have made.</h1>
-      <p class="v3-hero__lede">Explore human ingenuity and craftsmanship, from antiquity to today. Turn objects in 3D and discover the stories behind them.</p>
+      <p class="v3-kicker">Digital sculpture museum · {collectionCount.toLocaleString('en-US')} works</p>
+      <h1 id="v3-home-title" class="v3-display">{heroTitle}</h1>
+      <p class="v3-hero__lede">Drag to turn the sculpture in 3D.</p>
       <div class="v3-actions">
-        <a class="v3-button v3-button--light" href={withBase('/exhibitions/what-survives/')}>Explore What Survives <span aria-hidden="true">→</span></a>
-        <a class="v3-button v3-button--ghost" href={withBase('/collection/')}>Browse all works <span aria-hidden="true">↗</span></a>
+        <a class="v3-button v3-button--light" href={heroHref}>View object</a>
+        <a class="v3-button v3-button--ghost" href={withBase('/collection/')}>Browse all works</a>
       </div>
-      <p class="home-hero-prompt"><span>Look closely</span>{currentProgramme.heroPrompt}</p>
     </div>
 
-    <div class="v3-hero__object">
-      <span>Featured work</span>
-      <strong>{shortWorkTitle(featuredWork.title)}</strong>
-      <span>{[heroMaker, heroDate || 'Date unrecorded'].filter(Boolean).join(' · ')}</span>
-      <a class="v3-hero__record-link" href={withBase(v3WorkRoute(featuredWork))}>View this work <span aria-hidden="true">↗</span></a>
-    </div>
-    <a class="v3-hero__continue" href="#v3-home-content">Explore more <span>↓</span></a>
+    {heroCredit && <p class="v3-hero__object">{heroCredit}</p>}
+    <a class="v3-hero__continue" href="#featured-exhibition">Explore more <span aria-hidden="true">↓</span></a>
   </section>
 
   <div id="v3-home-content"></div>
@@ -129,7 +128,7 @@ const heroAlt = [
     <p class="v3-kicker">06 / A different starting point</p>
     <h2 id="random-title">Discover something unexpected.</h2>
     <p>Let chance lead you to an object, a place, or a story you might have missed.</p>
-    <a class="v3-random__button" href={withBase(v3WorkRoute(featuredWork))} data-random-work={withBase('/collection/data/chance.json')}>Choose a work <span>↗</span></a>
+    <a class="v3-random__button" href={heroHref} data-random-work={withBase('/collection/data/chance.json')}>Choose a work <span>↗</span></a>
   </section>
 
   </div>
@@ -168,63 +167,96 @@ const heroAlt = [
 </V3Layout>
 
 <style>
-  .home-programme-hero { border-top: 2px solid var(--home-programme-accent, var(--v3-signal)); }
-  .home-programme-hero { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); grid-template-rows: 1fr auto; height: auto; min-height: min(680px, calc(100svh - 74px)); padding: 32px var(--v3-pad); column-gap: 32px; }
-  .home-programme-hero > .v3-hero__viewer { position: relative; inset: auto; grid-column: 2; grid-row: 1; --hero-artwork-height: clamp(370px, 57svh, 610px); height: auto; }
-  .home-programme-hero :global(.viewer:not(:fullscreen):not([data-viewer-expanded])) { height: auto; }
-  .home-programme-hero :global(.viewer:not(:fullscreen):not([data-viewer-expanded]) > .model-stage) { height: var(--hero-artwork-height); }
-  /* The recovery JPEG still has the original backdrop. */
-  .home-programme-hero :global(.model-stage:not([data-rendered-still]) [data-poster]:is([src*="/thumb.jpg"], [src*="/thumb-"][src$=".jpg"])) {
+  .home-programme-hero {
+    --hero-height: max(620px, calc(100svh - var(--studio-header-height)));
+    --hero-artwork-height: calc(var(--hero-height) - 110px);
+    display: block;
+    height: var(--hero-height);
+    min-height: 0;
+    padding: 0;
+    isolation: isolate;
+    background: radial-gradient(85% 95% at 55% 35%, #24334b, #15243a 64%, var(--v3-void));
+  }
+  .home-programme-hero > .v3-hero__viewer { position: absolute; inset: 0; height: 100%; margin: 0; }
+  .home-programme-hero :global(.viewer:not(:fullscreen):not([data-viewer-expanded]) > .model-stage) {
+    height: var(--hero-artwork-height);
+  }
+  /* WebP thumbnails and recovered JPEGs share the same baked-in background. */
+  .home-programme-hero :global(.viewer:not(:fullscreen):not([data-viewer-expanded]) .model-stage:not([data-rendered-still]) [data-poster]) {
     inset: 50% auto auto 50%;
     width: min(100%, calc(var(--hero-artwork-height) * .8));
-    height: auto;
+    height: 100%;
     min-height: 0;
     transform: translate(-50%, -50%);
-    mask-image: linear-gradient(to right, transparent, black 15% 85%, transparent),
-      linear-gradient(to bottom, transparent, black 12% 88%, transparent);
-    mask-composite: intersect;
+    mask-image: radial-gradient(ellipse farthest-side, black 74%, transparent);
   }
   .home-programme-hero :global(.viewer:not(:fullscreen):not([data-viewer-expanded]) > .viewer-start) { justify-content: center; }
-  .home-programme-hero :global(.home-featured-controls) { margin: 0; border-top: 0; flex-wrap: wrap; }
+  .home-programme-hero :global(.home-featured-controls) { width: fit-content; max-width: calc(100% - 2 * var(--v3-pad)); margin: 0 auto; padding: 0; border: 0; gap: 4px; }
   .home-programme-hero :global(.home-featured-controls:not(:has([data-immersive-tools]:not([hidden])))) { display: none; }
-  .home-programme-hero :global(.viewer:not(:fullscreen):not([data-viewer-expanded]) .home-featured-controls .immersive-tools:not([hidden])) { display: flex !important; position: static; flex: 1 1 auto; justify-content: flex-start; gap: 2px; padding: 0; border: 0; border-radius: 0; background: transparent; backdrop-filter: none; transform: none; }
-  .home-programme-hero :global(.viewer:not(:fullscreen):not([data-viewer-expanded]) .home-featured-controls .immersive-light) { position: relative; }
-  .home-programme-hero :global(.viewer:not(:fullscreen):not([data-viewer-expanded]) .home-featured-controls .immersive-light[open]) { width: 100%; }
-  .home-programme-hero :global(.viewer:not(:fullscreen):not([data-viewer-expanded]) .home-featured-controls .immersive-light__panel) { position: static; width: 100%; margin-top: 8px; box-shadow: none; }
+  .home-programme-hero :global(.viewer:not(:fullscreen):not([data-viewer-expanded]) .home-featured-controls .immersive-tools:not([hidden])) { display: flex !important; }
+  .home-programme-hero :global(.home-featured-controls .immersive-light__panel) { width: min(232px, calc(100vw - 2 * var(--v3-pad))); }
   .home-programme-hero :global(.viewer:is(:fullscreen, [data-viewer-expanded]) .home-featured-controls .immersive-tools:not([hidden])) { display: flex !important; position: absolute; inset: auto 12px max(28px, env(safe-area-inset-bottom)) 12px; transform: none; }
-  .home-programme-hero > .v3-hero__copy { position: relative; inset: auto; grid-column: 1; grid-row: 1 / 3; align-self: center; width: auto; max-width: 580px; margin: 0; padding: 20px 0; }
-  .home-programme-hero .v3-hero__copy h1 { margin: 18px 0; font-size: clamp(42px, 5.2vw, 78px); line-height: 1.06; }
-  .home-programme-hero > .v3-hero__object { position: relative; inset: auto; grid-column: 2; grid-row: 2; justify-self: center; display: grid; justify-items: center; gap: 4px; max-width: 54ch; margin: 8px 0 0; padding: 0; text-align: center; }
-  .home-programme-hero .v3-hero__object strong { display: block; font-size: 15px; }
-  .home-programme-hero .v3-hero__object > span:first-child { font-size: max(var(--atrium-text-floor, 0px), 11px); }
-  .home-programme-hero .v3-hero__object span + span::before { content: none; }
-  .home-programme-hero .v3-hero__record-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--v3-signal); text-underline-offset: 4px; }
-  .home-programme-hero > .v3-hero__veil, .home-programme-hero > .v3-hero__continue { display: none; }
-  .home-hero-prompt { max-width: 38ch; margin: 22px 0 0; padding-left: 14px; border-left: 2px solid var(--home-programme-accent); color: var(--v3-muted); font-size: 12px; line-height: 1.65; }
-  .home-hero-prompt > span { display: block; margin-bottom: 5px; color: var(--home-programme-accent); font-size: max(var(--atrium-text-floor, 0px), 11px); font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
+  .home-programme-hero > .v3-hero__veil {
+    display: block;
+    background: linear-gradient(90deg, #0e1626ba, transparent 49%),
+      linear-gradient(0deg, #0e1626 0%, transparent 32%);
+  }
+  .home-programme-hero > .v3-hero__copy {
+    position: absolute;
+    inset: auto auto clamp(52px, 9svh, 108px) var(--v3-pad);
+    z-index: 8;
+    width: min(31%, 460px);
+    margin: 0;
+    padding: 0;
+    pointer-events: none;
+  }
+  .home-programme-hero .v3-kicker { margin: 0 0 13px; color: var(--v3-muted); }
+  .home-programme-hero .v3-hero__copy h1 {
+    max-width: none;
+    margin: 0 0 14px;
+    font-size: clamp(42px, 5vw, 82px);
+    font-weight: 400;
+    line-height: .98;
+    overflow-wrap: anywhere;
+  }
+  .home-programme-hero .v3-actions { margin-top: 20px; }
+  .home-programme-hero .v3-button { border-radius: 999px; pointer-events: auto; }
+  .home-programme-hero > .v3-hero__object {
+    display: block;
+    inset: auto var(--v3-pad) 34px auto;
+    z-index: 8;
+    max-width: 25%;
+    font-size: max(var(--atrium-text-floor, 0px), 12px);
+    letter-spacing: 0;
+    text-transform: none;
+    pointer-events: none;
+  }
+  .home-programme-hero > .v3-hero__continue { display: inline-flex; bottom: 10px; min-height: 44px; color: var(--v3-muted); }
   .home-section-intro { max-width: 66ch; margin: -8px 0 30px; color: var(--v3-muted); font-size: 14px; line-height: 1.7; }
   .home-wings :global(.v3-wing-card__image) { aspect-ratio: 3 / 2; }
   .home-wings :global(.v3-wing-card__copy > strong) { font-size: clamp(23px, 2.25vw, 31px); }
   .home-wings :global(.v3-wing-card__blurb) { font-size: 12px; }
   .home-wings :global(.v3-wing-card__link) { margin-top: 20px; }
   .home-random { min-height: 0; padding-block: 76px; }
-  @media (max-width: 800px) {
-    .home-programme-hero { display: flex; flex-direction: column; min-height: 0; padding: 26px 0 28px; }
-    .home-programme-hero > .v3-hero__copy { order: 0; align-self: stretch; max-width: none; width: auto; margin: 0; padding: 0 var(--v3-pad); }
-    .home-programme-hero .v3-hero__copy h1 { margin: 12px 0; font-size: clamp(37px, 9.6vw, 60px); }
-    .home-programme-hero .v3-hero__copy .v3-kicker { margin: 0; font-size: max(var(--atrium-text-floor, 0px), 11px); }
-    .home-programme-hero .v3-hero__lede { max-width: 48ch; font-size: 13px; line-height: 1.65; }
-    .home-programme-hero .v3-actions { flex-direction: row; align-items: stretch; margin-top: 18px; gap: 8px; }
-    .home-programme-hero .v3-button { flex: 1 1 140px; min-height: 46px; padding: 11px 13px; gap: 12px; font-size: 12px; }
-    .home-programme-hero > .v3-hero__viewer { order: 1; width: 100%; --hero-artwork-height: clamp(260px, 39svh, 400px); margin-top: 16px; }
-    .home-programme-hero :global(.home-featured-controls) { margin-inline: var(--v3-pad); }
+  @media (max-width: 1000px) {
+    .home-programme-hero {
+      --hero-artwork-height: clamp(290px, 54svh, 560px);
+      height: auto;
+      padding-bottom: 22px;
+      background: radial-gradient(120% 72% at 50% 22%, #24334b, #15243a 63%, var(--v3-void));
+    }
+    .home-programme-hero > .v3-hero__viewer { position: relative; inset: auto; height: auto; max-height: none; }
+    .home-programme-hero > .v3-hero__veil { display: none; }
+    .home-programme-hero > .v3-hero__copy { position: relative; inset: auto; width: auto; margin: 16px var(--v3-pad) 0; }
+    .home-programme-hero .v3-hero__copy h1 { max-width: 18ch; font-size: clamp(38px, 9.6vw, 60px); }
+    .home-programme-hero .v3-hero__lede { font-size: 15px; }
+    .home-programme-hero .v3-actions { flex-direction: row; flex-wrap: wrap; gap: 8px; }
     .home-programme-hero :global(.home-featured-controls .immersive-tools button),
-    .home-programme-hero :global(.home-featured-controls .immersive-light summary) { min-height: 44px; padding-inline: 9px; font-size: max(var(--atrium-text-floor, 0px), 11px); }
-    .home-programme-hero > .v3-hero__object { order: 2; align-self: center; max-width: calc(100% - 40px); margin: 0; }
-    .home-programme-hero .home-hero-prompt { display: none; }
+    .home-programme-hero :global(.home-featured-controls .immersive-light summary) { min-height: 44px; padding-inline: 8px; }
+    .home-programme-hero > .v3-hero__object { position: relative; inset: auto; max-width: none; margin: 14px var(--v3-pad) 0; text-align: left; }
+    .home-programme-hero > .v3-hero__continue { position: relative; inset: auto; margin: 13px var(--v3-pad) 0; transform: none; }
   }
   @media (max-width: 700px) {
-    .home-hero-prompt { margin-top: 18px; font-size: 12px; }
     .home-wings :global(.v3-wings-grid) { gap: 28px; }
     .home-wings :global(.v3-wing-card) { grid-template-columns: 112px minmax(0, 1fr); grid-template-rows: 1fr; column-gap: 14px; padding-top: 14px; }
     .home-wings :global(.v3-wing-card__image) { aspect-ratio: 4 / 5; align-self: start; }
