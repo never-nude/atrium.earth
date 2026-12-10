@@ -2769,3 +2769,9 @@ All 200 original provider GLBs (3,377,700,112 bytes) are backed up in 36 private
 Branch `codex/three-day-rotation-20261210` from `bfb2d7737`. The 365-work roster retains the previous 250 and adds 115 reviewed for readable stills, distinct subjects, and credited model sources. The homepage hero, featured exhibition and its comparison, and individual exhibition covers follow the same three-day UTC schedule. Exhibition membership stays in its authored order. Models larger than 3,000,000 bytes on the homepage start on request. Smaller automatic previews wait for the still to paint.
 
 The local repository suite passed, with one optional bundled-Chromium trace skipped. Chrome checked three dates at desktop and mobile widths, all eight exhibition index-to-detail cover matches at each date, the manual model gate, and the post-still automatic request. The 10,352-page package was 999,205,893 bytes. Collection paging and published artwork image checks passed against local assets and existing transfer receipts. Release is pending coordination under Issue #109.
+
+## 2026-12-10 — Four Roman figure studies
+
+The release branch `codex/figure-studies-release-20261210` adds four works to the standard Atrium catalogue and Newest page: Torlonia MT 338, Louvre Ma 4972, British Museum 1834,0301.1 and Met 32.11.3. Three duplicate objects were excluded. The remainder of the source cohort stays in local review.
+
+The four unchanged Scan the World GLBs preserve CC BY-NC-SA 4.0 terms. Each was reviewed in eight views. Four owner-only private source packages and their restore map passed signed full-content verification. Transfer run 48642479054 passed and a full readback of the four immutable CDN files confirmed each SHA-256, byte count, MIME type and production-origin CORS. The local repository tests and final candidate pages passed, including all four thumbnail pairs, viewer bindings and catalogue preservation.
