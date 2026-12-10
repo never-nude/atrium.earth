@@ -14,6 +14,8 @@ permissions:
 jobs:
   transfer:
     if: github.ref == 'refs/heads/codex/figure-studies-model-transfer-20261210'
+    permissions:
+      contents: write # Authenticate readback of unpublished release assets.
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -27,7 +29,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Stage the four reviewed provider models
+      - name: Download the draft staging assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p .atrium-ingest/draft-assets
+          gh release download roman-figure-studies-transfer-20261210 --pattern '*.glb' --dir .atrium-ingest/draft-assets
+      - name: Verify the four reviewed provider models
         run: |
           node --input-type=module <<'JS'
           import assert from 'node:assert/strict';
@@ -40,9 +48,8 @@ jobs:
             assert.match(work.slug, /^roman\/[a-z0-9-]+$/);
             assert.match(work.url, /^https:\/\/zenodo\.org\/api\/records\/\d+\/files\/[a-f0-9]{32}\.glb\/content$/);
             assert.match(work.sha256, /^[a-f0-9]{64}$/);
-            const response = await fetch(work.url, { signal: AbortSignal.timeout(90000), redirect: 'error' });
-            assert.equal(response.status, 200);
-            const bytes = Buffer.from(await response.arrayBuffer());
+            const filename = new URL(work.url).pathname.split('/').at(-2);
+            const bytes = await readFile('.atrium-ingest/draft-assets/' + filename);
             assert.equal(bytes.length, work.bytes);
             assert.equal(createHash('sha256').update(bytes).digest('hex'), work.sha256);
             assert.equal(bytes.readUInt32LE(0), 0x46546c67);
