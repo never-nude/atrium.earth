@@ -20,7 +20,7 @@ The acquisition branch is `codex/britain-ireland-100-20261210`, based on `bfb2d7
 
 Reviewed eight native and eight serving views for every work. The 100 serving GLBs are byte-identical to the publisher files, totaling 2,917,161,176 bytes. The review manifest binds each license, original, thumbnail, and proposed release address. The repository suite passed with one optional bundled-Chromium trace skipped. The 10,651-page build passed at 996,972,432 bytes after resizing the World Map's small place-row stills. All 100 canonical pages, Newest listings, license links, and both thumbnail formats were checked. Six works loaded at desktop and phone widths, and the World Map's Ireland selection loaded at both sizes.
 
-Private source backup and signed readback are in progress. Production model transfer and publication require release coordination under Issue #109. Keep the local originals until the backup and live delivery are established.
+All 100 originals are backed up in private Google Drive. Full readback authenticated all 30 source packages, the portable restore map, and the frozen receipt ledger. Production model transfer and publication require release coordination under Issue #109. Keep the local originals until the backup and live delivery are established.
 
 ## Handoff setup
 
