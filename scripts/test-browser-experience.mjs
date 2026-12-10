@@ -11,7 +11,7 @@ import { browserDeadline, runBoundedBrowserCase, BROWSER_CLEANUP_TIMEOUT_MS, BRO
 import { INLINE_AUTO_LOAD_LIMIT, isWithinInitialPreviewBudget, requiresModelActivation } from '../src/lib/viewer-preview.mjs';
 import { firstViewFor } from '../src/lib/first-view-models.mjs';
 import catalog from '../src/data/catalog.json' with { type: 'json' };
-import recentAdditionPicks from '../src/data/recent-addition-picks.json' with { type: 'json' };
+import { buildNewestWorks } from '../src/lib/addition-batches.mjs';
 import firstViewModels from '../src/data/first-view-models.json' with { type: 'json' };
 import originals from '../src/data/previews.json' with { type: 'json' };
 import spatialCollection from '../public/spatial-museum/collection-manifest.json' with { type: 'json' };
@@ -640,21 +640,22 @@ async function check(engine, viewport, route, motion = 'reduce') {
                 && !new URL(location.href).searchParams.has('q');
             });
           } else if (route.id === 'newest') {
-            const expectedPicks = recentAdditionPicks.filter(slug => catalog.some(work => work.slug === slug && !work.hidden) && originals[slug]);
-            const actualPicks = await page.locator('[aria-labelledby="recent-picks-title"] [data-v3-card] > a:first-child')
+            const expected = buildNewestWorks(catalog, catalog).map(work => work.slug);
+            const grid = page.locator('[data-additions-grid]');
+            const actual = await page.locator('main [data-v3-card] > a:first-child')
               .evaluateAll(links => links.map(link => new URL(link.href).pathname.slice('/works/'.length).replace(/\/$/, '')));
-            if (JSON.stringify([...actualPicks].sort()) !== JSON.stringify([...expectedPicks].sort())) {
-              throw new Error('Newest Additions must retain every public pinned pick as new imports arrive');
+            if (await grid.count() !== 1 || JSON.stringify(actual.sort()) !== JSON.stringify(expected.sort())) {
+              throw new Error('Newest Additions must show exactly the full latest import in one grid');
             }
             const sort = page.locator('[data-additions-sort] select');
             if (await sort.inputValue() !== 'newest') throw new Error('Newest Additions must open in date-added order');
             await sort.selectOption('date-latest');
-            const sorted = await page.locator('[data-additions-grid]').evaluateAll(grids => grids.length > 0 && grids.every(grid => {
-              const years = [...grid.querySelectorAll('[data-year]')].map(card => card.dataset.year === '' ? -Infinity : Number(card.dataset.year));
+            const sorted = await grid.evaluate(element => {
+              const years = [...element.querySelectorAll('[data-year]')].map(card => card.dataset.year === '' ? -Infinity : Number(card.dataset.year));
               return years.every((year, index) => index === 0 || years[index - 1] >= year);
-            }));
+            });
             if (!sorted || new URL(page.url()).searchParams.get('sort') !== 'date-latest') {
-              throw new Error('Newest Additions must sort each section by artwork date and preserve the choice in the address');
+              throw new Error('Newest Additions must sort the latest import by artwork date and preserve the choice in the address');
             }
           } else if (route.id === 'full-detail') {
             const viewer = page.locator('#sculpture [data-viewer]');
