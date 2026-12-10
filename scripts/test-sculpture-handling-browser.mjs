@@ -157,8 +157,11 @@ async function checkFirstViewTransfer(page, viewer, slug) {
     `${slug}: an inline first view must never request the original model`);
 }
 
-async function waitForViewer(page, viewer, { scroll = true } = {}) {
+async function waitForViewer(page, viewer, { scroll = true, allowTap = false } = {}) {
   if (scroll) await viewer.locator('[data-stage]').evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  if (allowTap && await viewer.getAttribute('data-model-activation') === 'tap') {
+    await viewer.locator('[data-load-model]').click();
+  }
   const canvas = viewer.locator('canvas.viewer-canvas');
   try {
     const terminal = await page.waitForFunction(element => {
@@ -186,7 +189,7 @@ async function waitForViewer(page, viewer, { scroll = true } = {}) {
 
 async function ready(page, route, { steady = true } = {}) {
   const viewer = await loadRoute(page, route);
-  const canvas = await waitForViewer(page, viewer, { scroll: route !== artwork });
+  const canvas = await waitForViewer(page, viewer, { scroll: route !== artwork, allowTap: route === home });
   if (!steady) return canvas;
   const rotate = viewer.locator('[data-tool-rotate]');
   await page.waitForFunction(element => element.getAttribute('aria-pressed') === 'false', await rotate.elementHandle());
@@ -545,7 +548,7 @@ async function checkAutoOpeningAndRotation(browser) {
         const description = `${route.name}: ${label?.replace('Interactive 3D view of ', '') ?? 'sculpture'}`;
         try {
           const bytes = Number(await viewer.getAttribute('data-model-bytes'));
-          if (requiresModelActivation(bytes)) {
+          if (requiresModelActivation(bytes) || await viewer.getAttribute('data-model-activation') === 'tap') {
             assert.equal(route.viewer, 'main [data-viewer]', 'This fixture should still open automatically');
             await stage.evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
             await viewer.locator('[data-load-model]').waitFor({ state: 'visible' });

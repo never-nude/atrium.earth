@@ -19,17 +19,18 @@ const { exhibitions, focus, focusIntro } = currentProgramme;
   </header>
 
   <section class="v3-exlist" style="margin: 0 var(--v3-pad) 140px;" aria-label="Current exhibitions">
-    {exhibitions.map((exhibition) => (
-      <a class="v3-exrow" href={withBase(v3ExhibitionRoute(exhibition))} style={`--ex-accent:${exhibition.accent}`} data-exhibition={exhibition.slug}>
+    {exhibitions.map((exhibition) => {
+      const spotlight = exhibitionFeaturedWork(exhibition);
+      return <a class="v3-exrow" href={withBase(v3ExhibitionRoute(exhibition))} style={`--ex-accent:${exhibition.accent}`} data-exhibition={exhibition.slug} data-featured-work={spotlight.slug}>
         <span class="v3-exrow__no">{exhibition.number}</span>
         <div>
           <p class="v3-exrow__kicker">{exhibition.slug === focus.slug && <span>Featured · </span>}{exhibition.kicker}</p>
           <h3>{exhibition.title}</h3>
         </div>
         <p class="v3-exrow__summary">{exhibition.summary}</p>
-        <span class="v3-exrow__img v3-float"><img src={withBase(exhibitionFeaturedWork(exhibition).thumbnailImage)} alt="" width="240" height="300" loading="lazy" decoding="async" /></span>
+        <span class="v3-exrow__img v3-float"><img src={withBase(spotlight.thumbnailImage)} alt="" width="240" height="300" loading="lazy" decoding="async" /></span>
         <b aria-hidden="true">↗</b>
-      </a>
-    ))}
+      </a>;
+    })}
   </section>
 </V3Layout>

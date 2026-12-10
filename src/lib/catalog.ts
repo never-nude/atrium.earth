@@ -830,7 +830,7 @@ export function featuredWorkIn(candidates: Work[]): Work | undefined {
 }
 
 export function homepageHeroWorkForDate(date = new Date()): Work {
-  return homepageHeroForDate(homepageFeaturedWorks, inlinePreviewMap, date);
+  return homepageHeroForDate(featuredWorks, inlinePreviewMap, date);
 }
 
 export function collectionHighlights(): Work[] {

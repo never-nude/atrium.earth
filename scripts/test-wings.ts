@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { FEATURED_WORK_COUNT } from '../src/lib/featured-selection.mjs';
 import { assignWing, type WingAssignmentInput } from '../src/lib/assignWing.ts';
 import { wingIds, wings } from '../src/data/wings.ts';
 import { legacyWingRoutes } from '../src/data/wing-legacy-routes.ts';
@@ -114,11 +115,11 @@ for (const [slug, expected] of Object.entries(reviewedAssignments)) assert.equal
 for (const wing of wings) {
   for (const slug of wing.featured) assert.equal(assignments.find((work) => work.slug === slug)?.wing, wing.id, `${slug}: featured wing`);
 }
-assert.equal(featured.works.length, 250, 'The existing reviewed pool remains 250 works');
-assert.equal(new Set(featured.works.map((work) => work.slug)).size, 250);
+assert.equal(featured.works.length, FEATURED_WORK_COUNT, 'The full featured pool is reviewed');
+assert.equal(new Set(featured.works.map((work) => work.slug)).size, FEATURED_WORK_COUNT);
 assert.ok(featured.works.every((work) => visible.some((entry) => entry.slug === work.slug)));
 assert.equal(JSON.stringify(catalog), sourceBefore, 'Source catalog facts remain unchanged');
 const counts = Object.fromEntries([...wingIds, 'unfiled'].map((id) => [id, assignments.filter((work) => work.wing === id).length]));
 assert.equal(Object.values(counts).reduce((sum, value) => sum + value, 0), visible.length, 'Every public work has exactly one primary result');
 console.table(counts);
-console.log(`Wing tests passed: ${visible.length} public works; 250 reviewed features preserved; ${counts.unfiled} accessible without an asserted continent.`);
+console.log(`Wing tests passed: ${visible.length} public works; ${FEATURED_WORK_COUNT} reviewed features; ${counts.unfiled} accessible without an asserted continent.`);

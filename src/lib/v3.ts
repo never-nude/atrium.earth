@@ -1,6 +1,6 @@
 import v3Content from '../data/v3-content.json';
-import { inlinePreviewMap as previews, featuredWorks, homepageHeroWorkForDate, isFeaturedWork, recentlyPrepared, workBySlug, works, type Work } from './catalog';
-import { exhibitionLeadForDate } from './museum-programme.mjs';
+import { inlinePreviewMap as previews, featuredWorks, isFeaturedWork, recentlyPrepared, workBySlug, works, type Work } from './catalog';
+import { exhibitionSpotlightForDate } from './museum-programme.mjs';
 import { programmeDate } from './museum-date.mjs';
 import { exhibitions as baseExhibitions, featuredWork, neighborsFor, type V2Exhibition } from './v2';
 
@@ -122,13 +122,15 @@ export const pairings: V3Pairing[] = pairingSeeds
   .filter((pair): pair is V3Pairing => Boolean(pair && isFeaturedWork(pair.a) && isFeaturedWork(pair.b)));
 
 const reviewedSlugs = new Set(featuredWorks.map(work => work.slug));
-export function exhibitionFeaturedWork(exhibition: V3Exhibition): Work {
-  const work = exhibitionLeadForDate(exhibition, reviewedSlugs, previews, programmeDate);
-  if (!work) throw new Error(`Exhibition ${exhibition.slug} needs a reviewed lead within the auto-start budget.`);
-  return work;
+export function exhibitionSpotlight(exhibition: V3Exhibition) {
+  const { lead, comparison } = exhibitionSpotlightForDate(exhibition, reviewedSlugs, previews, programmeDate);
+  if (!lead) throw new Error(`Exhibition ${exhibition.slug} needs a reviewed lead.`);
+  return { lead: lead as Work, comparison: comparison as V3ExhibitionComparison | undefined };
 }
 
-export const homepageFeaturedWork = homepageHeroWorkForDate();
+export function exhibitionFeaturedWork(exhibition: V3Exhibition): Work {
+  return exhibitionSpotlight(exhibition).lead;
+}
 export { featuredWork, neighborsFor, works };
 export const collectionCount = works.length;
 export const newToCollection = recentlyPrepared(10);

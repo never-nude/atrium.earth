@@ -14,6 +14,14 @@ README describes the Astro sculpture museum. Inspect current source and deployme
 
 README.md was inspected for project context (observed blob `512ea6af19a98afa7d6e0b28e9ddf1dc7ce5f345`). Its existing statements are not new runtime verification.
 
+### 2026-12-10 — 100 works from Britain and Ireland
+
+The acquisition branch is `codex/britain-ireland-100-20261210`, based on `bfb2d7737`. The batch includes the Achavanich Beaker, Our Lady of Clonfert, the Beverley Crozier, the Llandaff War Memorial, and other works with documented connections to Britain and Ireland. All 100 are filed in the Europe wing, with five also added to existing exhibitions. Newest includes the full batch.
+
+Reviewed eight native and eight serving views for every work. The 100 serving GLBs are byte-identical to the publisher files, totaling 2,917,161,176 bytes. The review manifest binds each license, original, thumbnail, and proposed release address. The repository suite passed with one optional bundled-Chromium trace skipped. The 10,651-page build passed at 996,972,432 bytes after resizing the World Map's small place-row stills. All 100 canonical pages, Newest listings, license links, and both thumbnail formats were checked. Six works loaded at desktop and phone widths, and the World Map's Ireland selection loaded at both sizes.
+
+All 100 originals are backed up in private Google Drive. Full readback authenticated all 30 source packages, the portable restore map, and the frozen receipt ledger. Production model transfer and publication require release coordination under Issue #109. Keep the local originals until the backup and live delivery are established.
+
 ## Handoff setup
 
 - Task: shared Codex context across this chat and two computer checkouts.
@@ -2755,3 +2763,9 @@ The acquisition branch is `codex/global-200-20261204` on the Mac, based on `28ae
 All 200 serving GLBs match their provider files byte for byte. Review covered eight directions per work and corrected selected opening poses and source credits. The 10,352-page build passed the collection, package, and image checks. The package was 999,198,418 bytes after resizing the new list thumbnails. It contains all 200 canonical work pages, license links, and both thumbnail formats. Six representative viewers loaded at both 1,365 and 390 pixels. The local Node suite passed with one optional Chromium trace skipped because its bundled browser was unavailable.
 
 All 200 original provider GLBs (3,377,700,112 bytes) are backed up in 36 private Google Drive bundles. Signed full-file readback verified every bundle, the portable restore map, and the frozen receipt ledger. The archived originals match the committed inventory by SHA-256 and byte length. The local preview is served on port 5424. Production transfer, full remote review, and publication are pending coordination under [Issue #109](https://github.com/never-nude/atrium.earth/issues/109).
+
+## 2026-12-10 — Three-day featured rotation
+
+Branch `codex/three-day-rotation-20261210` from `bfb2d7737`. The 365-work roster retains the previous 250 and adds 115 reviewed for readable stills, distinct subjects, and credited model sources. The homepage hero, featured exhibition and its comparison, and individual exhibition covers follow the same three-day UTC schedule. Exhibition membership stays in its authored order. Models larger than 3,000,000 bytes on the homepage start on request. Smaller automatic previews wait for the still to paint.
+
+The local repository suite passed, with one optional bundled-Chromium trace skipped. Chrome checked three dates at desktop and mobile widths, all eight exhibition index-to-detail cover matches at each date, the manual model gate, and the post-still automatic request. The 10,352-page package was 999,205,893 bytes. Collection paging and published artwork image checks passed against local assets and existing transfer receipts. Release is pending coordination under Issue #109.

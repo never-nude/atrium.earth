@@ -17,7 +17,7 @@ const context = { exhibitionSlug, works, captions, previews };
 const before = JSON.stringify({ visit, works, captions, previews });
 assert.equal(validateCuratedVisit(visit, context), visit);
 assert.equal(visit.stops.length, 6);
-assert.equal(exhibition.workSlugs.length, 59, 'The full exhibition excludes the hidden reconstruction');
+assert.equal(exhibition.workSlugs.length, 60, 'The full exhibition includes the reviewed Inchyra Stone');
 const retiredLead = 'europe/eduardo-chillida-how-profound-is-the-air';
 assert.ok(!exhibition.workSlugs.includes(retiredLead));
 assert.ok(!captions[retiredLead]);
