@@ -3,8 +3,7 @@ import V3Layout from '../../../layouts/v3/V3Layout.astro';
 import Viewer from '../../../components/Viewer.astro';
 import ExhibitionComparisons from '../../../components/ExhibitionComparisons.astro';
 import CuratedVisit from '../../../components/CuratedVisit.astro';
-import { exhibitions, exhibitionFeaturedWork, nextExhibition, type V3Exhibition, v3ExhibitionRoute, v3WorkRoute } from '../../../lib/v3';
-import { isFeaturedWork } from '../../../lib/catalog';
+import { exhibitions, exhibitionSpotlight, nextExhibition, type V3Exhibition, v3ExhibitionRoute, v3WorkRoute } from '../../../lib/v3';
 import { withBase } from '../../../lib/urls';
 import { shortWorkTitle } from '../../../lib/work-titles';
 import { curatedVisitFor } from '../../../lib/curated-visit.ts';
@@ -15,11 +14,10 @@ export function getStaticPaths() {
 
 type Props = { exhibition: V3Exhibition };
 const { exhibition } = Astro.props;
-const lead = exhibitionFeaturedWork(exhibition);
+const { lead, comparison: heroComparison } = exhibitionSpotlight(exhibition);
 const next = nextExhibition(exhibition);
 const visit = curatedVisitFor(exhibition);
 const comparisons = exhibition.comparisons ?? [];
-const heroComparison = comparisons.find((pair) => pair.works.every(isFeaturedWork));
 const firstStop = comparisons.length ? '#pair-1' : '#stop-1';
 const stops = exhibition.works.map((work, index) => ({
   work,

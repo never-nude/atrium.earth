@@ -5,6 +5,7 @@ import { modelSizeLabel, requiresModelActivation } from '../lib/viewer-preview.m
 type Props = {
   glb?: string;
   modelBytes?: number;
+  manualStart?: boolean;
   startBeforeStill?: boolean;
   poster: string;
   posterStill?: string;
@@ -46,6 +47,7 @@ const {
   poster,
   posterStill,
   posterAlt,
+  manualStart = false,
   title,
   hud = true,
   tag,
@@ -95,7 +97,7 @@ const stageBackdrop = hasModel ? [
   `--stage-glow-strength:${Number.isFinite(glowStrength) ? Math.max(0, Math.min(glowStrength, 1)) * 100 : 7}%`,
 ].join(';') : undefined;
 const transformJson = JSON.stringify(modelTransform);
-const tapToLoad = hasModel && requiresModelActivation(modelBytes);
+const tapToLoad = hasModel && (manualStart || requiresModelActivation(modelBytes));
 const downloadSize = tapToLoad ? modelSizeLabel(modelBytes) : undefined;
 const hasStartStrip = hasModel && (loadingPlacement === 'below' || tapToLoad);
 ---
@@ -1016,7 +1018,7 @@ ${shader.fragmentShader.replace('#include <map_fragment>', `
     const startStrip = root.querySelector<HTMLElement>('[data-viewer-start]');
     const downloadBar = root.querySelector<HTMLElement>('[data-download-bar]');
     const fullscreenButton = root.querySelector<HTMLButtonElement>('[data-tool-fullscreen]');
-    const observeStill = !studioPeek && !tapRequired;
+    const observeStill = !studioPeek && (!tapRequired || poster?.hasAttribute('elementtiming'));
     const size = Number(root.dataset.modelBytes) || 0;
     const intersectsViewport = () => {
       const rect = stage!.getBoundingClientRect();
