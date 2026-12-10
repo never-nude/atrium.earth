@@ -3,6 +3,7 @@ import Viewer from '../Viewer.astro';
 import type { Work } from '../../lib/catalog';
 import { v3ExhibitionRoute, type V3Exhibition } from '../../lib/v3';
 import { withBase } from '../../lib/urls';
+import { isWithinInitialPreviewBudget } from '../../lib/viewer-preview.mjs';
 import { shortWorkTitle } from '../../lib/work-titles';
 
 type Props = {
@@ -23,9 +24,9 @@ const { focus, focusIntro, lead, teasers } = Astro.props;
       <p class="featured-exhibition__summary">{focus.summary}</p>
       <a class="v3-button v3-button--light" href={withBase(v3ExhibitionRoute(focus))}>Begin exhibition <span aria-hidden="true">→</span></a>
     </div>
-    <figure class="featured-exhibition__art">
+    <figure class="featured-exhibition__art" data-featured-work={lead.slug}>
       <div class="featured-exhibition__viewer v3-exhibition-viewer">
-        <Viewer glb={withBase(lead.modelGlb)} modelBytes={lead.modelBytes} poster={withBase(lead.thumbnailImage)}
+        <Viewer glb={withBase(lead.modelGlb)} modelBytes={lead.modelBytes} manualStart={!isWithinInitialPreviewBudget(lead.modelBytes)} poster={withBase(lead.thumbnailImage)}
           title={lead.title} hud={false} immersive={true} loadingPlacement="below"
           upAxis={lead.modelUpAxis} modelTransform={lead.modelTransform} materialAppearance={lead.materialAppearance} />
       </div>

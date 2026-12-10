@@ -5,8 +5,8 @@ on:
     branches:
       - main
   schedule:
-    # Refresh the daily artwork and weekly museum programme at 09:17 UTC.
-    # Static pages keep the same programme throughout each published day.
+    # Refresh date-based artwork and the three-day museum programme at 09:17 UTC.
+    # The daily rebuild keeps each programme selection for its full three-day slot.
     - cron: '17 9 * * *'
   workflow_dispatch:
 

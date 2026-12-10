@@ -1,7 +1,30 @@
 // Curatorial membership is explicit: new imports never enter a featured pool
 // until this review is updated. Keep selection and rotation shared by all pages.
-export const FEATURED_WORK_COUNT = 250;
+export const FEATURED_WORK_COUNT = 365;
 export const HOMEPAGE_PREVIEW_LIMIT = 15 * 1024 * 1024;
+
+const ROTATION_EPOCH = Date.UTC(2026, 11, 10);
+const ROTATION_INTERVAL = 3 * 86_400_000;
+
+export function featuredRotation(date) {
+  const slot = Math.floor((date.getTime() - ROTATION_EPOCH) / ROTATION_INTERVAL);
+  if (!Number.isFinite(slot)) throw new Error('A valid featured rotation date is required.');
+  return { slot, key: new Date(ROTATION_EPOCH + slot * ROTATION_INTERVAL).toISOString().slice(0, 10) };
+}
+
+export function rotateFeaturedWork(pool, date, salt) {
+  const sorted = [...pool].sort((a, b) => (
+    stableHash(`${salt}:${a.slug}`) - stableHash(`${salt}:${b.slug}`)
+    || a.slug.localeCompare(b.slug)
+  ));
+  return sorted.length ? sorted[positiveMod(featuredRotation(date).slot, sorted.length)] : null;
+}
+
+export function hasFeaturedPreview(work, previews) {
+  const bytes = previews?.[work?.slug]?.bytes;
+  return Boolean(work?.slug && !work.hidden && work.hasPreview === true
+    && Number.isSafeInteger(bytes) && bytes > 0);
+}
 
 export function buildFeaturedSelection(review, works, renders) {
   if (review.schema !== 'atrium-featured/1' || review.works?.length !== FEATURED_WORK_COUNT) {
@@ -33,22 +56,9 @@ export function featuredForDate(pool, date = new Date()) {
 }
 
 export function homepageHeroForDate(featured, previews, date = new Date()) {
-  const pool = featured.filter(work => (
-    Number.isFinite(previews[work.slug]?.bytes)
-    && previews[work.slug].bytes > 0
-    && previews[work.slug].bytes <= HOMEPAGE_PREVIEW_LIMIT
-  ));
-  if (!pool.length) throw new Error('No reviewed featured model meets the homepage loading budget.');
-  const seed = 'atrium-homepage-featured/1';
-  const launchSlug = 'michelangelo/david';
-  const shuffled = [...pool].sort((a, b) => (
-    stableHash(`${seed}:${a.slug}`) - stableHash(`${seed}:${b.slug}`)
-    || a.slug.localeCompare(b.slug)
-  ));
-  const launchIndex = Math.max(0, shuffled.findIndex(work => work.slug === launchSlug));
-  const day = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
-  const rotation = Math.floor((day - Date.UTC(2026, 9, 15)) / (3 * 86400000));
-  return shuffled[positiveMod(launchIndex + rotation, shuffled.length)];
+  const pool = featured.filter(work => hasFeaturedPreview(work, previews));
+  if (!pool.length) throw new Error('No reviewed featured model has a registered preview size.');
+  return rotateFeaturedWork(pool, date, 'atrium-homepage-featured/1');
 }
 
 function utcWeekIndex(date) {

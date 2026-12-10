@@ -8,7 +8,7 @@ import { serveBrowserChecks } from './serve-browser-checks.mjs';
 import { readBrowserModel } from './lib/browser-model-relay.mjs';
 import { requestCdnResource } from './lib/cdn-http2-request.mjs';
 import { browserDeadline, runBoundedBrowserCase, BROWSER_CLEANUP_TIMEOUT_MS, BROWSER_SUITE_TIMEOUT_MS } from './lib/browser-check-runner.mjs';
-import { AUTO_START_MODEL_LIMIT, INLINE_AUTO_LOAD_LIMIT, isWithinInitialPreviewBudget, requiresModelActivation } from '../src/lib/viewer-preview.mjs';
+import { INLINE_AUTO_LOAD_LIMIT, isWithinInitialPreviewBudget, requiresModelActivation } from '../src/lib/viewer-preview.mjs';
 import { firstViewFor } from '../src/lib/first-view-models.mjs';
 import catalog from '../src/data/catalog.json' with { type: 'json' };
 import recentAdditionPicks from '../src/data/recent-addition-picks.json' with { type: 'json' };
@@ -388,10 +388,10 @@ async function inspectMotion(page, route, prefix, result) {
     const budgeted = route.id === 'homepage' && await viewer.evaluate(element =>
       Boolean(element.closest('.home-programme-hero, .featured-exhibition__viewer')),
     );
-    if (budgeted && (!Number.isSafeInteger(modelBytes) || modelBytes <= 0 || modelBytes > AUTO_START_MODEL_LIMIT)) {
-      throw new Error('A featured homepage sculpture exceeded its selection budget');
+    if (budgeted && (!Number.isSafeInteger(modelBytes) || modelBytes <= 0)) {
+      throw new Error('A featured homepage sculpture needs a known model size');
     }
-    if (requiresModelActivation(modelBytes)) {
+    if (requiresModelActivation(modelBytes) || budgeted && !isWithinInitialPreviewBudget(modelBytes)) {
       await checkModelGate(page, viewer, result.modelRequests);
       continue;
     }

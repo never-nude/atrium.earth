@@ -8,12 +8,13 @@ import LookingTogether from '../components/home/LookingTogether.astro';
 import SpatialInvitation from '../components/home/SpatialInvitation.astro';
 import WorldSignature from '../components/WorldSignature.astro';
 import V3Layout from '../layouts/v3/V3Layout.astro';
-import { collectionCount, v3WorkRoute } from '../lib/v3';
+import { collectionCount, v3ExhibitionRoute, v3WorkRoute } from '../lib/v3';
 import { currentProgramme, programmeDate } from '../lib/programme';
 import { selectHomepageWorks } from '../lib/homepage-selection.mjs';
 import spatialManifest from '../../public/spatial-museum/collection-manifest.json';
 import { inlinePreviewMap as previews, featuredWorks, workBySlug, type Work } from '../lib/catalog';
 import { withBase } from '../lib/urls';
+import { isWithinInitialPreviewBudget } from '../lib/viewer-preview.mjs';
 import { arVrCount, arVrFeatured } from '../lib/spatial-catalog';
 import { shortWorkTitle } from '../lib/work-titles';
 import { wingSummaries } from '../lib/wings';
@@ -47,7 +48,7 @@ const heroDate = recorded(featuredWork.displayDate);
 const heroMedium = recorded(featuredWork.medium);
 const heroAlt = [
   `${[featuredWork.title, heroMaker, heroDate].filter(Boolean).join(', ')}.`,
-  heroMedium ? `${heroMedium} sculpture in a still view against a dark ground.` : 'Still view of the sculpture against a dark ground.',
+  heroMedium ? `${heroMedium}. Still view against a dark ground.` : 'Still view against a dark ground.',
 ].join(' ');
 ---
 
@@ -56,12 +57,13 @@ const heroAlt = [
   description={`Explore ${collectionCount.toLocaleString('en-US')} works of art and craftsmanship in 3D, from antiquity to today. Discover exhibitions, galleries, and immersive AR and VR experiences.`}
   image={featuredWork.thumbnailImage}
 >
-  <div class="home-programme" data-programme data-programme-week={currentProgramme.weekKey} data-programme-day={currentProgramme.dayKey} data-programme-layout={currentProgramme.layout} data-programme-hero={featuredWork.slug} style={`--home-programme-accent:${currentProgramme.accent}`}>
+  <div class="home-programme" data-programme data-programme-week={currentProgramme.weekKey} data-programme-day={currentProgramme.dayKey} data-programme-rotation={currentProgramme.rotationKey} data-programme-layout={currentProgramme.layout} data-programme-hero={featuredWork.slug} style={`--home-programme-accent:${currentProgramme.accent}`}>
   <section class="v3-hero home-programme-hero" aria-labelledby="v3-home-title" data-home-section="hero" data-featured-work={featuredWork.slug}>
     <div class="v3-hero__viewer">
       <Viewer
         glb={withBase(featuredWork.modelGlb)}
         modelBytes={featuredWork.modelBytes}
+        manualStart={!isWithinInitialPreviewBudget(featuredWork.modelBytes)}
         poster={withBase(featuredWork.thumbnailImage)}
         posterStill={isDiscobolus ? withBase('/images/viewer-stills/discobolus-home.webp') : undefined}
         posterAlt={heroAlt}
@@ -84,7 +86,7 @@ const heroAlt = [
       <h1 id="v3-home-title" class="v3-display">What hands<br />have made.</h1>
       <p class="v3-hero__lede">Explore human ingenuity and craftsmanship, from antiquity to today. Turn objects in 3D and discover the stories behind them.</p>
       <div class="v3-actions">
-        <a class="v3-button v3-button--light" href={withBase('/exhibitions/what-survives/')}>Explore What Survives <span aria-hidden="true">→</span></a>
+        <a class="v3-button v3-button--light" href={withBase(v3ExhibitionRoute(currentProgramme.focus))}>Explore the featured exhibition <span aria-hidden="true">→</span></a>
         <a class="v3-button v3-button--ghost" href={withBase('/collection/')}>Browse all works <span aria-hidden="true">↗</span></a>
       </div>
       <p class="home-hero-prompt"><span>Look closely</span>{currentProgramme.heroPrompt}</p>
