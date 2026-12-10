@@ -415,6 +415,17 @@ async function runCase(specification) {
       await page.waitForFunction(() => document.querySelector('[data-world-selection]').hidden
         && document.activeElement?.dataset.worldListPlace === 'egypt'
         && document.querySelector('[data-world-explorer]').dataset.worldMode === 'globe');
+      // Close schedules a focus restoration for the end of the animation. A
+      // visitor who moves to a different control first keeps their new focus.
+      const austria = page.locator('[data-world-list-place="austria"]');
+      const directoryRetainedFocus = await austria.evaluate(async button => {
+        document.querySelector('[data-world-list-place="egypt"]').click();
+        document.querySelector('[data-world-selection-close]').click();
+        button.focus({ preventScroll: true });
+        await new Promise(resolve => setTimeout(resolve, 550));
+        return document.activeElement === button;
+      });
+      assert.equal(directoryRetainedFocus, true, 'A delayed close must preserve a newer place-directory focus');
       await page.locator('select[data-world-place]').selectOption('austria');
       await page.locator('.world-exact > summary').click();
       await page.locator('[data-world-date-from]').fill('27500 BCE');

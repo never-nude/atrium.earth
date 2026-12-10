@@ -107,7 +107,11 @@ async function initialise(root, { compact, signal, register }) {
       const label = document.createElement('span'); label.textContent = place.label;
       const count = document.createElement('span'); count.dataset.worldListCount = '';
       button.append(label, count);
-      on(button, 'click', () => choosePlace(place.id));
+      on(button, 'click', event => {
+        // Keyboard and assistive-technology activation dispatch a click with no pointer count.
+        keyboardInteraction = event.detail === 0;
+        choosePlace(place.id);
+      });
       placeList.append(button); placeButtons.set(place.id, button);
     }
   }
@@ -317,9 +321,17 @@ async function initialise(root, { compact, signal, register }) {
   function queueRender() { if (signal.aborted) return; cancelAnimationFrame(frame); frame = requestAnimationFrame(render); }
   on(select,'change',() => choosePlace(select.value));
   on(selectionClose, 'click', () => closeSelection());
-  root.addEventListener('pointerdown', () => { keyboardInteraction = false; }, { signal, capture: true });
+  // A new interaction takes precedence over the delayed focus and scroll restoration.
+  root.addEventListener('pointerdown', () => {
+    clearTimeout(restoreTimer);
+    keyboardInteraction = false;
+  }, { signal, capture: true });
+  on(root, 'focusin', () => clearTimeout(restoreTimer));
   on(root, 'keydown', event => {
-    if (['Tab', 'Enter', ' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Escape'].includes(event.key)) keyboardInteraction = true;
+    if (['Tab', 'Enter', ' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Escape'].includes(event.key)) {
+      clearTimeout(restoreTimer);
+      keyboardInteraction = true;
+    }
   });
   on(window, 'keydown', event => {
     // Safari can leave body focused after a pointer chooses Globe or Map.
