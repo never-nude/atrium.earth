@@ -14,6 +14,14 @@ README describes the Astro sculpture museum. Inspect current source and deployme
 
 README.md was inspected for project context (observed blob `512ea6af19a98afa7d6e0b28e9ddf1dc7ce5f345`). Its existing statements are not new runtime verification.
 
+### 2026-12-10 — 100 works from Britain and Ireland
+
+The acquisition branch is `codex/britain-ireland-100-20261210`, based on `bfb2d7737`. The batch includes the Achavanich Beaker, Our Lady of Clonfert, the Beverley Crozier, the Llandaff War Memorial, and other works with documented connections to Britain and Ireland. All 100 are filed in the Europe wing, with five also added to existing exhibitions. Newest includes the full batch.
+
+Reviewed eight native and eight serving views for every work. The 100 serving GLBs are byte-identical to the publisher files, totaling 2,917,161,176 bytes. The review manifest binds each license, original, thumbnail, and proposed release address. The repository suite passed with one optional bundled-Chromium trace skipped. The 10,651-page build passed at 996,972,432 bytes after resizing the World Map's small place-row stills. All 100 canonical pages, Newest listings, license links, and both thumbnail formats were checked. Six works loaded at desktop and phone widths, and the World Map's Ireland selection loaded at both sizes.
+
+Private source backup and signed readback are in progress. Production model transfer and publication require release coordination under Issue #109. Keep the local originals until the backup and live delivery are established.
+
 ## Handoff setup
 
 - Task: shared Codex context across this chat and two computer checkouts.

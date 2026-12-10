@@ -38,8 +38,8 @@ export const GET: APIRoute = async ({ params }) => {
     prepared = alpha ? sharp(alpha, { raw: { width: info.width, height: info.height, channels: 4 } }) : sharp(original);
   }
   const image = await prepared
-    .resize({ width: 320, height: 400, fit: 'inside', withoutEnlargement: true })
-    .webp({ quality: 78, alphaQuality: 100, effort: 4 })
+    .resize({ width: 272, height: 328, fit: 'inside', withoutEnlargement: true })
+    .webp({ quality: 74, alphaQuality: 100, effort: 4 })
     .toBuffer();
   return new Response(new Uint8Array(image), {
     headers: { 'Content-Type': 'image/webp', 'Content-Length': String(image.length) },
