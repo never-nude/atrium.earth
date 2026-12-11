@@ -23,7 +23,7 @@ const entries = works.map((work) => {
   const { title, makerLabel } = sortValues;
   const year = String(sortValues.year ?? '');
   const spatialAccess = work.spatialAccess?.enabled ? work.spatialAccess : null;
-  const previewBytes = work.modelBytes || undefined;
+  const previewBytes = work.interactiveModelBytes;
   const detail = [work.maker || work.culture, work.displayDate].filter(Boolean).join(' · ');
   return {
     metadata: { ...sortValues, search: data.search, year, wing: data.wing, era: data.era, place: data.place, material: data.material, maker: data.maker, size: spatialAccess?.status || '' },

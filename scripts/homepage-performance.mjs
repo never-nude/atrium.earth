@@ -1,11 +1,11 @@
-import { AUTO_START_MODEL_LIMIT } from '../src/lib/viewer-preview.mjs';
+import { INTERACTIVE_PREVIEW_LIMIT } from '../src/lib/viewer-preview.mjs';
 
 export const STILL_PAINT_MARK = 'atrium-homepage-still-painted';
 export const STILL_ELEMENT_IDENTIFIER = 'atrium-homepage-still';
 export const HOMEPAGE_PERFORMANCE_BUDGETS = Object.freeze({
   lcpMs: 2500,
   bytesBeforeStill: 1_500_000,
-  autoStartedModelBytes: AUTO_START_MODEL_LIMIT,
+  autoStartedModelBytes: INTERACTIVE_PREVIEW_LIMIT,
   autoStartedModelCount: 1,
 });
 

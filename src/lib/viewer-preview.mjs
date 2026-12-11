@@ -1,8 +1,13 @@
 export const AUTO_START_MODEL_LIMIT = 3_000_000;
+export const INTERACTIVE_PREVIEW_LIMIT = 10_000_000;
 export const MODEL_SIZE_DISCLOSURE_THRESHOLD = 25_000_000;
 
 export function isWithinInitialPreviewBudget(bytes) {
   return Number.isSafeInteger(bytes) && bytes > 0 && bytes <= AUTO_START_MODEL_LIMIT;
+}
+
+export function isWithinInteractivePreviewBudget(bytes) {
+  return Number.isSafeInteger(bytes) && bytes >= 12 && bytes <= INTERACTIVE_PREVIEW_LIMIT;
 }
 
 export function shouldDiscloseModelSize(bytes) {

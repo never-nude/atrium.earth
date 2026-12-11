@@ -1,5 +1,8 @@
+---
+import { INTERACTIVE_PREVIEW_LIMIT } from '../../lib/viewer-preview.mjs';
+---
 <!-- Runs before deferred viewer scripts so static work pages can become miniatures. -->
-<script is:inline>
+<script is:inline define:vars={{ interactivePreviewLimit: INTERACTIVE_PREVIEW_LIMIT }}>
   (() => {
     if (new URLSearchParams(location.search).get('studio-peek') !== '1' || window.parent === window) return;
     let sameOrigin = false;
@@ -36,7 +39,14 @@
     reduce.addEventListener('change', stopMotion);
     navigator.connection?.addEventListener('change', stopMotion);
     document.addEventListener('DOMContentLoaded', () => {
-      if (document.querySelectorAll('#sculpture > [data-viewer]').length !== 1 || !document.querySelector('#sculpture > [data-viewer] [data-stage][data-glb]:not([data-glb=""])')) send('atrium-studio-peek-unavailable');
+      const viewers = document.querySelectorAll('#sculpture > [data-viewer]');
+      const viewer = viewers[0];
+      const bytes = Number(viewer?.dataset.peekBytes);
+      if (viewers.length !== 1 || !viewer.querySelector('[data-stage][data-peek-glb]:not([data-peek-glb=""])')
+        || !Number.isSafeInteger(bytes) || bytes < 12 || bytes > interactivePreviewLimit) {
+        document.documentElement.classList.add('studio-peek-unavailable');
+        send('atrium-studio-peek-unavailable');
+      }
     }, { once: true });
   })();
 </script>

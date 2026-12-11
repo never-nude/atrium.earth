@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { firstViewFor } from '../src/lib/first-view-models.mjs';
+import { firstViewFor, interactivePreviewFor } from '../src/lib/first-view-models.mjs';
 
 const slug = 'renaissance/test-work';
 const originalHash = 'a'.repeat(64);
@@ -51,4 +51,21 @@ test('rejects invalid derivative metrics and a URL that does not exactly name it
     const firstView = { ...binding.firstView, ...invalid };
     assert.equal(firstViewFor(slug, original, { ...binding, firstView }), undefined);
   }
+});
+
+test('caps interactive derivatives at 10 MB without changing the work viewer binding', () => {
+  const interactive = { ...binding, interactiveOnly: true, firstView: { ...binding.firstView, bytes: 10_000_000 } };
+  assert.equal(firstViewFor(slug, original, interactive), undefined);
+  assert.equal(interactivePreviewFor(slug, original, interactive), interactive.firstView);
+  assert.equal(interactivePreviewFor(slug, original, { ...interactive, firstView: { ...interactive.firstView, bytes: 10_000_001 } }), undefined);
+  assert.equal(interactivePreviewFor(slug, { ...original, bytes: original.bytes + 1 }, interactive), undefined);
+});
+
+test('uses an existing model when it already fits the interactive budget', () => {
+  const small = { ...original, bytes: 10_000_000 };
+  assert.equal(interactivePreviewFor(slug, small), small);
+  assert.equal(interactivePreviewFor(slug, small, { ...binding, original: { ...binding.original, bytes: small.bytes } }), small);
+  assert.equal(interactivePreviewFor(slug, { ...small, bytes: 10_000_001 }), undefined);
+  assert.equal(interactivePreviewFor(slug, { ...small, url: '' }), undefined);
+  assert.equal(interactivePreviewFor(slug, { ...small, bytes: undefined }), undefined);
 });

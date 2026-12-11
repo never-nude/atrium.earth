@@ -12,7 +12,7 @@ const data = publicDataset(work);
 const detail = [work.maker || work.culture, work.displayDate].filter(Boolean).join(' · ');
 const alt = `${work.title}${detail ? ` — ${detail}` : ''}`;
 const spatialAccess = work.spatialAccess?.enabled ? work.spatialAccess : null;
-const previewBytes = work.modelBytes || undefined;
+const previewBytes = work.interactiveModelBytes;
 ---
 
 <article

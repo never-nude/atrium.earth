@@ -60,6 +60,8 @@ const sourceLabel = work.sourceMuseum || (work.sourceUrl ? new URL(work.sourceUr
     <Viewer
       glb={withBase(work.modelGlb)}
       modelBytes={work.modelBytes}
+      peekGlb={withBase(work.interactiveModelGlb)}
+      peekBytes={work.interactiveModelBytes}
       startBeforeStill={isWithinInitialPreviewBudget(work.modelBytes)}
       poster={withBase(work.hasPreview ? work.thumbnailImage : work.posterImage)}
       title={work.title}

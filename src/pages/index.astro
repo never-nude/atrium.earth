@@ -2,7 +2,7 @@
 import Viewer from '../components/Viewer.astro';
 import V3WorkCard from '../components/v3/V3WorkCard.astro';
 import V3WingGrid from '../components/v3/V3WingGrid.astro';
-import { curatedRecentWorks, newestWorks } from '../lib/additions';
+import { newestWorks } from '../lib/additions';
 import FeaturedExhibition from '../components/home/FeaturedExhibition.astro';
 import LookingTogether from '../components/home/LookingTogether.astro';
 import SpatialInvitation from '../components/home/SpatialInvitation.astro';
@@ -23,7 +23,7 @@ const room = currentProgramme.room ?? spatialManifest.rooms[0];
 const selection = selectHomepageWorks({
   programme: currentProgramme, reviewed: featuredWorks, previews, date: programmeDate,
   roomWorks: (room?.slugs ?? []).map(workBySlug).filter((work): work is Work => Boolean(work)),
-  spatialWorks: arVrFeatured, wings: wingSummaries, newestWorks: [...curatedRecentWorks, ...newestWorks],
+  spatialWorks: arVrFeatured, wings: wingSummaries, newestWorks,
 });
 const isDiscobolus = featuredWork.slug === 'discobolus';
 const heroTransform = isDiscobolus
@@ -59,9 +59,9 @@ const heroAlt = [
   <div class="home-programme" data-programme data-programme-week={currentProgramme.weekKey} data-programme-day={currentProgramme.dayKey} data-programme-rotation={currentProgramme.rotationKey} data-programme-layout={currentProgramme.layout} data-programme-hero={featuredWork.slug} style={`--home-programme-accent:${currentProgramme.accent}`}>
   <section class="v3-hero home-programme-hero" aria-labelledby="v3-home-title" data-home-section="hero" data-featured-work={featuredWork.slug}>
     <div class="v3-hero__viewer">
-      <Viewer
-        glb={withBase(featuredWork.modelGlb)}
-        modelBytes={featuredWork.modelBytes}
+      <Viewer interactivePreview
+        glb={withBase(featuredWork.interactiveModelGlb)}
+        modelBytes={featuredWork.interactiveModelBytes}
         poster={withBase(featuredWork.thumbnailImage)}
         posterStill={isDiscobolus ? withBase('/images/viewer-stills/discobolus-home.webp') : undefined}
         posterAlt={heroAlt}

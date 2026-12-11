@@ -3,7 +3,7 @@ import { chromium } from 'playwright';
 import { serveBrowserChecks } from './serve-browser-checks.mjs';
 import { readBrowserModel } from './lib/browser-model-relay.mjs';
 import { requestCdnResource } from './lib/cdn-http2-request.mjs';
-import { MODEL_SIZE_DISCLOSURE_THRESHOLD } from '../src/lib/viewer-preview.mjs';
+import { isWithinInteractivePreviewBudget, MODEL_SIZE_DISCLOSURE_THRESHOLD } from '../src/lib/viewer-preview.mjs';
 import { firstViewFor } from '../src/lib/first-view-models.mjs';
 import firstViewModels from '../src/data/first-view-models.json' with { type: 'json' };
 import originals from '../src/data/previews.json' with { type: 'json' };
@@ -196,6 +196,14 @@ async function waitForViewer(page, viewer, { scroll = true } = {}) {
 
 async function ready(page, route, { steady = true } = {}) {
   const viewer = await loadRoute(page, route);
+  if ((route === home || route === surface) && !await viewer.locator('[data-stage]').getAttribute('data-glb')) {
+    await viewer.locator('[data-poster]').evaluate(image => image.decode());
+    assert.equal(await viewer.locator('canvas').count(), 0, 'A still-only preview must not create an interactive stage');
+    return null;
+  }
+  if (route === home || route === surface) {
+    assert(isWithinInteractivePreviewBudget(Number(await viewer.getAttribute('data-model-bytes'))));
+  }
   const canvas = await waitForViewer(page, viewer, { scroll: route !== artwork });
   if (!steady) return canvas;
   const rotate = viewer.locator('[data-tool-rotate]');
@@ -548,7 +556,12 @@ async function checkAutoOpeningAndRotation(browser) {
       const viewers = (await loadRoute(page, route)).filter({
         has: page.locator('[data-stage][data-glb]:not([data-glb=""])'),
       });
-      assert.ok(await viewers.count(), `${route.name}: expected at least one sculpture viewer`);
+      const count = await viewers.count();
+      if (!count && route.path === home.path) {
+        await page.locator(`${home.viewer} [data-poster]`).evaluate(image => image.decode());
+        continue;
+      }
+      assert.ok(count, `${route.name}: expected at least one sculpture viewer`);
       for (const viewer of await viewers.all()) {
         const stage = viewer.locator('[data-stage]');
         const label = await stage.getAttribute('aria-label');
@@ -585,6 +598,7 @@ async function checkAutomaticRotation(browser) {
     const page = await context.newPage();
     await instrumentControls(page);
     const canvas = await ready(page, home, { steady: false });
+    if (!canvas) return;
     const hint = page.locator(`${home.viewer} [data-hint]`);
     assert.equal(await hint.textContent(), 'Touch the sculpture to turn it · pinch to zoom');
     assert.equal(await hint.evaluate(element => getComputedStyle(element).position), 'absolute');
@@ -641,6 +655,10 @@ try {
       const page = await context.newPage();
       await instrumentControls(page);
       const canvas = await ready(page, route);
+      if (!canvas) {
+        console.log(`PASS ${prefix}: still available for a work without a bounded preview`);
+        continue;
+      }
       const check = async (name, run) => {
         try {
           await run();

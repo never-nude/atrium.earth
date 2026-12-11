@@ -18,7 +18,7 @@ import { physicalDimensionsFor } from './physical-dimensions.mjs';
 import { spatialEligibilityFor } from './spatial-eligibility.mjs';
 import { spatialAccessFor } from './spatial-access.mjs';
 import { approximateDimensionsFor } from './approximate-dimensions.mjs';
-import { firstViewFor } from './first-view-models.mjs';
+import { firstViewFor, interactivePreviewFor } from './first-view-models.mjs';
 import { assignWing } from './assignWing';
 import type { WingId } from '../data/wings';
 
@@ -79,6 +79,7 @@ type Preview = {
 };
 
 type FirstViewBinding = {
+  interactiveOnly?: boolean;
   original: { url: string; bytes: number; sha256: string };
   firstView: Preview & { sha256: string; triangles: number; largestTexture: { width: number; height: number } | null };
 };
@@ -162,6 +163,8 @@ export type Work = {
   ingested?: string;
   modelGlb: string;
   modelBytes?: number;
+  interactiveModelGlb: string;
+  interactiveModelBytes?: number;
   originalGlb: string;
   originalBytes?: number;
   hasFirstView: boolean;
@@ -640,6 +643,11 @@ function normalize(raw: RawWork, fallbackIndex: number): Work {
       ? `/__atrium-first-view/${encodeURIComponent(raw.slug)}`
       : inlinePreview.url
     : originalGlb;
+  const interactivePreview = interactivePreviewFor(raw.slug, preview, firstViewBindings[raw.slug]);
+  const interactiveModelGlb = interactivePreview === preview ? originalGlb
+    : import.meta.env?.DEV && interactivePreview?.url.startsWith('https://')
+      ? `/__atrium-first-view/${encodeURIComponent(raw.slug)}`
+      : interactivePreview?.url || '';
   const movement = movementFor(raw, era);
   const medium = clean(raw.material);
   const title = clean(correction?.title || raw.title) || titleCaseSlug(raw.slug);
@@ -718,6 +726,8 @@ function normalize(raw: RawWork, fallbackIndex: number): Work {
     thumbnailImage: renderSet.has(raw.slug) ? `/previews/renders/${raw.slug}/thumb.webp?preview=alpha1` : `/previews/posters/${raw.slug}/poster.svg`,
     modelGlb,
     modelBytes: inlinePreview?.bytes,
+    interactiveModelGlb,
+    interactiveModelBytes: interactivePreview?.bytes,
     originalGlb,
     originalBytes: preview?.bytes,
     hasFirstView,

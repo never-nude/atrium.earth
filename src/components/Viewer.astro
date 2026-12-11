@@ -1,10 +1,15 @@
 ---
 import SpatialViewing from './SpatialViewing.astro';
 import previewStills from '../data/viewer-stills.json';
-import { modelSizeLabel, shouldDiscloseModelSize } from '../lib/viewer-preview.mjs';
+import { INTERACTIVE_PREVIEW_LIMIT, isWithinInteractivePreviewBudget, modelSizeLabel, shouldDiscloseModelSize } from '../lib/viewer-preview.mjs';
 type Props = {
   glb?: string;
   modelBytes?: number;
+  /** Keep embedded presentations within the interactive preview budget. */
+  interactivePreview?: boolean;
+  /** Reviewed, size-bounded copy used only by the embedded work-card viewer. */
+  peekGlb?: string;
+  peekBytes?: number;
   startBeforeStill?: boolean;
   poster: string;
   posterStill?: string;
@@ -42,6 +47,9 @@ type Props = {
 const {
   glb = '',
   modelBytes,
+  interactivePreview = false,
+  peekGlb = '',
+  peekBytes,
   startBeforeStill = false,
   poster,
   posterStill,
@@ -74,15 +82,15 @@ const {
   spatialNote,
   displaySupport,
 } = Astro.props;
-const hasModel = Boolean(glb);
+const hasModel = Boolean(glb) && (!interactivePreview || isWithinInteractivePreviewBudget(modelBytes));
 const uid = Math.random().toString(36).slice(2, 8);
 const appearanceJson = JSON.stringify(materialAppearance);
 const thumbnailSlug = /\/previews\/renders\/(.+)\/thumb\.webp(?:\?.*)?$/.exec(poster)?.[1];
-const renderedStill = hasModel ? posterStill ?? (
+const renderedStill = posterStill ?? (
   thumbnailSlug && previewStills.includes(thumbnailSlug)
     ? `${import.meta.env.BASE_URL.replace(/\/$/, '')}/images/viewer-stills/${thumbnailSlug}.webp`
     : ''
-) : '';
+);
 const backdrop = ['backdropTop', 'backdropBase', 'backdropGlow'].map(key => {
   const value = materialAppearance[key];
   return typeof value === 'string' && /^#[a-f\d]{6}$/i.test(value) ? value : undefined;
@@ -99,13 +107,13 @@ const hasStartStrip = hasModel && loadingPlacement === 'below';
 const downloadSize = spatialViewing && shouldDiscloseModelSize(modelBytes) ? modelSizeLabel(modelBytes) : undefined;
 ---
 
-<div class:list={['viewer', { 'viewer--immersive': immersive }]} data-viewer data-loading-placement={hasStartStrip ? 'below' : undefined} data-viewer-state={hasModel ? 'idle' : undefined} data-model-bytes={modelBytes} data-wheel-zoom={String(wheelZoom)} data-start-before-still={startBeforeStill || undefined}>
-  <div class="model-stage" data-stage style={stageBackdrop} data-rendered-still={renderedStill ? true : undefined} data-glb={hasModel ? glb : ''} data-spatial-asset-sha256={spatialViewing ? spatialAssetSha256 : undefined} data-up-axis={upAxis} data-model-transform={transformJson} data-material-appearance={appearanceJson} data-immersive={String(immersive)} data-auto-rotate={String(autoRotate)} data-turntable-degrees-per-second={turntableDegreesPerSecond} data-respect-reduced-motion={respectReducedMotion ? undefined : 'false'} data-rotation-control={rotationControl === 'simple' ? 'simple' : undefined} tabindex={hasModel ? '0' : undefined} aria-label={hasModel ? `Interactive 3D view of ${title}` : undefined} aria-describedby={hasModel ? `viewer-keys-${uid}` : undefined}>
+<div class:list={['viewer', { 'viewer--immersive': immersive }]} data-viewer data-loading-placement={hasStartStrip ? 'below' : undefined} data-viewer-state={hasModel ? 'idle' : undefined} data-model-bytes={modelBytes} data-model-byte-limit={interactivePreview ? INTERACTIVE_PREVIEW_LIMIT : undefined} data-peek-bytes={peekBytes} data-wheel-zoom={String(wheelZoom)} data-start-before-still={startBeforeStill || undefined}>
+  <div class="model-stage" data-stage style={stageBackdrop} data-rendered-still={renderedStill ? true : undefined} data-glb={hasModel ? glb : ''} data-peek-glb={peekGlb} data-spatial-asset-sha256={spatialViewing ? spatialAssetSha256 : undefined} data-up-axis={upAxis} data-model-transform={transformJson} data-material-appearance={appearanceJson} data-immersive={String(immersive)} data-auto-rotate={String(autoRotate)} data-turntable-degrees-per-second={turntableDegreesPerSecond} data-respect-reduced-motion={respectReducedMotion ? undefined : 'false'} data-rotation-control={rotationControl === 'simple' ? 'simple' : undefined} tabindex={hasModel ? '0' : undefined} aria-label={hasModel ? `Interactive 3D view of ${title}` : undefined} aria-describedby={hasModel ? `viewer-keys-${uid}` : undefined}>
     <span class="stage-corner stage-corner--tl" aria-hidden="true"></span>
     <span class="stage-corner stage-corner--tr" aria-hidden="true"></span>
     <span class="stage-corner stage-corner--bl" aria-hidden="true"></span>
     <span class="stage-corner stage-corner--br" aria-hidden="true"></span>
-    <span class="stage-tag" aria-hidden="true">{tag ?? (hasModel ? '3D MODEL' : 'PHOTOGRAPH')}</span>
+    <span class="stage-tag" aria-hidden="true">{tag ?? (hasModel ? '3D MODEL' : interactivePreview ? 'STILL VIEW' : 'PHOTOGRAPH')}</span>
 
     <img src={renderedStill || poster} data-fallback-poster={renderedStill ? poster : undefined} alt={posterAlt ?? `${title} — still image`} width="720" height="900" loading={posterLoading} decoding="async" elementtiming={measureStill ? 'atrium-homepage-still' : undefined} data-poster />
     {hasStartStrip && <div class="viewer-download" aria-hidden="true"><span data-download-bar></span></div>}
@@ -196,6 +204,7 @@ const downloadSize = spatialViewing && shouldDiscloseModelSize(modelBytes) ? mod
   import { bindViewerInput, bindViewerZoom, createRotationHold, handleViewerKey, orbitViewer } from '../lib/viewer-input.mjs';
   import { createSculpturePicker } from '../lib/sculpture-picking.mjs';
   import { fetchViewerModel } from '../lib/viewer-download.mjs';
+  import { INTERACTIVE_PREVIEW_LIMIT, isWithinInteractivePreviewBudget } from '../lib/viewer-preview.mjs';
   import { disposeViewerScene } from '../lib/viewer-resources.mjs';
 
   type ViewState = {
@@ -430,7 +439,8 @@ ${shader.fragmentShader.replace('#include <map_fragment>', `
   }): Promise<Viewer> {
     const { saved, signal, isVisible, onFirstFrame, onTurn, onProgress } = build;
     signal.throwIfAborted();
-    const modelBytes = fetchViewerModel(glb, { signal, expectedBytes: Number(root.dataset.modelBytes), onProgress });
+    const modelBytes = fetchViewerModel(glb, { signal, expectedBytes: Number(root.dataset.modelBytes),
+      maxBytes: root.dataset.modelByteLimit ? Number(root.dataset.modelByteLimit) : undefined, onProgress });
     // Setup can still be running when a request fails. The parse path below
     // awaits the original promise and handles its error.
     void modelBytes.catch(() => {});
@@ -984,12 +994,27 @@ ${shader.fragmentShader.replace('#include <map_fragment>', `
   function mountViewer(root: HTMLElement) {
     if (mountedViewers.has(root) || !root.isConnected || root.ownerDocument !== document) return;
     const stage = root.querySelector('[data-stage]') as HTMLElement | null;
+    const studioPeek = document.documentElement.classList.contains('studio-peek');
+    if (studioPeek) {
+      // A miniature never falls back to the full work-page model, including on retry.
+      const peekGlb = stage?.dataset.peekGlb || '';
+      const peekBytes = Number(root.dataset.peekBytes);
+      if (document.documentElement.classList.contains('studio-peek-unavailable')
+        || !root.matches('#sculpture > [data-viewer]') || !peekGlb
+        || !isWithinInteractivePreviewBudget(peekBytes)) {
+        root.dispatchEvent(new CustomEvent('atrium:viewer-error', { detail: { reason: 'preview-unavailable' } }));
+        return;
+      }
+      stage!.dataset.glb = peekGlb;
+      root.dataset.modelBytes = String(peekBytes);
+      root.dataset.modelByteLimit = String(INTERACTIVE_PREVIEW_LIMIT);
+      stage!.removeAttribute('data-spatial-asset-sha256');
+    }
     const glb = stage?.getAttribute('data-glb') || '';
-    if (!stage || !glb) return;
+    if (!stage) return;
     const lifetime = new AbortController();
     const poster = root.querySelector<HTMLImageElement>('[data-poster]');
     const retry = root.querySelector<HTMLButtonElement>('[data-retry]');
-    const studioPeek = document.documentElement.classList.contains('studio-peek');
     const fallbackPoster = () => {
       if (!poster?.dataset.fallbackPoster) {
         refresh();
@@ -1024,6 +1049,8 @@ ${shader.fragmentShader.replace('#include <map_fragment>', `
     let started = false;
     let stillFrame: number | undefined;
     let stillPending = false;
+    let paintedSource = '';
+    let elementPaintObserver: PerformanceObserver | undefined;
     let visibilityObserver: IntersectionObserver | undefined;
     function release() {
       generation += 1;
@@ -1056,11 +1083,11 @@ ${shader.fragmentShader.replace('#include <map_fragment>', `
     }
 
     function startAutomatically() {
-      if (root.dataset.viewerState !== 'error') void start();
+      if (glb && root.dataset.viewerState !== 'error') void start();
     }
 
     async function start() {
-      if (started || lifetime.signal.aborted || pageSuspended) return; started = true;
+      if (!glb || started || lifetime.signal.aborted || pageSuspended) return; started = true;
       const current = ++generation;
       const events = new AbortController();
       bindings = events;
@@ -1204,7 +1231,7 @@ ${shader.fragmentShader.replace('#include <map_fragment>', `
     }
 
     const spatial = root.querySelector('[data-spatial]');
-    if (spatial) {
+    if (spatial && !studioPeek) {
       void import('../lib/spatial-viewer.mjs').then(({ bindSpatialViewing }) => {
         if (!lifetime.signal.aborted) bindSpatialViewing(spatial, () => activeViewer?.spatial, start, {
           signal: lifetime.signal,
@@ -1217,10 +1244,18 @@ ${shader.fragmentShader.replace('#include <map_fragment>', `
     const canPaintStill = () => poster && poster.complete && poster.naturalWidth > 0
       && !document.hidden && !pageSuspended && intersectsViewport()
       && (poster.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) ?? true);
+    const recordStillPaint = (image: HTMLImageElement) => {
+      root.dataset.stillPainted = 'true';
+      if (image.hasAttribute('elementtiming')) performance.mark('atrium-homepage-still-painted');
+    };
     function observeStillPaint() {
       if (!observeStill || !poster || root.dataset.stillPainted || stillPending || !canPaintStill()) return;
       const image = poster;
       const source = image.currentSrc;
+      if (elementPaintObserver) {
+        if (paintedSource === source) recordStillPaint(image);
+        return;
+      }
       stillPending = true;
       const sameStill = () => !lifetime.signal.aborted && image.currentSrc === source && canPaintStill();
       const retryReplacement = () => {
@@ -1236,8 +1271,7 @@ ${shader.fragmentShader.replace('#include <map_fragment>', `
           stillFrame = window.requestAnimationFrame(() => {
             if (!sameStill()) { retryReplacement(); return; }
             stillPending = false;
-            root.dataset.stillPainted = 'true';
-            if (image.hasAttribute('elementtiming')) performance.mark('atrium-homepage-still-painted');
+            recordStillPaint(image);
             refresh();
           });
         });
@@ -1258,6 +1292,19 @@ ${shader.fragmentShader.replace('#include <map_fragment>', `
       }
       trimResidents();
     };
+    if (observeStill && poster?.hasAttribute('elementtiming')
+      && typeof PerformanceObserver !== 'undefined' && PerformanceObserver.supportedEntryTypes?.includes('element')) {
+      // Element Timing reports actual presentation. A frame callback alone can
+      // run before the compositor presents the decoded image.
+      elementPaintObserver = new PerformanceObserver(entries => {
+        for (const entry of entries.getEntries() as Array<PerformanceEntry & {element: Element; renderTime: number; url: string}>) {
+          if (entry.element !== poster || !entry.renderTime || entry.url !== poster.currentSrc) continue;
+          paintedSource = entry.url;
+          refresh();
+        }
+      });
+      elementPaintObserver.observe({ type: 'element', buffered: true });
+    }
     if ('IntersectionObserver' in window) {
       visibilityObserver = new IntersectionObserver(refresh);
       visibilityObserver.observe(stage);
@@ -1266,7 +1313,7 @@ ${shader.fragmentShader.replace('#include <map_fragment>', `
       window.addEventListener('resize', refresh, { signal: lifetime.signal });
     }
     mountedViewers.set(root, { refresh, dispose: () => {
-      lifetime.abort(); visibilityObserver?.disconnect();
+      lifetime.abort(); visibilityObserver?.disconnect(); elementPaintObserver?.disconnect();
       if (stillFrame !== undefined) window.cancelAnimationFrame(stillFrame);
       release(); mountedViewers.delete(root);
     } });

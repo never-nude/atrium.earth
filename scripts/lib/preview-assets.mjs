@@ -61,7 +61,7 @@ export function previewAssets({ firstViewPublicDir } = {}) {
         .map(name => readFile(path.join(server.config.root, 'src/data', name), 'utf8')));
       const [previews, bindings] = modelData.map(source => JSON.parse(source));
       const firstViews = new Map(Object.entries(bindings).flatMap(([slug, binding]) => {
-        const record = firstViewFor(slug, previews[slug], binding);
+        const record = firstViewFor(slug, previews[slug], binding, { interactive: true });
         return record ? [[slug, record]] : [];
       }));
       const localFirstViews = new Map([...firstViews.values()]

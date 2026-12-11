@@ -58,7 +58,7 @@ const recordRoute = (position: number) => `${withBase(v3WorkRoute(visit.stops[po
         <div class="curated-stop__prompt"><p class="v3-kicker">{stop.title}</p><p>{stop.prompt}</p></div>
       </div>
       <div class="curated-stop__viewer">
-        <Viewer glb={withBase(stop.work.modelGlb)} modelBytes={stop.work.modelBytes} poster={withBase(stop.work.thumbnailImage)} title={stop.work.title}
+        <Viewer interactivePreview glb={withBase(stop.work.interactiveModelGlb)} modelBytes={stop.work.interactiveModelBytes} poster={withBase(stop.work.thumbnailImage)} title={stop.work.title}
           hud={false} immersive={true} loadingPlacement="below" posterLoading="lazy"
           upAxis={stop.work.modelUpAxis} modelTransform={stop.work.modelTransform} materialAppearance={stop.work.materialAppearance} />
       </div>
