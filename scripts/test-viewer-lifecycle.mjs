@@ -8,7 +8,8 @@ import { bindViewerInput, bindViewerZoom, createRotationHold, createTouchGesture
 import { hitSculptureMask } from '../src/lib/sculpture-picking.mjs';
 import { disposeViewerScene } from '../src/lib/viewer-resources.mjs';
 import { bindSpatialViewing } from '../src/lib/spatial-viewer.mjs';
-import { INLINE_AUTO_LOAD_LIMIT, modelSizeLabel, requiresModelActivation } from '../src/lib/viewer-preview.mjs';
+import { INLINE_AUTO_LOAD_LIMIT, modelActivation, modelSizeLabel, requiresModelActivation, waitsForModelTap } from '../src/lib/viewer-preview.mjs';
+import { heavyStartGuard } from '../src/lib/viewer-heavy-start.mjs';
 
 test('the viewer automatically opens through exactly 25 MB and gates larger or unmeasured models', () => {
   assert.equal(requiresModelActivation(3_000_000), false);
@@ -17,6 +18,69 @@ test('the viewer automatically opens through exactly 25 MB and gates larger or u
   assert.equal(requiresModelActivation(INLINE_AUTO_LOAD_LIMIT + 1), true);
   for (const bytes of [undefined, NaN, 0, -1, 2.5]) assert.equal(requiresModelActivation(bytes), true);
   assert.equal(modelSizeLabel(273_799_496), '273.8 MB');
+});
+
+test("a work's own page starts a heavy model without a tap and keeps its sized control in reserve", () => {
+  assert.equal(modelActivation(INLINE_AUTO_LOAD_LIMIT), 'automatic');
+  assert.equal(modelActivation(INLINE_AUTO_LOAD_LIMIT, { ownPage: true }), 'automatic');
+  assert.equal(modelActivation(INLINE_AUTO_LOAD_LIMIT + 1), 'tap');
+  assert.equal(modelActivation(INLINE_AUTO_LOAD_LIMIT + 1, { ownPage: true }), 'auto');
+  for (const bytes of [undefined, NaN, 0, -1, 2.5]) {
+    assert.equal(modelActivation(bytes), 'tap');
+    assert.equal(modelActivation(bytes, { ownPage: true }), 'auto');
+  }
+  assert.equal(waitsForModelTap(undefined), false);
+  assert.equal(waitsForModelTap('tap'), true);
+  assert.equal(waitsForModelTap('tap', { explicit: true }), false);
+  assert.equal(waitsForModelTap('auto'), false);
+  for (const condition of ['miniature', 'saveData', 'interrupted']) {
+    assert.equal(waitsForModelTap('auto', { [condition]: true }), true, condition);
+    assert.equal(waitsForModelTap('auto', { [condition]: true, explicit: true }), false, `${condition} with an explicit request`);
+    assert.equal(waitsForModelTap(undefined, { [condition]: true }), false, `${condition} on a light model`);
+  }
+});
+
+test('a heavy start that never finished holds the model until a later start stays live', () => {
+  const notes = new Map();
+  const store = { getItem: key => notes.get(key) ?? null, setItem: (key, value) => { notes.set(key, String(value)); }, removeItem: key => { notes.delete(key); } };
+  const model = 'https://models.example/heavy.glb';
+  const other = 'https://models.example/other.glb';
+  let guard = heavyStartGuard(model, store);
+  assert.equal(guard.interrupted, false);
+
+  // Leaving, hiding or a handled failure is not an interruption.
+  guard.begin(); guard.pause();
+  assert.equal(heavyStartGuard(model, store).interrupted, false);
+  assert.equal(notes.size, 0);
+
+  // A killed page clears nothing. Its reload holds the model, and keeps holding it.
+  guard.begin();
+  guard = heavyStartGuard(model, store);
+  assert.equal(guard.interrupted, true);
+  assert.equal(heavyStartGuard(model, store).interrupted, true);
+  assert.equal(heavyStartGuard(other, store).interrupted, false);
+
+  // A tapped start that is killed again stays held.
+  guard.begin();
+  guard = heavyStartGuard(model, store);
+  assert.equal(guard.interrupted, true);
+
+  // Another work's page must not release this one.
+  const visitor = heavyStartGuard(other, store);
+  visitor.begin(); visitor.complete();
+  assert.equal(heavyStartGuard(model, store).interrupted, true);
+
+  // A start that stays live returns the model to automatic loading.
+  guard.begin(); guard.complete();
+  assert.equal(heavyStartGuard(model, store).interrupted, false);
+  assert.equal(notes.size, 0);
+
+  // Blocked or absent storage leaves the start automatic.
+  const refuse = () => { throw new Error('blocked'); };
+  const blocked = heavyStartGuard(model, { getItem: refuse, setItem: refuse, removeItem: refuse });
+  assert.equal(blocked.interrupted, false);
+  blocked.begin(); blocked.pause(); blocked.complete();
+  assert.equal(heavyStartGuard(model, null).interrupted, false);
 });
 
 function frames(draw, options = {}) {

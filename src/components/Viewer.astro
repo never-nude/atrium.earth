@@ -1,11 +1,13 @@
 ---
 import SpatialViewing from './SpatialViewing.astro';
 import previewStills from '../data/viewer-stills.json';
-import { modelSizeLabel, requiresModelActivation } from '../lib/viewer-preview.mjs';
+import { modelActivation, modelSizeLabel } from '../lib/viewer-preview.mjs';
 type Props = {
   glb?: string;
   modelBytes?: number;
   manualStart?: boolean;
+  /** The work's own page: its sculpture opens without a tap, whatever its size. */
+  alwaysLoad?: boolean;
   startBeforeStill?: boolean;
   poster: string;
   posterStill?: string;
@@ -43,6 +45,7 @@ type Props = {
 const {
   glb = '',
   modelBytes,
+  alwaysLoad = false,
   startBeforeStill = false,
   poster,
   posterStill,
@@ -97,12 +100,17 @@ const stageBackdrop = hasModel ? [
   `--stage-glow-strength:${Number.isFinite(glowStrength) ? Math.max(0, Math.min(glowStrength, 1)) * 100 : 7}%`,
 ].join(';') : undefined;
 const transformJson = JSON.stringify(modelTransform);
-const tapToLoad = hasModel && (manualStart || requiresModelActivation(modelBytes));
-const downloadSize = tapToLoad ? modelSizeLabel(modelBytes) : undefined;
-const hasStartStrip = hasModel && (loadingPlacement === 'below' || tapToLoad);
+// A requested start always waits for its control. Otherwise size decides, and
+// the work's own page starts a heavy model without a tap.
+const activation = !hasModel ? 'automatic' : manualStart ? 'tap' : modelActivation(modelBytes, { ownPage: alwaysLoad });
+// Every gated or heavy model keeps a size-labelled control. On the work's own
+// page it stays hidden unless the automatic start has to stand down.
+const sizedControl = activation !== 'automatic';
+const downloadSize = sizedControl ? modelSizeLabel(modelBytes) : undefined;
+const hasStartStrip = hasModel && (loadingPlacement === 'below' || sizedControl);
 ---
 
-<div class:list={['viewer', { 'viewer--immersive': immersive }]} data-viewer data-loading-placement={hasStartStrip ? 'below' : undefined} data-viewer-state={hasModel ? 'idle' : undefined} data-model-bytes={modelBytes} data-model-activation={tapToLoad ? 'tap' : undefined} data-wheel-zoom={String(wheelZoom)} data-start-before-still={startBeforeStill || undefined}>
+<div class:list={['viewer', { 'viewer--immersive': immersive }]} data-viewer data-loading-placement={hasStartStrip ? 'below' : undefined} data-viewer-state={hasModel ? 'idle' : undefined} data-model-bytes={modelBytes} data-model-activation={sizedControl ? activation : undefined} data-wheel-zoom={String(wheelZoom)} data-start-before-still={startBeforeStill || undefined}>
   <div class="model-stage" data-stage style={stageBackdrop} data-rendered-still={renderedStill ? true : undefined} data-glb={hasModel ? glb : ''} data-spatial-asset-sha256={spatialViewing ? spatialAssetSha256 : undefined} data-up-axis={upAxis} data-model-transform={transformJson} data-material-appearance={appearanceJson} data-immersive={String(immersive)} data-auto-rotate={String(autoRotate)} data-turntable-degrees-per-second={turntableDegreesPerSecond} data-respect-reduced-motion={respectReducedMotion ? undefined : 'false'} data-rotation-control={rotationControl === 'simple' ? 'simple' : undefined} tabindex={hasModel ? '0' : undefined} aria-label={hasModel ? `Interactive 3D view of ${title}` : undefined} aria-describedby={hasModel ? `viewer-keys-${uid}` : undefined}>
     <span class="stage-corner stage-corner--tl" aria-hidden="true"></span>
     <span class="stage-corner stage-corner--tr" aria-hidden="true"></span>
@@ -160,7 +168,7 @@ const hasStartStrip = hasModel && (loadingPlacement === 'below' || tapToLoad);
   </div>
 
   {hasStartStrip && <div class="viewer-start" data-viewer-start hidden>
-    {tapToLoad && <button class="viewer-start__button" type="button" data-load-model aria-describedby={`viewer-status-${uid}`} hidden>Load 3D · {downloadSize}</button>}
+    {sizedControl && <button class="viewer-start__button" type="button" data-load-model aria-describedby={`viewer-status-${uid}`} hidden>Load 3D · {downloadSize}</button>}
     <button class="viewer-start__button" type="button" data-retry aria-describedby={`viewer-status-${uid}`} hidden>Retry 3D</button>
     <span data-download-label data-loading hidden aria-hidden="true">Loading 3D</span>
     <p id={`viewer-status-${uid}`} class="viewer-keyboard-instructions viewer-start__status" data-viewer-status role="status" aria-atomic="true"></p>
@@ -200,6 +208,8 @@ const hasStartStrip = hasModel && (loadingPlacement === 'below' || tapToLoad);
   import { bindViewerInput, bindViewerZoom, createRotationHold, handleViewerKey, orbitViewer } from '../lib/viewer-input.mjs';
   import { createSculpturePicker } from '../lib/sculpture-picking.mjs';
   import { fetchViewerModel } from '../lib/viewer-download.mjs';
+  import { heavyStartGuard } from '../lib/viewer-heavy-start.mjs';
+  import { waitsForModelTap } from '../lib/viewer-preview.mjs';
   import { disposeViewerScene } from '../lib/viewer-resources.mjs';
 
   type ViewState = {
@@ -997,7 +1007,16 @@ ${shader.fragmentShader.replace('#include <map_fragment>', `
     const studioPeek = document.documentElement.classList.contains('studio-peek');
     // Large miniatures may start only after a size-labelled button in the parent page.
     const explicitPeek = studioPeek && new URLSearchParams(location.search).get('intent') === 'explicit';
-    const tapRequired = root.dataset.modelActivation === 'tap' && !explicitPeek;
+    // A work's own page starts a heavy model without a tap. The guard notices
+    // when such a start ended with the page being killed. Miniatures keep
+    // their own rule and leave no notes behind.
+    const heavyStart = root.dataset.modelActivation === 'auto' && !studioPeek ? heavyStartGuard(glb) : undefined;
+    const tapRequired = waitsForModelTap(root.dataset.modelActivation, {
+      explicit: explicitPeek,
+      miniature: studioPeek,
+      saveData: (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true,
+      interrupted: heavyStart?.interrupted,
+    });
     const fallbackPoster = () => {
       if (!poster?.dataset.fallbackPoster) {
         refresh();
@@ -1033,7 +1052,17 @@ ${shader.fragmentShader.replace('#include <map_fragment>', `
     let stillFrame: number | undefined;
     let stillPending = false;
     let visibilityObserver: IntersectionObserver | undefined;
+    // True from a heavy start until the model has stayed live for a few seconds.
+    let heavyWatch = false;
+    let heavySettle: number | undefined;
+    const endHeavyWatch = () => {
+      heavyWatch = false;
+      if (heavySettle !== undefined) window.clearTimeout(heavySettle);
+      heavySettle = undefined;
+      heavyStart?.pause();
+    };
     function release() {
+      endHeavyWatch();
       generation += 1;
       if (activeViewer) saved = activeViewer.capture();
       bindings?.abort();
@@ -1083,6 +1112,7 @@ ${shader.fragmentShader.replace('#include <map_fragment>', `
       if (loadModel) loadModel.hidden = true;
       if (moveFocus) stage!.focus({ preventScroll: true });
       root.dataset.viewerState = 'loading';
+      if (heavyStart) { heavyWatch = true; if (!document.hidden) heavyStart.begin(); }
       root.setAttribute('aria-busy', 'true');
       if (status) status.textContent = moveFocus ? 'Loading the 3D view.' : '';
       if (loading) loading.hidden = false;
@@ -1111,6 +1141,12 @@ ${shader.fragmentShader.replace('#include <map_fragment>', `
             showGestureHint(hint, events.signal);
             root.removeAttribute('aria-busy');
             root.dataset.viewerState = 'ready';
+            if (heavyStart) {
+              heavySettle = window.setTimeout(() => {
+                heavyWatch = false; heavySettle = undefined;
+                heavyStart.complete();
+              }, 8000);
+            }
           },
         });
         if (current !== generation) { viewer.dispose(); return; }
@@ -1224,6 +1260,17 @@ ${shader.fragmentShader.replace('#include <map_fragment>', `
     }
     retry?.addEventListener('click', start, { signal: lifetime.signal });
     loadModel?.addEventListener('click', start, { signal: lifetime.signal });
+    if (heavyStart) {
+      // A hidden or cached page can be discarded without notice. Only a page
+      // that dies in view counts as an interrupted start.
+      const watchWhileVisible = () => {
+        if (document.hidden) heavyStart.pause();
+        else if (heavyWatch) heavyStart.begin();
+      };
+      document.addEventListener('visibilitychange', watchWhileVisible, { signal: lifetime.signal });
+      window.addEventListener('pagehide', () => heavyStart.pause(), { signal: lifetime.signal });
+      window.addEventListener('pageshow', watchWhileVisible, { signal: lifetime.signal });
+    }
     if (loadModel) loadModel.hidden = !tapRequired;
     if (startStrip) startStrip.hidden = studioPeek;
     root.addEventListener('atrium:viewer-render-error', event => fail((event as CustomEvent).detail.reason), { signal: lifetime.signal });

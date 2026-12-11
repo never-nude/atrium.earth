@@ -8,7 +8,7 @@ import { serveBrowserChecks } from './serve-browser-checks.mjs';
 import { readBrowserModel } from './lib/browser-model-relay.mjs';
 import { requestCdnResource } from './lib/cdn-http2-request.mjs';
 import { browserDeadline, runBoundedBrowserCase, BROWSER_CLEANUP_TIMEOUT_MS, BROWSER_SUITE_TIMEOUT_MS } from './lib/browser-check-runner.mjs';
-import { INLINE_AUTO_LOAD_LIMIT, isWithinInitialPreviewBudget, requiresModelActivation } from '../src/lib/viewer-preview.mjs';
+import { INLINE_AUTO_LOAD_LIMIT, isWithinInitialPreviewBudget, modelActivation, requiresModelActivation } from '../src/lib/viewer-preview.mjs';
 import { firstViewFor } from '../src/lib/first-view-models.mjs';
 import catalog from '../src/data/catalog.json' with { type: 'json' };
 import { buildNewestWorks } from '../src/lib/addition-batches.mjs';
@@ -24,6 +24,10 @@ const largeArtworkSlug = 'renaissance/piero-medici-mino-smk-cast';
 const largeOriginal = originals[largeArtworkSlug];
 const largeFirstView = firstViewFor(largeArtworkSlug, largeOriginal, firstViewModels[largeArtworkSlug]);
 const largeDetailPath = `/detail/${largeArtworkSlug}/`;
+// The heaviest scan served on its own work page: no lighter first view stands in for it.
+const heavyOwnPageSlug = 'americas/morgan-hotel-27a0ae';
+const heavyOwnPageOriginal = originals[heavyOwnPageSlug];
+const heavyOwnPagePath = `/works/${heavyOwnPageSlug}/`;
 const routes = [
   { id: 'homepage', path: '/', primary: '#v3-home-title', viewers: 'main [data-viewer]' },
   { id: 'collection', path: '/collection/', primary: 'main h1', prepare: page => page.locator('[data-studio-sort]').waitFor() },
@@ -209,6 +213,12 @@ function isLargeOriginal(url) {
     || (requested.origin === new URL(origin).origin && modelPath(requested.href) === `/__atrium-model/${largeArtworkSlug}`);
 }
 
+function isHeavyOwnPageOriginal(url) {
+  const requested = new URL(url, origin);
+  return requested.href === new URL(heavyOwnPageOriginal.url, origin).href
+    || (requested.origin === new URL(origin).origin && modelPath(requested.href) === `/__atrium-model/${heavyOwnPageSlug}`);
+}
+
 function observeModelRequests(page, requests) {
   const seen = new Map();
   const start = performance.now();
@@ -391,7 +401,7 @@ async function inspectMotion(page, route, prefix, result) {
     if (budgeted && (!Number.isSafeInteger(modelBytes) || modelBytes <= 0)) {
       throw new Error('A featured homepage sculpture needs a known model size');
     }
-    if (requiresModelActivation(modelBytes) || budgeted && !isWithinInitialPreviewBudget(modelBytes)) {
+    if (modelActivation(modelBytes, { ownPage: route.id === 'artwork' }) === 'tap' || budgeted && !isWithinInitialPreviewBudget(modelBytes)) {
       await checkModelGate(page, viewer, result.modelRequests);
       continue;
     }
@@ -412,8 +422,10 @@ async function inspectMotion(page, route, prefix, result) {
   }
 }
 
-async function checkModelGate(page, viewer, modelRequests) {
-  if (await viewer.getAttribute('data-model-activation') !== 'tap') throw new Error('A large model is missing the tap requirement');
+async function checkModelGate(page, viewer, modelRequests, { activation = 'tap', priorRequests = 0 } = {}) {
+  if (await viewer.getAttribute('data-model-activation') !== activation) {
+    throw new Error(activation === 'tap' ? 'A large model is missing the tap requirement' : 'A heavy work page lost its automatic start');
+  }
   const stage = viewer.locator('[data-stage]');
   await stage.evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await viewer.locator('[data-poster]').waitFor({ state: 'visible' });
@@ -433,10 +445,88 @@ async function checkModelGate(page, viewer, modelRequests) {
     throw new Error(`First gate paint timed out. ${error.message} ${JSON.stringify(await viewerState(viewer, modelRequests))}`);
   }
   const state = await viewerState(viewer, modelRequests);
-  if (state.state !== 'idle' || state.requests.length || await viewer.locator('canvas.viewer-canvas').count()) {
+  if (state.state !== 'idle' || state.requests.length !== priorRequests || await viewer.locator('canvas.viewer-canvas').count()) {
     throw new Error(`Model started without a tap. ${JSON.stringify(state)}`);
   }
   return button;
+}
+
+// A work's own page opens its sculpture without a tap, whatever its size. The
+// size-labelled control returns only when the browser asks to save data or the
+// last start ended with the page being killed. A second tab leaves the route's
+// own audit and screenshot on the full-detail gate.
+async function checkHeavyOwnPage(context, result) {
+  const page = await context.newPage();
+  const faults = [];
+  const requests = [];
+  try {
+    page.setDefaultTimeout(20000);
+    observeModelRequests(page, requests);
+    page.on('pageerror', error => faults.push(error.message));
+    page.on('console', message => {
+      if (message.type() === 'error') faults.push(`${message.text()} ${message.location().url}`.trim());
+    });
+    await page.route('https://cloud.umami.is/**', route => route.fulfill({ status: 204 }));
+    // The intercepted response is empty on purpose, so an automatic start
+    // reaches the loader without transferring or allocating the 207 MB original.
+    await page.route(
+      url => isHeavyOwnPageOriginal(url.href),
+      route => route.fulfill({ status: 204, headers: { 'access-control-allow-origin': new URL(origin).origin } }),
+    );
+    const response = await page.goto(new URL(heavyOwnPagePath, origin).href, { waitUntil: 'domcontentloaded' });
+    if (response?.status() !== 200) throw new Error(`Heavy work page returned HTTP ${response?.status() ?? 'no response'}`);
+    const viewer = page.locator('#sculpture [data-viewer]');
+    await viewer.locator('[data-poster]').waitFor({ state: 'visible' });
+    const bytes = Number(await viewer.getAttribute('data-model-bytes'));
+    if (bytes !== heavyOwnPageOriginal?.bytes || !requiresModelActivation(bytes) || firstViewModels[heavyOwnPageSlug]
+      || !isHeavyOwnPageOriginal(await viewer.locator('[data-stage]').getAttribute('data-glb'))) {
+      throw new Error('Morgan Hotel no longer exercises a heavy scan on its own work page');
+    }
+    if (await viewer.getAttribute('data-model-activation') !== 'auto') throw new Error('A heavy work page must open its sculpture without a tap');
+    try {
+      await page.waitForFunction(element => element.dataset.viewerState === 'error', await viewer.elementHandle(), { timeout: 45000 });
+    } catch (error) {
+      throw new Error(`The heavy work page did not start by itself. ${error.message} ${JSON.stringify(await viewerState(viewer, requests))}`);
+    }
+    await viewer.locator('[data-retry]').waitFor({ state: 'visible' });
+    const started = await viewerState(viewer, requests);
+    if (started.requests.length !== 1 || started.stillPainted !== 'true' || await viewer.locator('[data-load-model]').isVisible()) {
+      throw new Error(`The heavy work page must issue one request after its still paints, with no tap control. ${JSON.stringify(started)}`);
+    }
+    result.automaticHeavy = { modelBytes: bytes, requests: started.requests.length };
+    if (result.motion === 'no-preference') {
+      // A killed page runs no handlers, so its note is still there on the reload.
+      // Seed that note, or a data-saving browser, once before any page script.
+      await page.addInitScript(model => {
+        const step = sessionStorage.getItem('atrium-test-heavy');
+        if (step === 'killed') sessionStorage.setItem('atrium:heavy-model-started', model);
+        if (step === 'save-data') {
+          Object.defineProperty(Navigator.prototype, 'connection', {
+            configurable: true, get: () => ({ saveData: true, addEventListener() {}, removeEventListener() {} }),
+          });
+        }
+        sessionStorage.removeItem('atrium-test-heavy');
+      }, started.model);
+      for (const step of ['killed', 'save-data']) {
+        await page.evaluate(value => {
+          sessionStorage.removeItem('atrium:heavy-model-held');
+          sessionStorage.setItem('atrium-test-heavy', value);
+        }, step);
+        await page.reload({ waitUntil: 'domcontentloaded' });
+        try {
+          await checkModelGate(page, viewer, requests, { activation: 'auto', priorRequests: started.requests.length });
+        } catch (error) {
+          throw new Error(`Heavy work page, ${step}: ${error.message}`);
+        }
+      }
+      result.automaticHeavy.heldAfterKilledPage = true;
+      result.automaticHeavy.heldForDataSaver = true;
+    }
+    if (faults.length) throw new Error(`The heavy work page reported errors: ${[...new Set(faults)].join(' | ')}`);
+  } finally {
+    await page.unrouteAll({ behavior: 'ignoreErrors' }).catch(() => {});
+    await page.close().catch(() => {});
+  }
 }
 
 async function checkHeavyArtwork(page, result) {
@@ -688,6 +778,7 @@ async function check(engine, viewport, route, motion = 'reduce') {
             }
           } else if (route.largeModel) {
             await phase('large artwork behaviour', () => checkHeavyArtwork(page, result));
+            await phase('heavy work page behaviour', () => checkHeavyOwnPage(context, result));
           } else if (route.id === 'exhibition' && viewport.width === 390) {
             const offscreen = page.locator('main [data-viewer][data-model-activation="tap"]').last();
             if (!await offscreen.count()) throw new Error('The Surface exhibition no longer exercises an offscreen large sculpture');
@@ -758,7 +849,7 @@ async function checkPublishedJpegCatalog() {
 
 async function checkPublishedViewerMarkup() {
   const paths = await readdir(dist, { recursive: true });
-  let stages = 0, routes = 0, manualStages = 0;
+  let stages = 0, routes = 0, manualStages = 0, ownPageStages = 0;
   for (const file of paths.filter(path => path.endsWith('.html'))) {
     const html = await readFile(join(dist, file), 'utf8');
     const viewers = html.match(/<[^>]+\bdata-stage\s[^>]*\bdata-glb="[^"]+"[^>]*>/g);
@@ -771,24 +862,36 @@ async function checkPublishedViewerMarkup() {
       if (!/<[^>]+\bdata-stage\s[^>]*\bdata-glb="[^"]+"/.test(fragment)) continue;
       checked++;
       const bytes = Number(tag.match(/\bdata-model-bytes="([^"]+)"/)?.[1]);
-      const needsTap = requiresModelActivation(bytes);
+      // A work's own page starts a heavy model itself and keeps the sized control in reserve.
+      const marked = tag.match(/\bdata-model-activation="([^"]*)"/)?.[1] ?? 'automatic';
+      let expected = modelActivation(bytes, { ownPage: /^works[\\/]/.test(file) });
+      // The hero and featured exhibition share the homepage's tighter budget.
+      const parent = html.slice(html.lastIndexOf('<', roots[i].index - 1), roots[i].index);
+      const homepageFeatured = file === 'index.html'
+        && /\bclass="(?:[^"]*\s)?(?:v3-hero__viewer|featured-exhibition__viewer)(?:\s|")/.test(parent);
+      if (homepageFeatured && !isWithinInitialPreviewBudget(bytes)) expected = 'tap';
+      const sized = expected !== 'automatic';
       const buttons = [...fragment.matchAll(/<button[^>]*\bdata-load-model(?=[=\s>])[^>]*>([\s\S]*?)<\/button>/g)];
       const retries = fragment.match(/<button[^>]*\bdata-retry\s[^>]*\bhidden(?:[=\s>])/g);
-      if (/\bdata-model-activation="tap"/.test(tag) !== needsTap || buttons.length !== Number(needsTap)) {
-        throw new Error(`Incorrect activation gate for a ${bytes}-byte model in ${file}`);
+      if (marked !== expected || buttons.length !== Number(sized)) {
+        throw new Error(`Incorrect activation for a ${bytes}-byte model in ${file}: expected ${expected}, found ${marked}`);
       }
-      if (needsTap && Number.isSafeInteger(bytes) && bytes > 0 && !buttons[0][1].includes(`${(bytes / 1e6).toFixed(1)} MB`)) {
-        throw new Error(`A gated model does not disclose its ${bytes}-byte size in ${file}`);
+      if (sized && !/\bhidden(?:[=\s>])/.test(buttons[0][0].slice(0, buttons[0][0].indexOf('>') + 1))) {
+        throw new Error(`A sized control is visible before the page decides to show it in ${file}`);
+      }
+      if (sized && Number.isSafeInteger(bytes) && bytes > 0 && !buttons[0][1].includes(`${(bytes / 1e6).toFixed(1)} MB`)) {
+        throw new Error(`A sized control does not disclose its ${bytes}-byte model in ${file}`);
       }
       if (retries?.length !== 1) throw new Error(`An inline model is missing a hidden retry button in ${file}`);
-      if (needsTap) manualStages++;
+      if (expected === 'tap') manualStages++;
+      if (expected === 'auto') ownPageStages++;
     }
     if (checked !== viewers.length) throw new Error(`Could not audit every inline model in ${file}`);
     stages += viewers.length;
     routes++;
   }
   if (!stages) throw new Error('The build contains no inspectable sculpture stages');
-  console.log(`Checked ${stages} model stages across ${routes} built pages. ${manualStages} require a tap and ${stages - manualStages} open automatically.`);
+  console.log(`Checked ${stages} model stages across ${routes} built pages. ${manualStages} require a tap, ${ownPageStages} heavy scans open automatically on their own work page and ${stages - manualStages - ownPageStages} others open automatically.`);
 }
 
 try {
