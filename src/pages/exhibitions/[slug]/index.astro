@@ -34,7 +34,7 @@ const stops = exhibition.works.map((work, index) => ({
         {heroComparison.works.map((work) => (
           <figure class="v3-float v3-float--soft" data-featured-work={work.slug}>
             <div class="exhibition-duet__viewer v3-exhibition-viewer">
-              <Viewer interactivePreview glb={withBase(work.interactiveModelGlb)} modelBytes={work.interactiveModelBytes} poster={withBase(work.thumbnailImage)}
+              <Viewer glb={withBase(work.interactiveModelGlb)} modelBytes={work.interactiveModelBytes} poster={withBase(work.thumbnailImage)}
                 title={work.title} hud={false} immersive={true} loadingPlacement="below"
                 posterLoading="eager" upAxis={work.modelUpAxis} modelTransform={work.modelTransform} materialAppearance={work.materialAppearance} />
             </div>
@@ -43,7 +43,7 @@ const stops = exhibition.works.map((work, index) => ({
         ))}
       </div>
     ) : <div class="v3-exhero__viewer v3-exhibition-viewer v3-float v3-float--soft" data-featured-work={lead.slug}>
-      <Viewer interactivePreview
+      <Viewer
         glb={withBase(lead.interactiveModelGlb)}
         modelBytes={lead.interactiveModelBytes}
         poster={withBase(lead.thumbnailImage)}
@@ -86,7 +86,7 @@ const stops = exhibition.works.map((work, index) => ({
     {stops.map((stop) => (
       <article class="v3-stop v3-reveal" id={`stop-${stop.index}`} data-v3-stop={stop.index} data-exhibition-work={stop.work.slug} aria-label={`Stop ${stop.index}: ${stop.work.title}`}>
         <div class="v3-stop__viewer v3-exhibition-viewer v3-float" style={`view-transition-name: w-${stop.work.id};`}>
-          <Viewer interactivePreview
+          <Viewer
             glb={withBase(stop.work.interactiveModelGlb)}
             modelBytes={stop.work.interactiveModelBytes}
             poster={withBase(stop.work.thumbnailImage)}

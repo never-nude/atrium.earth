@@ -25,7 +25,7 @@ const comparisons = exhibition.comparisons ?? [];
               <h3 id={`pair-work-${work.id}`}>{work.title}</h3>
             </figcaption>
             <div class="comparison__viewer v3-exhibition-viewer v3-float">
-              <Viewer interactivePreview
+              <Viewer
                 glb={withBase(work.interactiveModelGlb)}
                 modelBytes={work.interactiveModelBytes}
                 poster={withBase(work.thumbnailImage)}

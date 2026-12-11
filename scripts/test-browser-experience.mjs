@@ -8,7 +8,7 @@ import { serveBrowserChecks } from './serve-browser-checks.mjs';
 import { readBrowserModel } from './lib/browser-model-relay.mjs';
 import { requestCdnResource } from './lib/cdn-http2-request.mjs';
 import { browserDeadline, runBoundedBrowserCase, BROWSER_CLEANUP_TIMEOUT_MS, BROWSER_SUITE_TIMEOUT_MS } from './lib/browser-check-runner.mjs';
-import { MODEL_SIZE_DISCLOSURE_THRESHOLD, isWithinInitialPreviewBudget, isWithinInteractivePreviewBudget } from '../src/lib/viewer-preview.mjs';
+import { INTERACTIVE_PREVIEW_LIMIT, MODEL_SIZE_DISCLOSURE_THRESHOLD, isWithinInitialPreviewBudget, isWithinInteractivePreviewBudget } from '../src/lib/viewer-preview.mjs';
 import { firstViewFor } from '../src/lib/first-view-models.mjs';
 import catalog from '../src/data/catalog.json' with { type: 'json' };
 import { buildNewestWorks } from '../src/lib/addition-batches.mjs';
@@ -797,9 +797,13 @@ async function checkPublishedJpegCatalog() {
 
 async function checkPublishedViewerMarkup() {
   const paths = await readdir(dist, { recursive: true });
-  let stages = 0, routes = 0;
+  let stages = 0, routes = 0, capped = 0;
   for (const file of paths.filter(path => path.endsWith('.html'))) {
     const html = await readFile(join(dist, file), 'utf8');
+    const artworkPage = /^(?:works|detail)\//.test(file);
+    for (const [, bytes] of html.matchAll(/\bdata-(?:studio-preview|peek)-bytes="([^"]+)"/g)) {
+      if (!isWithinInteractivePreviewBudget(Number(bytes))) throw new Error(`An oversized card miniature appeared in ${file}`);
+    }
     const viewers = html.match(/<[^>]+\bdata-stage\s[^>]*\bdata-glb="[^"]+"[^>]*>/g);
     if (!viewers) continue;
     const roots = [...html.matchAll(/<div[^>]*\bdata-viewer(?=[=\s>])[^>]*>/g)];
@@ -809,6 +813,13 @@ async function checkPublishedViewerMarkup() {
       const fragment = html.slice(roots[i].index + tag.length, roots[i + 1]?.index ?? html.length);
       if (!/<[^>]+\bdata-stage\s[^>]*\bdata-glb="[^"]+"/.test(fragment)) continue;
       checked++;
+      const limit = tag.match(/\bdata-model-byte-limit="(\d+)"/)?.[1];
+      const bytes = Number(tag.match(/\bdata-model-bytes="(\d+)"/)?.[1]);
+      if (artworkPage ? limit !== undefined
+        : Number(limit) !== INTERACTIVE_PREVIEW_LIMIT || !isWithinInteractivePreviewBudget(bytes)) {
+        throw new Error(`Incorrect interactive model budget in ${file}`);
+      }
+      if (!artworkPage) capped++;
       if (/\bdata-model-activation(?=[=\s>])/.test(tag) || /\bdata-load-model(?=[=\s>])/.test(fragment)) {
         throw new Error(`An inline model requires manual activation in ${file}`);
       }
@@ -820,7 +831,15 @@ async function checkPublishedViewerMarkup() {
     routes++;
   }
   if (!stages) throw new Error('The build contains no inspectable sculpture stages');
-  console.log(`Checked ${stages} model stages across ${routes} built pages. All open automatically.`);
+  if (!capped) throw new Error('The build contains no capped preview stages');
+  console.log(`Checked ${stages} model stages across ${routes} built pages, including ${capped} capped previews. All open automatically.`);
+}
+
+if (process.argv.includes('--markup-only')) {
+  await checkPublishedJpegCatalog();
+  await checkPublishedViewerMarkup();
+  clearTimeout(suiteTimer);
+  process.exit(0);
 }
 
 try {

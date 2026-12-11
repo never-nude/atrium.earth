@@ -5,8 +5,8 @@ import { INTERACTIVE_PREVIEW_LIMIT, isWithinInteractivePreviewBudget, modelSizeL
 type Props = {
   glb?: string;
   modelBytes?: number;
-  /** Keep embedded presentations within the interactive preview budget. */
-  interactivePreview?: boolean;
+  /** Allow the catalogue model on its dedicated artwork or full-detail view. */
+  artworkPage?: boolean;
   /** Reviewed, size-bounded copy used only by the embedded work-card viewer. */
   peekGlb?: string;
   peekBytes?: number;
@@ -47,7 +47,7 @@ type Props = {
 const {
   glb = '',
   modelBytes,
-  interactivePreview = false,
+  artworkPage = false,
   peekGlb = '',
   peekBytes,
   startBeforeStill = false,
@@ -82,6 +82,7 @@ const {
   spatialNote,
   displaySupport,
 } = Astro.props;
+const interactivePreview = !artworkPage;
 const hasModel = Boolean(glb) && (!interactivePreview || isWithinInteractivePreviewBudget(modelBytes));
 const uid = Math.random().toString(36).slice(2, 8);
 const appearanceJson = JSON.stringify(materialAppearance);
@@ -115,7 +116,7 @@ const downloadSize = spatialViewing && shouldDiscloseModelSize(modelBytes) ? mod
     <span class="stage-corner stage-corner--br" aria-hidden="true"></span>
     <span class="stage-tag" aria-hidden="true">{tag ?? (hasModel ? '3D MODEL' : interactivePreview ? 'STILL VIEW' : 'PHOTOGRAPH')}</span>
 
-    <img src={renderedStill || poster} data-fallback-poster={renderedStill ? poster : undefined} alt={posterAlt ?? `${title} — still image`} width="720" height="900" loading={posterLoading} decoding="async" elementtiming={measureStill ? 'atrium-homepage-still' : undefined} data-poster />
+    <img src={renderedStill || poster} data-fallback-poster={renderedStill ? poster : undefined} alt={posterAlt ?? `${title} — still image`} width="720" height="900" loading={posterLoading} fetchpriority={interactivePreview && posterLoading === 'eager' ? 'high' : undefined} decoding="async" elementtiming={measureStill ? 'atrium-homepage-still' : undefined} data-poster />
     {hasStartStrip && <div class="viewer-download" aria-hidden="true"><span data-download-bar></span></div>}
 
     {/* A failed model download can be retried from its still. */}
@@ -489,7 +490,11 @@ ${shader.fragmentShader.replace('#include <map_fragment>', `
 
     const pmrem = new THREE.PMREMGenerator(renderer);
     const room = new RoomEnvironment();
-    const environment = pmrem.fromScene(room, 0.04);
+    // The preview uses the same neutral light rig at a lower reflection-map
+    // resolution. The model's material maps and ground shadow still render.
+    const environment = root.dataset.modelByteLimit
+      ? pmrem.fromScene(room, 0.04, 0.1, 100, { size: 64 })
+      : pmrem.fromScene(room, 0.04);
     scene.environment = environment.texture;
     room.dispose();
     pmrem.dispose();
