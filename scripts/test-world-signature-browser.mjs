@@ -367,7 +367,11 @@ async function runCase(specification) {
         }, { once: true });
       });
       await egypt.focus();
-      await page.keyboard.press('Enter');
+      await page.waitForFunction(() => document.activeElement?.dataset.worldListPlace === 'egypt');
+      await egypt.press('Enter');
+      // Some WebKit runners deliver the keyboard-generated click after press
+      // returns. Wait for the value captured synchronously in the click handler.
+      await page.locator('[data-world-list-place="egypt"][data-selection-focused]').waitFor({ state: 'attached', timeout: 10000 });
       assert.equal(await egypt.getAttribute('data-selection-focused'), 'true', 'Keyboard selection must focus the heading during activation, before testing still visibility');
       await page.waitForFunction(() => document.activeElement === document.querySelector('[data-world-selection-title]'), undefined, { timeout: 10000 });
       const expected = data.works.filter(work => work.placeId === 'egypt').map(work => work.slug).sort();
