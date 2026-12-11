@@ -12,6 +12,7 @@ const suppliedOrigin = process.env.BROWSER_CHECK_ORIGIN;
 const hosted = suppliedOrigin ? null : await serveBrowserChecks(process.env.BROWSER_CHECK_DIST);
 const origin = new URL(suppliedOrigin ?? hosted.origin);
 const local = ['localhost', '127.0.0.1'].includes(origin.hostname);
+const requestedHeroTimeout = 60_000;
 const home = { name: 'homepage', path: '/', viewer: '.home-programme-hero [data-viewer]' };
 const artwork = { name: 'Discobolus artwork', path: '/works/discobolus/', viewer: '#sculpture [data-viewer]', firstViewSlug: 'discobolus' };
 const thinker = { name: 'The Thinker artwork', path: '/works/rodin/the-thinker/', viewer: '#sculpture [data-viewer]' };
@@ -124,7 +125,13 @@ controls.update = function (...args) {
   });
   if (local) await page.route(/^https:\/\/models\.atrium\.earth\/models\/(?:previews|first-views)\/.+\.glb$/, async route => {
     try {
-      const response = await readBrowserModel(route.request().url());
+      const address = route.request().url();
+      const gatedHero = `${home.viewer}[data-model-activation="tap"] [data-stage]`;
+      const requestedHero = await page.locator(gatedHero).evaluateAll((stages, url) =>
+        stages.some(stage => stage.dataset.glb && new URL(stage.dataset.glb, location.href).href === url), address);
+      // A requested hero can exceed 50 MB. Give that single verified transfer
+      // time to finish on CI before measuring the sculpture's controls.
+      const response = await readBrowserModel(address, { timeout: requestedHero ? requestedHeroTimeout : undefined });
       await route.fulfill({ ...response, headers: { ...response.headers, 'access-control-allow-origin': origin.origin } });
     } catch (error) {
       const transfer = transfers.get(route.request());
@@ -159,7 +166,8 @@ async function checkFirstViewTransfer(page, viewer, slug) {
 
 async function waitForViewer(page, viewer, { scroll = true, allowTap = false } = {}) {
   if (scroll) await viewer.locator('[data-stage]').evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
-  if (allowTap && await viewer.getAttribute('data-model-activation') === 'tap') {
+  const requestedHero = allowTap && await viewer.getAttribute('data-model-activation') === 'tap';
+  if (requestedHero) {
     await viewer.locator('[data-load-model]').click();
   }
   const canvas = viewer.locator('canvas.viewer-canvas');
@@ -168,7 +176,7 @@ async function waitForViewer(page, viewer, { scroll = true, allowTap = false } =
       const state = element.dataset.viewerState;
       return state === 'error' || (state === 'ready' && element.querySelector('canvas.viewer-canvas')?.__atriumTestPose)
         ? state : false;
-    }, await viewer.elementHandle(), { timeout: 45000 });
+    }, await viewer.elementHandle(), { timeout: requestedHero ? requestedHeroTimeout + 30_000 : 45_000 });
     if (await terminal.jsonValue() !== 'ready') throw new Error('Viewer reported a model error');
     await canvas.waitFor({ state: 'visible' });
   } catch (error) {
