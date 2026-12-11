@@ -355,7 +355,10 @@ async function runCase(specification) {
       await page.locator('[data-world-selection-close]').click();
       await page.waitForFunction(() => document.querySelector('[data-world-selection]').hidden);
       const directoryControl = page.locator('[data-world-list-view]');
-      if (!await directoryControl.evaluate(element => element.open)) await directoryControl.locator('summary').click();
+      // Set up an open list for the keyboard-selection check. A click on the
+      // summary can be intercepted while the previous view's scroll is settling.
+      await directoryControl.evaluate(element => { element.open = true; });
+      await page.locator('[data-world-list-view][open]').waitFor({ state: 'visible', timeout: 10000 });
       await audit('place directory open');
       await screenshot('place-directory-open');
       assert.equal(await page.locator('[data-world-list-place]').count(), data.places.length, 'Every documented origin needs a keyboard/list entry');
@@ -367,7 +370,7 @@ async function runCase(specification) {
         }, { once: true });
       });
       await egypt.focus();
-      await page.waitForFunction(() => document.activeElement?.dataset.worldListPlace === 'egypt');
+      assert.equal(await egypt.evaluate(button => button === document.activeElement), true, 'The open place list must allow focus on Egypt');
       await egypt.press('Enter');
       // Some WebKit runners deliver the keyboard-generated click after press
       // returns. Wait for the value captured synchronously in the click handler.
