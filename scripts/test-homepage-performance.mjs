@@ -90,7 +90,7 @@ test('model allowance rejects oversize decoded models, early requests, failures 
   assert.equal(summarizeHomepagePerformance(multiple).underBudget.autoStartedModels, false);
 });
 
-test('manual-only hero is allowed, and absent Element Timing uses a clearly labeled gate boundary', () => {
+test('absent Element Timing uses a clearly labeled paint boundary, even with no measured model transfer', () => {
   const f = fixture();
   f.trace.traceEvents = f.trace.traceEvents.filter(e => e.name !== 'PerformanceElementTiming');
   f.devtoolsLog = f.devtoolsLog.filter(e => e.params.requestId !== 'model');

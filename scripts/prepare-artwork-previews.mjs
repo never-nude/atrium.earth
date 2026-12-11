@@ -1,14 +1,11 @@
 import { copyFile, mkdir, readdir, rename, stat, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
-import sharp from 'sharp';
-import { removeStudioMatte } from './lib/artwork-preview-matte.mjs';
-import viewerStills from '../src/data/viewer-stills.json' with { type: 'json' };
-import imagePreviews from '../src/data/image-previews.json' with { type: 'json' };
+import { prepareArtworkPreview } from './lib/prepare-artwork-preview.mjs';
 
 const source = resolve(process.argv[2] ?? 'dist');
 const output = resolve(process.argv[3] ?? source);
 const renders = 'previews/renders';
-const exactStills = new Set(viewerStills);
+const viewerStillsDirectory = resolve('public/images/viewer-stills');
 const files = (await readdir(join(source, renders), { recursive: true }))
   .filter(path => path.endsWith('/thumb.webp')).sort();
 if (!files.length) throw new Error('No rendered artwork previews found');
@@ -23,43 +20,19 @@ await Promise.all(Array.from({ length: Math.min(4, files.length) }, async () => 
     const slug = dirname(relative);
     const original = join(source, renders, relative);
     const destination = join(output, renders, relative);
-    const temporary = destination + '.tmp';
     await mkdir(dirname(destination), { recursive: true });
 
-    if (Object.hasOwn(imagePreviews, slug)) {
-      // Museum/photographer images retain their original background and framing.
-      if (original !== destination) await copyFile(original, destination);
-      bytes += (await stat(destination)).size;
-      continue;
-    } else if (exactStills.has(slug)) {
-      await copyFile(resolve('public/images/viewer-stills', slug + '.webp'), temporary);
-      exact += 1;
-    } else {
-      const image = sharp(original);
-      const metadata = await image.metadata();
-      if (metadata.hasAlpha) {
-        if (original !== destination) await copyFile(original, destination);
-        bytes += (await stat(original)).size;
-        continue;
-      }
-      const { data, info } = await image.resize({ width: 720, withoutEnlargement: true })
-        .toColourspace('srgb').raw().toBuffer({ resolveWithObject: true });
-      const alpha = removeStudioMatte(data, info.width, info.height);
-      if (alpha) {
-        const rendered = await sharp(alpha, { raw: { width: info.width, height: info.height, channels: 4 } })
-          .webp({ quality: 88, alphaQuality: 100, effort: 3 }).toBuffer();
-        await writeFile(temporary, rendered);
-        processed += 1;
-      } else {
-        retained.push(relative);
-        if (original === destination) {
-          bytes += (await stat(original)).size;
-          continue;
-        }
-        await copyFile(original, temporary);
-      }
+    const { kind, body } = await prepareArtworkPreview(original, slug, viewerStillsDirectory);
+    if (kind === 'exact') exact += 1;
+    if (kind === 'transparent') processed += 1;
+    if (kind === 'unmatched') retained.push(relative);
+    if (body) {
+      const temporary = destination + '.tmp';
+      await writeFile(temporary, body);
+      await rename(temporary, destination);
+    } else if (original !== destination) {
+      await copyFile(original, destination);
     }
-    await rename(temporary, destination);
     bytes += (await stat(destination)).size;
   }
 }));

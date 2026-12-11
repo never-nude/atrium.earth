@@ -3,7 +3,7 @@ import { makeQuickLookScene, startSpatialSession } from './spatial-session.mjs';
 import { viewingReferenceFor } from './spatial-access.mjs';
 import { bindMuseumPhotos } from './museum-photo.mjs';
 
-export function bindSpatialViewing(element, getContext, activate, { signal, requireModelTap = false } = {}) {
+export function bindSpatialViewing(element, getContext, activate, { signal } = {}) {
   if (signal?.aborted) return;
   const on = (target, type, listener) => target?.addEventListener?.(type, listener, { signal });
   const find = (selector) => element.querySelector(selector);
@@ -277,9 +277,8 @@ export function bindSpatialViewing(element, getContext, activate, { signal, requ
     void checkCapabilities();
   }
   on(find('[data-spatial-open]'), 'click', openOptions);
-  // Heavy models wait at the size-labelled control on a deep link.
   const openLinkedOptions = () => {
-    if (location.hash === '#ar-vr' && (!requireModelTap || getContext())) openOptions();
+    if (location.hash === '#ar-vr') openOptions();
   };
   on(window, 'hashchange', openLinkedOptions);
   openLinkedOptions();

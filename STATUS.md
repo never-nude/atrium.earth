@@ -2756,6 +2756,18 @@ The [first production run](https://github.com/never-nude/atrium.earth/actions/ru
 
 The [first split-suite review](https://github.com/never-nude/atrium.earth/actions/runs/45936079158) passed both full browser suites. The independent globe check then stopped in 390 px WebKit when the keyboard-selected heading failed to receive focus within ten seconds. Keyboard selection previously waited for a decoded, sufficiently visible still before moving focus. The heading now receives keyboard focus when the selection opens. The still visibility and motion checks remain separate. The browser check now asserts that keyboard focus is in place during activation.
 
+## 2026-12-10 — Sculpture-first homepage review
+
+Branch `codex/hero-vitrine-20261210` is based on production commit `45c40eb8d`. Applied the owner-supplied Vitrine patch to `src/pages/index.astro` after verifying the Roman figure-studies deployment. The sculpture opens on a centered, full-width stage above the headline, exhibition and collection links, and featured work label. The layout puts a requested download at the stage edge on desktop and in a reserved controls row on narrower screens. The current three-day programme supplies the same works and destinations.
+
+Local validation on the December 10 programme: `npm test` passed, the complete 10,660-page build was 993,459,481 bytes, all eight homepage browser cases passed, and 22 responsive layout checks passed across Chromium and WebKit from 320 to 1,920 pixels. The collection window and published artwork image audits passed. Reviewed stills at widths of 390, 1,024 and 1,440 pixels and interacted with the loaded desktop model. Pending owner approval before merge and production release. Existing draft #134 covers a separate, broader rotation proposal.
+
+### 2026-12-10 — Seamless stills and automatic sculpture loading
+
+The follow-up is local on `codex/hero-vitrine-20261210`. The preview server now uses the build's transparent treatment for rendered sculpture stills. The homepage, work pages, original-scan pages, and exhibitions start visible 3D views automatically. The same behavior covers large models and AR / VR deep links. The still remains visible during the download, and a failed download offers a retry.
+
+The repository tests, 10,660-page build, collection window, and published artwork image audits passed. The tested Pages package is 993,365,809 bytes. All eight built homepage browser checks passed in Chromium and WebKit, and the markup audit found 4,170 automatic model stages. Desktop and mobile browser checks also covered the large Piero original and the Surface exhibition. The large-model size label in AR / VR was checked in the local preview. Preview the local candidate on port 5466. Update the draft for owner review before merging and publishing.
+
 ## 2026-12-04 — 200 new works from 56 institutions
 
 The acquisition branch is `codex/global-200-20261204` on the Mac, based on `28aefba9`. The latest import contains exactly 200 reviewed 3D works from 56 institutions, including Amelia Earhart’s flight suit, Gaudí’s Casa Calvet coat rack, the Sonnō dogū, a Cypriot kouros, and the Cashel Bell. The public provenance manifest binds the source record, license, digitizer, full SHA-256, and proposed delivery address for every work.

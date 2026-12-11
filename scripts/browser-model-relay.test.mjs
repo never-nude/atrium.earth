@@ -36,6 +36,16 @@ test('relays full GLB bytes with one production request and no inherited headers
   assert.equal(result.headers['access-control-allow-origin'], 'https://atrium.earth');
 });
 
+test('closing a browser case aborts its pending upstream read', async () => {
+  const controller = new AbortController();
+  const request = (_, { signal }) => new Promise((resolve, reject) => {
+    signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+  });
+  const pending = readBrowserModel(url, { request, signal: controller.signal });
+  controller.abort();
+  await assert.rejects(pending, { name: 'AbortError' });
+});
+
 test('allows first-view paths but rejects unrelated, credentialled and stateful addresses before requesting', async () => {
   let calls = 0;
   const request = () => { calls++; return response(); };

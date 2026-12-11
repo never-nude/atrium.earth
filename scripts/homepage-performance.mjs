@@ -139,7 +139,7 @@ export function summarizeHomepagePerformance({ lighthouse, trace, devtoolsLog })
       incompleteRequests: requests.filter(request => !request.completed).map(request => ({
         url: displayUrl(request.url), receivedBytes: transferredAt(request), failure: request.failure,
       })),
-      method: 'Actual CDP encoded transfer bytes, including headers and partial responses at the still boundary. The full Lighthouse navigation has no user interaction; its end is the observation cutoff. LCP is Lighthouse’s separate reported metric and may use simulated throttling; byte boundaries use observed trace timestamps. Only bytesBeforeStill uses the 1.5 MB budget. One completed model within the shared auto-start size limit may be requested after both the still gate and actual still presentation when available.',
+      method: 'Actual CDP encoded transfer bytes, including headers and partial responses at the still boundary. The full Lighthouse navigation has no user interaction; its end is the observation cutoff. LCP is Lighthouse’s separate reported metric and may use simulated throttling; byte boundaries use observed trace timestamps. Only bytesBeforeStill uses the 1.5 MB budget. The advisory model budget measures one completed request up to the reported byte target after both the still gate and actual still presentation when available.',
     },
   };
 }

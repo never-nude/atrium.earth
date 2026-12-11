@@ -3,7 +3,7 @@ import { withBase } from '../lib/urls';
 import { COLLECTION_PAGE_SIZE, COLLECTION_FILTER_KEYS, DEFAULT_COLLECTION_SORT, WORK_SORT_OPTIONS, workCardSortValues, normalizeCollectionText, unpackCollectionIndex, readCollectionState, writeCollectionState, selectCollectionWindow, collectionPageNumber } from '../lib/collection-window.mjs';
 import { createCollectionCard } from '../lib/collection-card.mjs';
 import { groupMakerFacet } from '../lib/maker-groups.mjs';
-import { modelSizeLabel, requiresModelActivation } from '../lib/viewer-preview.mjs';
+import { modelSizeLabel, shouldDiscloseModelSize } from '../lib/viewer-preview.mjs';
 import { hasWorldCollectionFilter, readWorldCollectionFilter, clearWorldCollectionFilter } from '../lib/world-selection.mjs';
 
 // Framed miniatures reuse one native viewer and never create collection tools or nested frames.
@@ -667,7 +667,6 @@ function initializePeeks() {
     url.search = '';
     url.hash = '';
     url.searchParams.set('studio-peek', '1');
-    if (explicit) url.searchParams.set('intent', 'explicit');
     frame.src = url.href;
     const request = { card, button, frame, work, pinned: explicit, ready: false, timeout: 0 };
     activePeek = request;
@@ -692,7 +691,7 @@ function initializePeeks() {
     const pathname = workPath(link?.href || '');
     if (!image || !pathname || card.dataset.studioPeekAvailable === 'false' || card.querySelector(':scope > .studio-peek-trigger')) continue;
     const previewBytes = Number(card.dataset.studioPreviewBytes);
-    const downloadSize = requiresModelActivation(previewBytes) ? ` · ${modelSizeLabel(previewBytes)}` : '';
+    const downloadSize = shouldDiscloseModelSize(previewBytes) ? ` · ${modelSizeLabel(previewBytes)}` : '';
     const withinAutomaticBudget = Number.isFinite(previewBytes) && previewBytes > 0 && previewBytes <= 8 * 1024 * 1024;
     let work;
     try { work = decodeURIComponent(pathname.slice('/works/'.length).replace(/\/$/, '')); } catch { continue; }

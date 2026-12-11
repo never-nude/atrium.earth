@@ -8,7 +8,7 @@ import { serveBrowserChecks } from './serve-browser-checks.mjs';
 import { readBrowserModel } from './lib/browser-model-relay.mjs';
 import { requestCdnResource } from './lib/cdn-http2-request.mjs';
 import { browserDeadline, runBoundedBrowserCase, BROWSER_CLEANUP_TIMEOUT_MS, BROWSER_SUITE_TIMEOUT_MS } from './lib/browser-check-runner.mjs';
-import { INLINE_AUTO_LOAD_LIMIT, isWithinInitialPreviewBudget, requiresModelActivation } from '../src/lib/viewer-preview.mjs';
+import { MODEL_SIZE_DISCLOSURE_THRESHOLD, isWithinInitialPreviewBudget } from '../src/lib/viewer-preview.mjs';
 import { firstViewFor } from '../src/lib/first-view-models.mjs';
 import catalog from '../src/data/catalog.json' with { type: 'json' };
 import { buildNewestWorks } from '../src/lib/addition-batches.mjs';
@@ -309,11 +309,13 @@ async function viewerState(viewer, modelRequests) {
 }
 
 async function waitForReadyModel(page, viewer, modelRequests) {
+  const bytes = Number(await viewer.getAttribute('data-model-bytes'));
+  const timeout = bytes > MODEL_SIZE_DISCLOSURE_THRESHOLD ? 90_000 : 45_000;
   try {
     const terminal = await page.waitForFunction(element => {
       const state = element.dataset.viewerState;
       return ['ready', 'error'].includes(state) ? state : false;
-    }, await viewer.elementHandle(), { timeout: 45000 });
+    }, await viewer.elementHandle(), { timeout });
     if (await terminal.jsonValue() !== 'ready') throw new Error('Viewer reported a model error');
   } catch (error) {
     throw new Error(`First model attempt failed. ${error.message} ${JSON.stringify(await viewerState(viewer, modelRequests))}`);
@@ -385,16 +387,13 @@ async function inspectMotion(page, route, prefix, result) {
       await viewer.locator('[data-stage]').evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
     }
     const modelBytes = Number(await viewer.getAttribute('data-model-bytes'));
-    const budgeted = route.id === 'homepage' && await viewer.evaluate(element =>
+    const featured = route.id === 'homepage' && await viewer.evaluate(element =>
       Boolean(element.closest('.home-programme-hero, .featured-exhibition__viewer')),
     );
-    if (budgeted && (!Number.isSafeInteger(modelBytes) || modelBytes <= 0)) {
+    if (featured && (!Number.isSafeInteger(modelBytes) || modelBytes <= 0)) {
       throw new Error('A featured homepage sculpture needs a known model size');
     }
-    if (requiresModelActivation(modelBytes) || budgeted && !isWithinInitialPreviewBudget(modelBytes)) {
-      await checkModelGate(page, viewer, result.modelRequests);
-      continue;
-    }
+    if (await viewer.locator('[data-load-model]').count()) throw new Error('An inline sculpture still requires a load button');
     await waitForReadyModel(page, viewer, result.modelRequests);
     const earlyStart = await viewer.getAttribute('data-start-before-still') !== null;
     if (earlyStart ? route.id !== 'artwork' || !isWithinInitialPreviewBudget(modelBytes)
@@ -412,33 +411,6 @@ async function inspectMotion(page, route, prefix, result) {
   }
 }
 
-async function checkModelGate(page, viewer, modelRequests) {
-  if (await viewer.getAttribute('data-model-activation') !== 'tap') throw new Error('A large model is missing the tap requirement');
-  const stage = viewer.locator('[data-stage]');
-  await stage.evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
-  await viewer.locator('[data-poster]').waitFor({ state: 'visible' });
-  const button = viewer.locator('[data-load-model]');
-  await button.waitFor({ state: 'visible' });
-  const title = await button.textContent();
-  const bytes = Number(await viewer.getAttribute('data-model-bytes'));
-  if (Number.isSafeInteger(bytes) && bytes > 0 && !title?.includes(`${(bytes / 1e6).toFixed(1)} MB`)) {
-    throw new Error(`The tap control does not disclose its ${bytes}-byte model size`);
-  }
-  // Let the hydrated in-view layout reach the same paint point as automatic starts.
-  try {
-    await page.waitForFunction(() => new Promise(resolve =>
-      requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))),
-    ), undefined, { polling: 100, timeout: 15000 });
-  } catch (error) {
-    throw new Error(`First gate paint timed out. ${error.message} ${JSON.stringify(await viewerState(viewer, modelRequests))}`);
-  }
-  const state = await viewerState(viewer, modelRequests);
-  if (state.state !== 'idle' || state.requests.length || await viewer.locator('canvas.viewer-canvas').count()) {
-    throw new Error(`Model started without a tap. ${JSON.stringify(state)}`);
-  }
-  return button;
-}
-
 async function checkHeavyArtwork(page, result) {
   const viewer = page.locator('#sculpture [data-viewer]');
   if (largeFirstView) {
@@ -446,7 +418,6 @@ async function checkHeavyArtwork(page, result) {
     const expectedPaths = [modelPath(largeFirstView.url)];
     if (largeFirstView.url.startsWith('https://')) expectedPaths.push(`/__atrium-first-view/${largeArtworkSlug}`);
     if (!expectedPaths.includes(modelPath(initial.model)) || Number(initial.bytes) !== largeFirstView.bytes
-      || await viewer.getAttribute('data-model-activation') === 'tap'
       || await viewer.locator('[data-load-model]').count()) {
       throw new Error(`The work page must open the verified first view automatically. ${JSON.stringify(initial)}`);
     }
@@ -471,33 +442,30 @@ async function checkHeavyArtwork(page, result) {
     await page.addScriptTag({ path: axePath });
   }
   const bytes = Number(await viewer.getAttribute('data-model-bytes'));
-  if (bytes !== largeOriginal.bytes || bytes <= INLINE_AUTO_LOAD_LIMIT
+  if (bytes !== largeOriginal.bytes || bytes <= MODEL_SIZE_DISCLOSURE_THRESHOLD
     || !isLargeOriginal(await viewer.locator('[data-stage]').getAttribute('data-glb'))) {
-    throw new Error('Piero no longer exercises the canonical large-model threshold');
+    throw new Error('Piero no longer exercises the large original scan');
   }
-  const button = await checkModelGate(page, viewer, result.modelRequests);
-  const spatial = viewer.locator('[data-spatial-open]');
-  await spatial.waitFor({ state: 'visible' });
-  if (!(await spatial.textContent())?.includes(`${(bytes / 1e6).toFixed(1)} MB`)
-    || await viewer.locator('[data-spatial-dialog][open]').count()
-    || result.modelRequests.some(request => isLargeOriginal(request.url))) {
-    throw new Error('An AR / VR deep link must keep the original tap-gated and disclose its size');
-  }
-  result.manualCheck = { modelBytes: bytes, label: (await button.textContent()).trim(), beforeTapRequests: 0 };
-  if (result.motion !== 'no-preference') return;
-  const request = page.waitForRequest(req => isLargeOriginal(req.url()));
-  // The intercepted response is empty on purpose, so this proves the tap
-  // reached the loader without transferring or allocating the 274 MB original.
+  await viewer.locator('[data-spatial-dialog][open]').waitFor({ state: 'visible' });
+  const spatial = await viewer.locator('[data-spatial-open]').textContent();
+  if (!spatial?.includes(`${(bytes / 1e6).toFixed(1)} MB`)) throw new Error('AR / VR should disclose the large original download size');
+  const transfer = await inspectFailedAutomaticLoad(page, viewer, result.modelRequests);
+  await viewer.locator('[data-spatial-retry]').waitFor({ state: 'visible' });
+  result.automaticLarge = { modelBytes: bytes, transfer };
+}
+
+async function inspectFailedAutomaticLoad(page, viewer, modelRequests) {
   try {
-    await Promise.all([request, result.viewport.width === 390 ? button.tap() : button.click()]);
     await page.waitForFunction(element => element.dataset.viewerState === 'error', await viewer.elementHandle());
+    if (await viewer.locator('[data-load-model]').count()) throw new Error('An inline sculpture still has a load button');
+    const state = await viewerState(viewer, modelRequests);
+    if (state.requests.length !== 1 || state.requests[0].status !== 204) {
+      throw new Error(`Expected one intercepted request for ${state.model}`);
+    }
+    return state.requests[0];
   } catch (error) {
-    throw new Error(`First tapped load did not reach the expected recovery state. ${error.message} ${JSON.stringify(await viewerState(viewer, result.modelRequests))}`);
+    throw new Error(`The first automatic attempt did not reach the expected recovery state. ${error.message} ${JSON.stringify(await viewerState(viewer, modelRequests))}`);
   }
-  await viewer.locator('[data-retry]').waitFor({ state: 'visible' });
-  await viewer.locator('[data-poster]').waitFor({ state: 'visible' });
-  result.manualCheck.requestsAfterTap = (await viewerState(viewer, result.modelRequests)).requests.length;
-  if (result.manualCheck.requestsAfterTap !== 1) throw new Error('A single tap should issue one model request');
 }
 
 async function checkArtworkFullscreen(page, viewer, canvas) {
@@ -535,6 +503,8 @@ async function checkArtworkFullscreen(page, viewer, canvas) {
 
 async function check(engine, viewport, route, motion = 'reduce') {
   let browserServer, browser, context, page;
+  const relay = new AbortController();
+  const canceledRelayRequests = new Set();
   const errors = [];
   const problems = [];
   const id = caseId({ engine, viewport, route, motion });
@@ -578,6 +548,7 @@ async function check(engine, viewport, route, motion = 'reduce') {
       page.on('console', message => {
         if (message.type() !== 'error') return;
         const location = message.location().url;
+        if (canceledRelayRequests.has(location) && message.text().startsWith('Failed to load resource')) return;
         if (route.status === 404 && location === new URL(route.path, origin).href && /404/.test(message.text())) return;
         errors.push(`${message.text()} ${location}`.trim());
       });
@@ -586,14 +557,16 @@ async function check(engine, viewport, route, motion = 'reduce') {
         await page.route('https://cloud.umami.is/**', route => route.fulfill({ status: 204 }));
         // The model CDN permits Atrium's origin. Serve its original bytes to loopback QA.
         // Spatial rooms buffer complete models through the loopback relay.
-        const modelRelayTimeout = route.id === 'spatial-museum' ? 30_000 : 15_000;
+        const modelRelayTimeout = route.id === 'homepage' ? 60_000 : route.id === 'spatial-museum' ? 30_000 : 15_000;
         if (localOrigin) await page.route(/^https:\/\/models\.atrium\.earth\/models\/(?:previews|first-views)\/.+\.glb$/, async route => {
+          const address = route.request().url();
           try {
-            const response = await readBrowserModel(route.request().url(), { timeout: modelRelayTimeout });
+            const response = await readBrowserModel(address, { timeout: modelRelayTimeout, signal: relay.signal });
             await route.fulfill({ ...response, headers: { ...response.headers, 'access-control-allow-origin': new URL(origin).origin } });
           } catch (error) {
-            errors.push(`First model delivery attempt failed for ${route.request().url()}: ${error.message}`);
-            await route.abort().catch(() => {});
+            if (relay.signal.aborted) canceledRelayRequests.add(address);
+            else errors.push(`First model delivery attempt failed for ${address}: ${error.message}`);
+            await route.abort('aborted').catch(() => {});
           }
         });
         if (route.largeModel) {
@@ -689,11 +662,25 @@ async function check(engine, viewport, route, motion = 'reduce') {
           } else if (route.largeModel) {
             await phase('large artwork behaviour', () => checkHeavyArtwork(page, result));
           } else if (route.id === 'exhibition' && viewport.width === 390) {
-            const offscreen = page.locator('main [data-viewer][data-model-activation="tap"]').last();
-            if (!await offscreen.count()) throw new Error('The Surface exhibition no longer exercises an offscreen large sculpture');
+            const modeled = page.locator('main [data-viewer]').filter({
+              has: page.locator('[data-stage][data-glb]:not([data-glb=""])'),
+            });
+            const index = await modeled.evaluateAll(
+              (elements, threshold) => elements.findLastIndex(element => Number(element.dataset.modelBytes) > threshold),
+              MODEL_SIZE_DISCLOSURE_THRESHOLD,
+            );
+            if (index < 0) throw new Error('The Surface exhibition no longer exercises an offscreen large sculpture');
+            const offscreen = modeled.nth(index);
             const initial = await viewerState(offscreen, result.modelRequests);
             if (initial.viewport.top < initial.viewport.height || initial.requests.length) throw new Error(`Large offscreen model has an unexpected initial state. ${JSON.stringify(initial)}`);
-            await checkModelGate(page, offscreen, result.modelRequests);
+            // Empty on purpose to exercise the request and recovery without decoding another large scan.
+            await page.route(url => modelPath(url.href) === modelPath(initial.model),
+              route => route.fulfill({ status: 204, headers: { 'access-control-allow-origin': new URL(origin).origin } }));
+            await offscreen.locator('[data-stage]').scrollIntoViewIfNeeded();
+            await inspectFailedAutomaticLoad(page, offscreen, result.modelRequests);
+            await offscreen.locator('[data-retry]').waitFor({ state: 'visible' });
+            await offscreen.locator('[data-poster]').waitFor({ state: 'visible' });
+            if (await offscreen.getAttribute('data-still-painted') !== 'true') throw new Error('Exhibition model started before its still painted');
           } else if (motion === 'no-preference') {
             result.readyCanvases = [];
             await phase('motion and canvas checks', () => inspectMotion(page, route, prefix, result));
@@ -733,7 +720,11 @@ async function check(engine, viewport, route, motion = 'reduce') {
       });
     },
     cleanup: async phase => {
-      await phase('route cleanup', () => page?.unrouteAll({ behavior: 'wait' }));
+      await phase('route cleanup', () => {
+        // Screenshot-only cases can finish while the automatic model downloads.
+        relay.abort();
+        return page?.unrouteAll({ behavior: 'wait' });
+      });
       await phase('context close', () => context?.close());
       await phase('browser connection close', () => browser?.close());
       await phase('browser process close', () => browserServer?.close());
@@ -758,7 +749,7 @@ async function checkPublishedJpegCatalog() {
 
 async function checkPublishedViewerMarkup() {
   const paths = await readdir(dist, { recursive: true });
-  let stages = 0, routes = 0, manualStages = 0;
+  let stages = 0, routes = 0;
   for (const file of paths.filter(path => path.endsWith('.html'))) {
     const html = await readFile(join(dist, file), 'utf8');
     const viewers = html.match(/<[^>]+\bdata-stage\s[^>]*\bdata-glb="[^"]+"[^>]*>/g);
@@ -770,25 +761,18 @@ async function checkPublishedViewerMarkup() {
       const fragment = html.slice(roots[i].index + tag.length, roots[i + 1]?.index ?? html.length);
       if (!/<[^>]+\bdata-stage\s[^>]*\bdata-glb="[^"]+"/.test(fragment)) continue;
       checked++;
-      const bytes = Number(tag.match(/\bdata-model-bytes="([^"]+)"/)?.[1]);
-      const needsTap = requiresModelActivation(bytes);
-      const buttons = [...fragment.matchAll(/<button[^>]*\bdata-load-model(?=[=\s>])[^>]*>([\s\S]*?)<\/button>/g)];
+      if (/\bdata-model-activation(?=[=\s>])/.test(tag) || /\bdata-load-model(?=[=\s>])/.test(fragment)) {
+        throw new Error(`An inline model requires manual activation in ${file}`);
+      }
       const retries = fragment.match(/<button[^>]*\bdata-retry\s[^>]*\bhidden(?:[=\s>])/g);
-      if (/\bdata-model-activation="tap"/.test(tag) !== needsTap || buttons.length !== Number(needsTap)) {
-        throw new Error(`Incorrect activation gate for a ${bytes}-byte model in ${file}`);
-      }
-      if (needsTap && Number.isSafeInteger(bytes) && bytes > 0 && !buttons[0][1].includes(`${(bytes / 1e6).toFixed(1)} MB`)) {
-        throw new Error(`A gated model does not disclose its ${bytes}-byte size in ${file}`);
-      }
       if (retries?.length !== 1) throw new Error(`An inline model is missing a hidden retry button in ${file}`);
-      if (needsTap) manualStages++;
     }
     if (checked !== viewers.length) throw new Error(`Could not audit every inline model in ${file}`);
     stages += viewers.length;
     routes++;
   }
   if (!stages) throw new Error('The build contains no inspectable sculpture stages');
-  console.log(`Checked ${stages} model stages across ${routes} built pages. ${manualStages} require a tap and ${stages - manualStages} open automatically.`);
+  console.log(`Checked ${stages} model stages across ${routes} built pages. All open automatically.`);
 }
 
 try {

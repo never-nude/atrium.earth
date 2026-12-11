@@ -1,11 +1,10 @@
 ---
 import SpatialViewing from './SpatialViewing.astro';
 import previewStills from '../data/viewer-stills.json';
-import { modelSizeLabel, requiresModelActivation } from '../lib/viewer-preview.mjs';
+import { modelSizeLabel, shouldDiscloseModelSize } from '../lib/viewer-preview.mjs';
 type Props = {
   glb?: string;
   modelBytes?: number;
-  manualStart?: boolean;
   startBeforeStill?: boolean;
   poster: string;
   posterStill?: string;
@@ -47,7 +46,6 @@ const {
   poster,
   posterStill,
   posterAlt,
-  manualStart = false,
   title,
   hud = true,
   tag,
@@ -97,12 +95,11 @@ const stageBackdrop = hasModel ? [
   `--stage-glow-strength:${Number.isFinite(glowStrength) ? Math.max(0, Math.min(glowStrength, 1)) * 100 : 7}%`,
 ].join(';') : undefined;
 const transformJson = JSON.stringify(modelTransform);
-const tapToLoad = hasModel && (manualStart || requiresModelActivation(modelBytes));
-const downloadSize = tapToLoad ? modelSizeLabel(modelBytes) : undefined;
-const hasStartStrip = hasModel && (loadingPlacement === 'below' || tapToLoad);
+const hasStartStrip = hasModel && loadingPlacement === 'below';
+const downloadSize = spatialViewing && shouldDiscloseModelSize(modelBytes) ? modelSizeLabel(modelBytes) : undefined;
 ---
 
-<div class:list={['viewer', { 'viewer--immersive': immersive }]} data-viewer data-loading-placement={hasStartStrip ? 'below' : undefined} data-viewer-state={hasModel ? 'idle' : undefined} data-model-bytes={modelBytes} data-model-activation={tapToLoad ? 'tap' : undefined} data-wheel-zoom={String(wheelZoom)} data-start-before-still={startBeforeStill || undefined}>
+<div class:list={['viewer', { 'viewer--immersive': immersive }]} data-viewer data-loading-placement={hasStartStrip ? 'below' : undefined} data-viewer-state={hasModel ? 'idle' : undefined} data-model-bytes={modelBytes} data-wheel-zoom={String(wheelZoom)} data-start-before-still={startBeforeStill || undefined}>
   <div class="model-stage" data-stage style={stageBackdrop} data-rendered-still={renderedStill ? true : undefined} data-glb={hasModel ? glb : ''} data-spatial-asset-sha256={spatialViewing ? spatialAssetSha256 : undefined} data-up-axis={upAxis} data-model-transform={transformJson} data-material-appearance={appearanceJson} data-immersive={String(immersive)} data-auto-rotate={String(autoRotate)} data-turntable-degrees-per-second={turntableDegreesPerSecond} data-respect-reduced-motion={respectReducedMotion ? undefined : 'false'} data-rotation-control={rotationControl === 'simple' ? 'simple' : undefined} tabindex={hasModel ? '0' : undefined} aria-label={hasModel ? `Interactive 3D view of ${title}` : undefined} aria-describedby={hasModel ? `viewer-keys-${uid}` : undefined}>
     <span class="stage-corner stage-corner--tl" aria-hidden="true"></span>
     <span class="stage-corner stage-corner--tr" aria-hidden="true"></span>
@@ -160,7 +157,6 @@ const hasStartStrip = hasModel && (loadingPlacement === 'below' || tapToLoad);
   </div>
 
   {hasStartStrip && <div class="viewer-start" data-viewer-start hidden>
-    {tapToLoad && <button class="viewer-start__button" type="button" data-load-model aria-describedby={`viewer-status-${uid}`} hidden>Load 3D · {downloadSize}</button>}
     <button class="viewer-start__button" type="button" data-retry aria-describedby={`viewer-status-${uid}`} hidden>Retry 3D</button>
     <span data-download-label data-loading hidden aria-hidden="true">Loading 3D</span>
     <p id={`viewer-status-${uid}`} class="viewer-keyboard-instructions viewer-start__status" data-viewer-status role="status" aria-atomic="true"></p>
@@ -179,7 +175,7 @@ const hasStartStrip = hasModel && (loadingPlacement === 'below' || tapToLoad);
     </div>
   )}
 
-  {hasModel && <p id={`viewer-keys-${uid}`} class="viewer-keyboard-instructions">After opening the 3D view, focus the sculpture and use arrow keys to turn, plus and minus to zoom, and 0 or Home to reset.</p>}
+  {hasModel && <p id={`viewer-keys-${uid}`} class="viewer-keyboard-instructions">Once the 3D view loads, focus the sculpture and use arrow keys to turn, plus and minus to zoom, and 0 or Home to reset.</p>}
 
   {spatialViewing && hasModel && <SpatialViewing title={title} poster={poster} museumLabel={museumLabel} reference={spatialReference} sizeNote={spatialNote} displaySupport={displaySupport} dimensionStatus={spatialDimensionStatus} requiresAssetCheck={Boolean(spatialAssetSha256)} referenceLabel={spatialLabel} sizeLabel={spatialSizeLabel} defaultMaxExtentMeters={spatialDefaultMaxExtentMeters} downloadSize={downloadSize} />}
   {!spatialViewing && spatialUnavailableNote && <a id="ar-vr" class="spatial-unavailable" data-spatial-unavailable href="#size-verification" title={spatialUnavailableNote}>AR / VR unavailable · Size unverified <span aria-hidden="true">↓</span></a>}
@@ -993,11 +989,7 @@ ${shader.fragmentShader.replace('#include <map_fragment>', `
     const lifetime = new AbortController();
     const poster = root.querySelector<HTMLImageElement>('[data-poster]');
     const retry = root.querySelector<HTMLButtonElement>('[data-retry]');
-    const loadModel = root.querySelector<HTMLButtonElement>('[data-load-model]');
     const studioPeek = document.documentElement.classList.contains('studio-peek');
-    // Large miniatures may start only after a size-labelled button in the parent page.
-    const explicitPeek = studioPeek && new URLSearchParams(location.search).get('intent') === 'explicit';
-    const tapRequired = root.dataset.modelActivation === 'tap' && !explicitPeek;
     const fallbackPoster = () => {
       if (!poster?.dataset.fallbackPoster) {
         refresh();
@@ -1018,7 +1010,7 @@ ${shader.fragmentShader.replace('#include <map_fragment>', `
     const startStrip = root.querySelector<HTMLElement>('[data-viewer-start]');
     const downloadBar = root.querySelector<HTMLElement>('[data-download-bar]');
     const fullscreenButton = root.querySelector<HTMLButtonElement>('[data-tool-fullscreen]');
-    const observeStill = !studioPeek && (!tapRequired || poster?.hasAttribute('elementtiming'));
+    const observeStill = !studioPeek;
     const size = Number(root.dataset.modelBytes) || 0;
     const intersectsViewport = () => {
       const rect = stage!.getBoundingClientRect();
@@ -1045,7 +1037,6 @@ ${shader.fragmentShader.replace('#include <map_fragment>', `
       downloadBar?.style.removeProperty('width');
       if (poster) poster.style.opacity = '1';
       if (retry) retry.hidden = true;
-      if (loadModel) loadModel.hidden = !tapRequired;
       if (status) status.textContent = '';
       root.removeAttribute('aria-busy');
       root.dataset.viewerState = 'idle';
@@ -1058,7 +1049,6 @@ ${shader.fragmentShader.replace('#include <map_fragment>', `
       const restoreFocus = root.contains(document.activeElement) && !root.querySelector('dialog[open]');
       release();
       root.dataset.viewerState = 'error';
-      if (loadModel) loadModel.hidden = true;
       if (retry) retry.hidden = false;
       if (status) status.textContent = 'The 3D view could not load. The still image is available.';
       if (restoreFocus) retry?.focus({ preventScroll: true });
@@ -1078,9 +1068,8 @@ ${shader.fragmentShader.replace('#include <map_fragment>', `
       residents.set(root, { visible: () => visible, release });
       trimResidents();
       if (current !== generation || events.signal.aborted) return;
-      const moveFocus = document.activeElement === retry || document.activeElement === loadModel;
+      const moveFocus = document.activeElement === retry;
       if (retry) retry.hidden = true;
-      if (loadModel) loadModel.hidden = true;
       if (moveFocus) stage!.focus({ preventScroll: true });
       root.dataset.viewerState = 'loading';
       root.setAttribute('aria-busy', 'true');
@@ -1218,13 +1207,11 @@ ${shader.fragmentShader.replace('#include <map_fragment>', `
     if (spatial) {
       void import('../lib/spatial-viewer.mjs').then(({ bindSpatialViewing }) => {
         if (!lifetime.signal.aborted) bindSpatialViewing(spatial, () => activeViewer?.spatial, start, {
-          signal: lifetime.signal, requireModelTap: tapRequired,
+          signal: lifetime.signal,
         });
       });
     }
     retry?.addEventListener('click', start, { signal: lifetime.signal });
-    loadModel?.addEventListener('click', start, { signal: lifetime.signal });
-    if (loadModel) loadModel.hidden = !tapRequired;
     if (startStrip) startStrip.hidden = studioPeek;
     root.addEventListener('atrium:viewer-render-error', event => fail((event as CustomEvent).detail.reason), { signal: lifetime.signal });
     const canPaintStill = () => poster && poster.complete && poster.naturalWidth > 0
@@ -1265,7 +1252,7 @@ ${shader.fragmentShader.replace('#include <map_fragment>', `
         observeStillPaint();
         const cannotPaintStill = !poster || (poster.complete && !poster.naturalWidth && !poster.dataset.fallbackPoster);
         const stillSettled = root.dataset.stillPainted || cannotPaintStill;
-        if (!tapRequired && !document.hidden && (studioPeek || stillSettled || root.hasAttribute('data-start-before-still'))) {
+        if (!document.hidden && (studioPeek || stillSettled || root.hasAttribute('data-start-before-still'))) {
           startAutomatically();
         }
       }
