@@ -30,7 +30,7 @@ async function errorExcerpt(response) {
 
 // Test-only CORS relay: request the production address once with production
 // headers, never inherited loopback/browser headers, redirects or retries.
-export async function readBrowserModel(url, { timeout = 20000, request = requestCdnResource } = {}) {
+export async function readBrowserModel(url, { timeout = 20000, signal, request = requestCdnResource } = {}) {
   const target = new URL(url);
   const pathname = decodeURIComponent(target.pathname);
   if (target.origin !== cdn || target.username || target.password || target.search || target.hash
@@ -40,9 +40,10 @@ export async function readBrowserModel(url, { timeout = 20000, request = request
     throw new Error(`Unexpected browser model address: ${url}`);
   }
   if (!Number.isSafeInteger(timeout) || timeout <= 0) throw new Error('Invalid browser model timeout');
+  const deadline = AbortSignal.timeout(timeout);
   const response = await request(target.href, {
     headers: { Origin: site, 'Accept-Encoding': 'identity' },
-    signal: AbortSignal.timeout(timeout),
+    signal: signal ? AbortSignal.any([signal, deadline]) : deadline,
     redirect: 'error',
   });
   if (response.status !== 200) {

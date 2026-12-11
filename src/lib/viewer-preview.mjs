@@ -1,12 +1,12 @@
 export const AUTO_START_MODEL_LIMIT = 3_000_000;
-export const INLINE_AUTO_LOAD_LIMIT = 25_000_000;
+export const MODEL_SIZE_DISCLOSURE_THRESHOLD = 25_000_000;
 
 export function isWithinInitialPreviewBudget(bytes) {
   return Number.isSafeInteger(bytes) && bytes > 0 && bytes <= AUTO_START_MODEL_LIMIT;
 }
 
-export function requiresModelActivation(bytes) {
-  return !Number.isSafeInteger(bytes) || bytes <= 0 || bytes > INLINE_AUTO_LOAD_LIMIT;
+export function shouldDiscloseModelSize(bytes) {
+  return !Number.isSafeInteger(bytes) || bytes <= 0 || bytes > MODEL_SIZE_DISCLOSURE_THRESHOLD;
 }
 
 export function modelSizeLabel(bytes) {

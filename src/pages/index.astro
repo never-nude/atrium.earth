@@ -14,7 +14,6 @@ import { selectHomepageWorks } from '../lib/homepage-selection.mjs';
 import spatialManifest from '../../public/spatial-museum/collection-manifest.json';
 import { inlinePreviewMap as previews, featuredWorks, workBySlug, type Work } from '../lib/catalog';
 import { withBase } from '../lib/urls';
-import { isWithinInitialPreviewBudget } from '../lib/viewer-preview.mjs';
 import { arVrCount, arVrFeatured } from '../lib/spatial-catalog';
 import { shortWorkTitle } from '../lib/work-titles';
 import { wingSummaries } from '../lib/wings';
@@ -63,7 +62,6 @@ const heroAlt = [
       <Viewer
         glb={withBase(featuredWork.modelGlb)}
         modelBytes={featuredWork.modelBytes}
-        manualStart={!isWithinInitialPreviewBudget(featuredWork.modelBytes)}
         poster={withBase(featuredWork.thumbnailImage)}
         posterStill={isDiscobolus ? withBase('/images/viewer-stills/discobolus-home.webp') : undefined}
         posterAlt={heroAlt}

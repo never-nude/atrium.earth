@@ -8,14 +8,14 @@ import { bindViewerInput, bindViewerZoom, createRotationHold, createTouchGesture
 import { hitSculptureMask } from '../src/lib/sculpture-picking.mjs';
 import { disposeViewerScene } from '../src/lib/viewer-resources.mjs';
 import { bindSpatialViewing } from '../src/lib/spatial-viewer.mjs';
-import { INLINE_AUTO_LOAD_LIMIT, modelSizeLabel, requiresModelActivation } from '../src/lib/viewer-preview.mjs';
+import { MODEL_SIZE_DISCLOSURE_THRESHOLD, modelSizeLabel, shouldDiscloseModelSize } from '../src/lib/viewer-preview.mjs';
 
-test('the viewer automatically opens through exactly 25 MB and gates larger or unmeasured models', () => {
-  assert.equal(requiresModelActivation(3_000_000), false);
-  assert.equal(requiresModelActivation(INLINE_AUTO_LOAD_LIMIT - 1), false);
-  assert.equal(requiresModelActivation(INLINE_AUTO_LOAD_LIMIT), false);
-  assert.equal(requiresModelActivation(INLINE_AUTO_LOAD_LIMIT + 1), true);
-  for (const bytes of [undefined, NaN, 0, -1, 2.5]) assert.equal(requiresModelActivation(bytes), true);
+test('optional collection peeks disclose larger or unmeasured download sizes', () => {
+  assert.equal(shouldDiscloseModelSize(3_000_000), false);
+  assert.equal(shouldDiscloseModelSize(MODEL_SIZE_DISCLOSURE_THRESHOLD - 1), false);
+  assert.equal(shouldDiscloseModelSize(MODEL_SIZE_DISCLOSURE_THRESHOLD), false);
+  assert.equal(shouldDiscloseModelSize(MODEL_SIZE_DISCLOSURE_THRESHOLD + 1), true);
+  for (const bytes of [undefined, NaN, 0, -1, 2.5]) assert.equal(shouldDiscloseModelSize(bytes), true);
   assert.equal(modelSizeLabel(273_799_496), '273.8 MB');
 });
 
@@ -496,15 +496,11 @@ test('AR and photo optional lifecycle signal removes global/control listeners an
   const incomplete = new AbortController(); setMaxListeners(0, incomplete.signal);
   assert.doesNotThrow(() => bindSpatialViewing(element, () => undefined, () => {}, { signal: incomplete.signal }));
   incomplete.abort();
-  const gated = new AbortController(); setMaxListeners(0, gated.signal);
+  const linked = new AbortController(); setMaxListeners(0, linked.signal);
   let starts = 0;
   location.hash = '#ar-vr';
-  bindSpatialViewing(element, () => undefined, () => { starts++; }, { signal: gated.signal, requireModelTap: true });
-  win.dispatchEvent(new Event('hashchange'));
-  assert.equal(starts, 0);
-  assert.equal(dialog.open, false);
-  element.querySelector('[data-spatial-open]').dispatchEvent(new Event('click'));
+  bindSpatialViewing(element, () => undefined, () => { starts++; }, { signal: linked.signal });
   assert.equal(starts, 1);
   assert.equal(dialog.open, true);
-  gated.abort();
+  linked.abort();
 });

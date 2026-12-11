@@ -5,6 +5,7 @@ import path from 'node:path';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { firstViewFor } from '../../src/lib/first-view-models.mjs';
+import { prepareArtworkPreview } from './prepare-artwork-preview.mjs';
 
 const modelPrefix = '/__atrium-model/';
 export const firstViewPrefix = '/__atrium-first-view/';
@@ -68,12 +69,14 @@ export function previewAssets({ firstViewPublicDir } = {}) {
       const externalPublic = process.env.ATRIUM_PREVIEW_PUBLIC_DIR;
       const artworkPreviews = process.env.ATRIUM_PREVIEW_ARTWORK_DIR;
       const roots = [...new Set([externalPublic, path.join(server.config.root, 'public')].filter(Boolean))];
+      const viewerStillsDirectory = path.join(server.config.root, 'public/images/viewer-stills');
       const firstViewRoots = firstViewPublicDir ? [firstViewPublicDir] : roots;
       const base = server.config.base.replace(/\/$/, '');
       server.middlewares.use(async (req, res, next) => {
         const controller = new AbortController();
         try {
-          let pathname = new URL(req.url || '/', 'http://localhost').pathname;
+          const requestUrl = new URL(req.url || '/', 'http://localhost');
+          let pathname = requestUrl.pathname;
           if (base && pathname.startsWith(`${base}/`)) pathname = pathname.slice(base.length);
           const assetPath = path.posix.normalize(decodeURIComponent(pathname));
           const firstViewRelay = pathname.startsWith(firstViewPrefix);
@@ -87,15 +90,23 @@ export function previewAssets({ firstViewPublicDir } = {}) {
           res.once('close', () => controller.abort());
 
           if (!model) {
-            const imageRoots = artworkPreviews && /^\/previews\/renders\/.+\/thumb\.webp$/.test(assetPath)
+            const rendered = /^\/previews\/renders\/(.+)\/thumb\.webp$/.exec(assetPath);
+            const wantsTransparent = rendered && requestUrl.searchParams.get('preview') === 'alpha1';
+            const imageRoots = artworkPreviews && rendered
               ? [artworkPreviews, ...roots] : roots;
             for (const root of imageRoots) {
               const candidate = await existingFile(root, assetPath);
               if (!candidate) continue;
+              // The raw files under public/ still have their studio backdrop.
+              // Match the build when serving the on-page version from source.
+              const prepared = wantsTransparent && root !== artworkPreviews
+                ? await prepareArtworkPreview(candidate.file, rendered[1], viewerStillsDirectory)
+                : undefined;
               res.setHeader('Content-Type', contentTypes[path.extname(candidate.file)] || 'application/octet-stream');
-              res.setHeader('Content-Length', candidate.info.size);
+              res.setHeader('Content-Length', prepared?.body?.length ?? candidate.info.size);
               res.setHeader('Cache-Control', 'private, max-age=300');
               if (req.method === 'HEAD') res.end();
+              else if (prepared?.body) res.end(prepared.body);
               else await pipeline(createReadStream(candidate.file), res);
               return;
             }

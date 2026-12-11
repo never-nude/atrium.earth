@@ -3,7 +3,7 @@ import { chromium } from 'playwright';
 import { serveBrowserChecks } from './serve-browser-checks.mjs';
 import { readBrowserModel } from './lib/browser-model-relay.mjs';
 import { requestCdnResource } from './lib/cdn-http2-request.mjs';
-import { requiresModelActivation } from '../src/lib/viewer-preview.mjs';
+import { MODEL_SIZE_DISCLOSURE_THRESHOLD } from '../src/lib/viewer-preview.mjs';
 import { firstViewFor } from '../src/lib/first-view-models.mjs';
 import firstViewModels from '../src/data/first-view-models.json' with { type: 'json' };
 import originals from '../src/data/previews.json' with { type: 'json' };
@@ -12,7 +12,7 @@ const suppliedOrigin = process.env.BROWSER_CHECK_ORIGIN;
 const hosted = suppliedOrigin ? null : await serveBrowserChecks(process.env.BROWSER_CHECK_DIST);
 const origin = new URL(suppliedOrigin ?? hosted.origin);
 const local = ['localhost', '127.0.0.1'].includes(origin.hostname);
-const requestedHeroTimeout = 60_000;
+const largeTransferTimeout = 60_000;
 const home = { name: 'homepage', path: '/', viewer: '.home-programme-hero [data-viewer]' };
 const artwork = { name: 'Discobolus artwork', path: '/works/discobolus/', viewer: '#sculpture [data-viewer]', firstViewSlug: 'discobolus' };
 const thinker = { name: 'The Thinker artwork', path: '/works/rodin/the-thinker/', viewer: '#sculpture [data-viewer]' };
@@ -88,7 +88,7 @@ async function instrumentControls(page) {
       };
     }, { capture: true, passive: true });
   });
-  await page.route(/\/(?:node_modules\/.*\/)?OrbitControls[^/]*\.js(?:\?.*)?$/, async route => {
+  await page.route(/\/[^/]*OrbitControls[^/]*\.js(?:\?.*)?$/, async route => {
     const response = await route.fetch();
     const source = await response.text();
     const exported = source.match(/\b([\w$]+)\s+as\s+OrbitControls\b/)?.[1] ?? 'OrbitControls';
@@ -126,12 +126,13 @@ controls.update = function (...args) {
   if (local) await page.route(/^https:\/\/models\.atrium\.earth\/models\/(?:previews|first-views)\/.+\.glb$/, async route => {
     try {
       const address = route.request().url();
-      const gatedHero = `${home.viewer}[data-model-activation="tap"] [data-stage]`;
-      const requestedHero = await page.locator(gatedHero).evaluateAll((stages, url) =>
-        stages.some(stage => stage.dataset.glb && new URL(stage.dataset.glb, location.href).href === url), address);
-      // A requested hero can exceed 50 MB. Give that single verified transfer
-      // time to finish on CI before measuring the sculpture's controls.
-      const response = await readBrowserModel(address, { timeout: requestedHero ? requestedHeroTimeout : undefined });
+      const needsMoreTime = await page.locator('[data-viewer][data-model-bytes] [data-stage]').evaluateAll(
+        (stages, { address, threshold }) => stages.some(stage => stage.dataset.glb
+          && new URL(stage.dataset.glb, location.href).href === address
+          && Number(stage.closest('[data-viewer]').dataset.modelBytes) > threshold),
+        { address, threshold: MODEL_SIZE_DISCLOSURE_THRESHOLD },
+      );
+      const response = await readBrowserModel(address, { timeout: needsMoreTime ? largeTransferTimeout : undefined });
       await route.fulfill({ ...response, headers: { ...response.headers, 'access-control-allow-origin': origin.origin } });
     } catch (error) {
       const transfer = transfers.get(route.request());
@@ -164,19 +165,17 @@ async function checkFirstViewTransfer(page, viewer, slug) {
     `${slug}: an inline first view must never request the original model`);
 }
 
-async function waitForViewer(page, viewer, { scroll = true, allowTap = false } = {}) {
+async function waitForViewer(page, viewer, { scroll = true } = {}) {
   if (scroll) await viewer.locator('[data-stage]').evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
-  const requestedHero = allowTap && await viewer.getAttribute('data-model-activation') === 'tap';
-  if (requestedHero) {
-    await viewer.locator('[data-load-model]').click();
-  }
+  const bytes = Number(await viewer.getAttribute('data-model-bytes'));
+  const timeout = bytes > MODEL_SIZE_DISCLOSURE_THRESHOLD ? largeTransferTimeout + 30_000 : 45_000;
   const canvas = viewer.locator('canvas.viewer-canvas');
   try {
     const terminal = await page.waitForFunction(element => {
       const state = element.dataset.viewerState;
       return state === 'error' || (state === 'ready' && element.querySelector('canvas.viewer-canvas')?.__atriumTestPose)
         ? state : false;
-    }, await viewer.elementHandle(), { timeout: requestedHero ? requestedHeroTimeout + 30_000 : 45_000 });
+    }, await viewer.elementHandle(), { timeout });
     if (await terminal.jsonValue() !== 'ready') throw new Error('Viewer reported a model error');
     await canvas.waitFor({ state: 'visible' });
   } catch (error) {
@@ -197,7 +196,7 @@ async function waitForViewer(page, viewer, { scroll = true, allowTap = false } =
 
 async function ready(page, route, { steady = true } = {}) {
   const viewer = await loadRoute(page, route);
-  const canvas = await waitForViewer(page, viewer, { scroll: route !== artwork, allowTap: route === home });
+  const canvas = await waitForViewer(page, viewer, { scroll: route !== artwork });
   if (!steady) return canvas;
   const rotate = viewer.locator('[data-tool-rotate]');
   await page.waitForFunction(element => element.getAttribute('aria-pressed') === 'false', await rotate.elementHandle());
@@ -555,15 +554,7 @@ async function checkAutoOpeningAndRotation(browser) {
         const label = await stage.getAttribute('aria-label');
         const description = `${route.name}: ${label?.replace('Interactive 3D view of ', '') ?? 'sculpture'}`;
         try {
-          const bytes = Number(await viewer.getAttribute('data-model-bytes'));
-          if (requiresModelActivation(bytes) || await viewer.getAttribute('data-model-activation') === 'tap') {
-            assert.equal(route.viewer, 'main [data-viewer]', 'This fixture should still open automatically');
-            await stage.evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
-            await viewer.locator('[data-load-model]').waitFor({ state: 'visible' });
-            assert.equal(await viewer.getAttribute('data-viewer-state'), 'idle', 'Large model must wait for a tap');
-            console.log(`PASS 390px ${description} waits for a tap`);
-            continue;
-          }
+          assert.equal(await viewer.locator('[data-load-model]').count(), 0, 'Inline sculpture should have no load button');
           const canvas = await waitForViewer(page, viewer, { scroll: route !== thinker });
           if (route.firstViewSlug) await checkFirstViewTransfer(page, viewer, route.firstViewSlug);
           const initial = (await readPose(canvas)).position;
