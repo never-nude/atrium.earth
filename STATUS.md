@@ -2768,6 +2768,12 @@ The follow-up is local on `codex/hero-vitrine-20261210`. The preview server now 
 
 The repository tests, 10,660-page build, collection window, and published artwork image audits passed. The tested Pages package is 993,365,809 bytes. All eight built homepage browser checks passed in Chromium and WebKit, and the markup audit found 4,170 automatic model stages. Desktop and mobile browser checks also covered the large Piero original and the Surface exhibition. The large-model size label in AR / VR was checked in the local preview. Preview the local candidate on port 5466. Update the draft for owner review before merging and publishing.
 
+### 2026-12-10 — Automatic loading deployed and direct-work regression
+
+The owner approved the combined preview. [PR #146](https://github.com/never-nude/atrium.earth/pull/146) merged as `836516153`. The [production workflow](https://github.com/never-nude/atrium.earth/actions/runs/48707331271) passed and Pages published that revision. Live homepage, artwork, exhibition and original-scan HTML contained no inline load button. The 51.6 MB homepage sculpture and the 25.9 MB Love and Psyche model rendered without interaction in desktop Chromium and phone-width WebKit, respectively. Four sampled homepage stills had transparent corners.
+
+Branch `codex/direct-work-autoload-regression-20261210` retains the older patch's direct-work test using Morgan Hotel's 207.2 MB scan. All four Chromium and WebKit cases passed at desktop and phone widths against both the local build and the live site. The intercepted request proves automatic start and recovery without transferring the full scan. The newer shared behavior takes precedence over the older draft's tap gates. The patch changes release tests only. This work did not measure large-scan memory on a physical phone.
+
 ## 2026-12-04 — 200 new works from 56 institutions
 
 The acquisition branch is `codex/global-200-20261204` on the Mac, based on `28aefba9`. The latest import contains exactly 200 reviewed 3D works from 56 institutions, including Amelia Earhart’s flight suit, Gaudí’s Casa Calvet coat rack, the Sonnō dogū, a Cypriot kouros, and the Cashel Bell. The public provenance manifest binds the source record, license, digitizer, full SHA-256, and proposed delivery address for every work.

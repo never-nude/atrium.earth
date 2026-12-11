@@ -24,6 +24,7 @@ const largeArtworkSlug = 'renaissance/piero-medici-mino-smk-cast';
 const largeOriginal = originals[largeArtworkSlug];
 const largeFirstView = firstViewFor(largeArtworkSlug, largeOriginal, firstViewModels[largeArtworkSlug]);
 const largeDetailPath = `/detail/${largeArtworkSlug}/`;
+const heavyDirectWorkSlug = 'americas/morgan-hotel-27a0ae';
 const routes = [
   { id: 'homepage', path: '/', primary: '#v3-home-title', viewers: 'main [data-viewer]' },
   { id: 'collection', path: '/collection/', primary: 'main h1', prepare: page => page.locator('[data-studio-sort]').waitFor() },
@@ -40,6 +41,7 @@ const routes = [
     expectedModels: rodinRoom.slugs.map(slug => originals[slug]),
   },
   { id: 'large-artwork', path: `/works/${largeArtworkSlug}/${largeFirstView ? '' : '#ar-vr'}`, primary: '#v3-object-title', largeModel: true },
+  { id: 'heavy-direct-work', path: `/works/${heavyDirectWorkSlug}/`, primary: '#v3-object-title' },
   { id: 'exhibition', path: '/exhibitions/the-work-of-the-surface/', primary: 'main h1' },
   { id: 'what-survives', path: '/exhibitions/what-survives/', primary: 'main h1' },
   { id: 'guided-visit', path: '/exhibitions/the-work-of-the-surface/#curated-visit', primary: '[data-visit-active] [data-visit-stop-heading]' },
@@ -202,11 +204,11 @@ function modelPath(url) {
   try { return decodeURIComponent(path); } catch { return path; }
 }
 
-function isLargeOriginal(url) {
+function isOriginalModel(url, slug = largeArtworkSlug) {
   const requested = new URL(url, origin);
-  const canonical = new URL(largeOriginal.url, origin);
+  const canonical = new URL(originals[slug].url, origin);
   return requested.href === canonical.href
-    || (requested.origin === new URL(origin).origin && modelPath(requested.href) === `/__atrium-model/${largeArtworkSlug}`);
+    || (requested.origin === new URL(origin).origin && modelPath(requested.href) === `/__atrium-model/${slug}`);
 }
 
 function observeModelRequests(page, requests) {
@@ -431,7 +433,7 @@ async function checkHeavyArtwork(page, result) {
     await viewer.locator('[data-stage]').evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
     await waitForReadyModel(page, viewer, result.modelRequests);
     const state = await viewerState(viewer, result.modelRequests);
-    if (state.requests.length !== 1 || state.requests[0].status !== 200 || result.modelRequests.some(request => isLargeOriginal(request.url))) {
+    if (state.requests.length !== 1 || state.requests[0].status !== 200 || result.modelRequests.some(request => isOriginalModel(request.url))) {
       throw new Error(`The work page must fetch only its first view once. ${JSON.stringify(result.modelRequests)}`);
     }
     result.firstView = { modelBytes: largeFirstView.bytes, transfer: state.requests[0] };
@@ -443,7 +445,7 @@ async function checkHeavyArtwork(page, result) {
   }
   const bytes = Number(await viewer.getAttribute('data-model-bytes'));
   if (bytes !== largeOriginal.bytes || bytes <= MODEL_SIZE_DISCLOSURE_THRESHOLD
-    || !isLargeOriginal(await viewer.locator('[data-stage]').getAttribute('data-glb'))) {
+    || !isOriginalModel(await viewer.locator('[data-stage]').getAttribute('data-glb'))) {
     throw new Error('Piero no longer exercises the large original scan');
   }
   await viewer.locator('[data-spatial-dialog][open]').waitFor({ state: 'visible' });
@@ -451,6 +453,21 @@ async function checkHeavyArtwork(page, result) {
   if (!spatial?.includes(`${(bytes / 1e6).toFixed(1)} MB`)) throw new Error('AR / VR should disclose the large original download size');
   const transfer = await inspectFailedAutomaticLoad(page, viewer, result.modelRequests);
   await viewer.locator('[data-spatial-retry]').waitFor({ state: 'visible' });
+  result.automaticLarge = { modelBytes: bytes, transfer };
+}
+
+async function checkHeavyDirectWork(page, result) {
+  const viewer = page.locator('#sculpture [data-viewer]');
+  const original = originals[heavyDirectWorkSlug];
+  const bytes = Number(await viewer.getAttribute('data-model-bytes'));
+  if (bytes !== original.bytes || bytes <= MODEL_SIZE_DISCLOSURE_THRESHOLD
+    || !isOriginalModel(await viewer.locator('[data-stage]').getAttribute('data-glb'), heavyDirectWorkSlug)) {
+    throw new Error('Morgan Hotel must open its large model on its own work page');
+  }
+  const transfer = await inspectFailedAutomaticLoad(page, viewer, result.modelRequests);
+  await viewer.locator('[data-retry]').waitFor({ state: 'visible' });
+  await viewer.locator('[data-poster]').waitFor({ state: 'visible' });
+  if (await viewer.getAttribute('data-still-painted') !== 'true') throw new Error('The large work page did not paint its still');
   result.automaticLarge = { modelBytes: bytes, transfer };
 }
 
@@ -569,9 +586,12 @@ async function check(engine, viewport, route, motion = 'reduce') {
             await route.abort('aborted').catch(() => {});
           }
         });
-        if (route.largeModel) {
+        const heavyDirectWork = route.id === 'heavy-direct-work';
+        if (route.largeModel || heavyDirectWork) {
+          // Exercise the automatic request and recovery without buffering the full scan.
+          const originalSlug = heavyDirectWork ? heavyDirectWorkSlug : largeArtworkSlug;
           await page.route(
-            url => isLargeOriginal(url.href),
+            url => isOriginalModel(url.href, originalSlug),
             route => route.fulfill({ status: 204, headers: { 'access-control-allow-origin': new URL(origin).origin } }),
           );
         }
@@ -661,6 +681,8 @@ async function check(engine, viewport, route, motion = 'reduce') {
             }
           } else if (route.largeModel) {
             await phase('large artwork behaviour', () => checkHeavyArtwork(page, result));
+          } else if (heavyDirectWork) {
+            await phase('large direct work behaviour', () => checkHeavyDirectWork(page, result));
           } else if (route.id === 'exhibition' && viewport.width === 390) {
             const modeled = page.locator('main [data-viewer]').filter({
               has: page.locator('[data-stage][data-glb]:not([data-glb=""])'),
