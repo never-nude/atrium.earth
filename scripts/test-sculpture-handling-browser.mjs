@@ -4,7 +4,7 @@ import { serveBrowserChecks } from './serve-browser-checks.mjs';
 import { readBrowserModel } from './lib/browser-model-relay.mjs';
 import { requestCdnResource } from './lib/cdn-http2-request.mjs';
 import { isWithinInteractivePreviewBudget, MODEL_SIZE_DISCLOSURE_THRESHOLD } from '../src/lib/viewer-preview.mjs';
-import { firstViewFor } from '../src/lib/first-view-models.mjs';
+import { firstViewFor, interactivePreviewFor } from '../src/lib/first-view-models.mjs';
 import firstViewModels from '../src/data/first-view-models.json' with { type: 'json' };
 import originals from '../src/data/previews.json' with { type: 'json' };
 
@@ -14,13 +14,14 @@ const origin = new URL(suppliedOrigin ?? hosted.origin);
 const local = ['localhost', '127.0.0.1'].includes(origin.hostname);
 const largeTransferTimeout = 60_000;
 const home = { name: 'homepage', path: '/', viewer: '.home-programme-hero [data-viewer]' };
-const artwork = { name: 'Discobolus artwork', path: '/works/discobolus/', viewer: '#sculpture [data-viewer]', firstViewSlug: 'discobolus' };
+const artwork = { name: 'Discobolus artwork', path: '/works/discobolus/', viewer: '#sculpture [data-viewer]', modelSlug: 'discobolus' };
 const thinker = { name: 'The Thinker artwork', path: '/works/rodin/the-thinker/', viewer: '#sculpture [data-viewer]' };
 const exhibitionStop = {
   name: 'Bodies in Motion Discobolus',
   path: '/exhibitions/bodies-in-motion/',
   viewer: '[data-exhibition-work="discobolus"] [data-viewer]',
-  firstViewSlug: 'discobolus',
+  modelSlug: 'discobolus',
+  interactivePreview: true,
 };
 const surface = {
   name: 'Surface exhibition',
@@ -149,20 +150,22 @@ async function loadRoute(page, route) {
   return page.locator(route.viewer);
 }
 
-async function checkFirstViewTransfer(page, viewer, slug) {
+async function checkExpectedModelTransfer(page, viewer, { modelSlug: slug, interactivePreview }) {
   const original = originals[slug];
-  const firstView = firstViewFor(slug, original, firstViewModels[slug]);
-  if (!firstView) return;
+  const binding = firstViewModels[slug];
+  const expected = interactivePreview ? interactivePreviewFor(slug, original, binding) : firstViewFor(slug, original, binding);
+  assert.ok(expected, `${slug}: expected a verified model for this display`);
   const model = modelPath(await viewer.locator('[data-stage]').getAttribute('data-glb'));
-  const validPaths = [modelPath(firstView.url)];
-  if (firstView.url.startsWith('https://')) validPaths.push(`/__atrium-first-view/${slug}`);
-  assert.ok(validPaths.includes(model), `${slug}: expected the first-view GLB and received ${model}`);
-  assert.equal(Number(await viewer.getAttribute('data-model-bytes')), firstView.bytes);
+  const validPaths = [modelPath(expected.url), `/__atrium-${expected === original ? 'model' : 'first-view'}/${slug}`];
+  assert.ok(validPaths.includes(model), `${slug}: expected ${expected.url} and received ${model}`);
+  assert.equal(Number(await viewer.getAttribute('data-model-bytes')), expected.bytes);
   const transfers = [...modelTransfers.get(page).values()];
   const models = transfers.filter(transfer => modelPath(transfer.url) === model);
-  assert.ok(models.some(model => model.status === 200), `${slug}: a first-view transfer must finish successfully`);
-  assert.ok(!transfers.some(transfer => [modelPath(original.url), `/__atrium-model/${slug}`].includes(modelPath(transfer.url))),
-    `${slug}: an inline first view must never request the original model`);
+  assert.ok(models.some(model => model.status === 200), `${slug}: the expected model must transfer successfully`);
+  if (expected !== original) {
+    assert.ok(!transfers.some(transfer => [modelPath(original.url), `/__atrium-model/${slug}`].includes(modelPath(transfer.url))),
+      `${slug}: an inline first view must never request the original model`);
+  }
 }
 
 async function waitForViewer(page, viewer, { scroll = true } = {}) {
@@ -569,7 +572,7 @@ async function checkAutoOpeningAndRotation(browser) {
         try {
           assert.equal(await viewer.locator('[data-load-model]').count(), 0, 'Inline sculpture should have no load button');
           const canvas = await waitForViewer(page, viewer, { scroll: route !== thinker });
-          if (route.firstViewSlug) await checkFirstViewTransfer(page, viewer, route.firstViewSlug);
+          if (route.modelSlug) await checkExpectedModelTransfer(page, viewer, route);
           const initial = (await readPose(canvas)).position;
           await page.waitForFunction(({ element, initial }) => {
             const pose = element.__atriumTestPose;
