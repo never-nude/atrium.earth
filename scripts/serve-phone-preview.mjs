@@ -35,7 +35,7 @@ for (const [slug, record] of Object.entries(manifest)) {
   absoluteModels.set(url.href, url.pathname);
 }
 for (const [slug, binding] of Object.entries(firstViewBindings)) {
-  const record = firstViewFor(slug, manifest[slug], binding);
+  const record = firstViewFor(slug, manifest[slug], binding, { interactive: true });
   if (record && !record.url.startsWith('/')) absoluteModels.set(record.url, `${firstViewPrefix}${encodeURIComponent(slug)}`);
 }
 

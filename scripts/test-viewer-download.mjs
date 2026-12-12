@@ -129,3 +129,47 @@ test('propagates a response stream failure without reporting completion', async 
   assert.deepEqual(updates, [[0, 24]]);
   assert.equal(response.body.locked, false);
 });
+
+test('a preview known to exceed its byte ceiling is rejected without fetching', async t => {
+  const fetch = t.mock.method(globalThis, 'fetch', () => assert.fail('Oversized previews must not fetch'));
+  await assert.rejects(fetchViewerModel(modelUrl, { expectedBytes: 10_000_001, maxBytes: 10_000_000 }), /preview download limit/);
+  await assert.rejects(fetchViewerModel(modelUrl, { maxBytes: NaN }), /Invalid model download limit/);
+  assert.equal(fetch.mock.callCount(), 0);
+});
+
+test('an oversized response header cancels the preview before reading its body', async t => {
+  let cancelledWith;
+  const response = streamResponse([new Uint8Array([1])], { 'content-length': '10000001' }, error => { cancelledWith = error; });
+  t.mock.method(globalThis, 'fetch', async () => response);
+  await assert.rejects(fetchViewerModel(modelUrl, { expectedBytes: 3, maxBytes: 10_000_000 }), /preview download limit/);
+  assert.match(cancelledWith.message, /preview download limit/);
+  assert.equal(response.body.locked, false);
+});
+
+test('a preview accepts exactly 10 MB even without a progress callback', async t => {
+  const response = streamResponse([new Uint8Array(10_000_000)]);
+  t.mock.method(globalThis, 'fetch', async () => response);
+  t.mock.method(response, 'arrayBuffer', () => assert.fail('A bounded preview must use the stream'));
+  const buffer = await fetchViewerModel(modelUrl, { maxBytes: 10_000_000 });
+  assert.equal(buffer.byteLength, 10_000_000);
+  assert.equal(response.body.locked, false);
+});
+
+test('an understated or absent response length cannot bypass the preview stream ceiling', async t => {
+  for (const headers of [{}, { 'content-length': '3' }, { 'content-length': '3', 'content-encoding': 'gzip' }]) {
+    let cancelledWith;
+    const response = streamResponse([new Uint8Array(10_000_000), new Uint8Array([1]), new Uint8Array([2])], headers, error => { cancelledWith = error; });
+    t.mock.method(globalThis, 'fetch', async () => response);
+    const { updates, onProgress } = captureProgress();
+    await assert.rejects(fetchViewerModel(modelUrl, { expectedBytes: 3, maxBytes: 10_000_000, onProgress }), /preview download limit/);
+    assert.match(cancelledWith.message, /preview download limit/);
+    assert.equal(response.body.locked, false);
+    assert.equal(updates.at(-1)[0], 10_000_000, 'Never report excess bytes as an accepted preview');
+  }
+});
+
+test('a capped preview fails closed when streaming is unavailable', async t => {
+  const response = { ok: true, headers: new Headers(), body: null, arrayBuffer: () => assert.fail('Do not start an unbounded read') };
+  t.mock.method(globalThis, 'fetch', async () => response);
+  await assert.rejects(fetchViewerModel(modelUrl, { maxBytes: 10_000_000 }), /require a readable stream/);
+});

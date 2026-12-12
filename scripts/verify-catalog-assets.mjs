@@ -64,7 +64,7 @@ const firstViewProblems = [];
 let localFirstViews = 0;
 let cdnFirstViews = 0;
 for (const [slug, binding] of Object.entries(firstViews)) {
-  const firstView = firstViewFor(slug, previews[slug], binding);
+  const firstView = firstViewFor(slug, previews[slug], binding, { interactive: true });
   if (!seen.has(slug) || !firstView) {
     firstViewProblems.push(`${slug}: invalid first-view binding`);
     continue;

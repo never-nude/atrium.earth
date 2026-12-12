@@ -57,9 +57,11 @@ const sourceLabel = work.sourceMuseum || (work.sourceUrl ? new URL(work.sourceUr
   <script type="application/json" data-work-journey-data set:html={JSON.stringify(journeyData).replace(/</g,'\\u003c')} />
   <script>import '../../scripts/work-journey.js';</script>
   <section id="sculpture" class="v3-object-stage" aria-labelledby="v3-object-title" tabindex="-1" style={`view-transition-name: w-${work.id};`}>
-    <Viewer
+    <Viewer artworkPage
       glb={withBase(work.modelGlb)}
       modelBytes={work.modelBytes}
+      peekGlb={withBase(work.interactiveModelGlb)}
+      peekBytes={work.interactiveModelBytes}
       startBeforeStill={isWithinInitialPreviewBudget(work.modelBytes)}
       poster={withBase(work.hasPreview ? work.thumbnailImage : work.posterImage)}
       title={work.title}

@@ -8,7 +8,7 @@ import { serveBrowserChecks } from './serve-browser-checks.mjs';
 import { readBrowserModel } from './lib/browser-model-relay.mjs';
 import { requestCdnResource } from './lib/cdn-http2-request.mjs';
 import { browserDeadline, runBoundedBrowserCase, BROWSER_CLEANUP_TIMEOUT_MS, BROWSER_SUITE_TIMEOUT_MS } from './lib/browser-check-runner.mjs';
-import { MODEL_SIZE_DISCLOSURE_THRESHOLD, isWithinInitialPreviewBudget } from '../src/lib/viewer-preview.mjs';
+import { INTERACTIVE_PREVIEW_LIMIT, MODEL_SIZE_DISCLOSURE_THRESHOLD, isWithinInitialPreviewBudget, isWithinInteractivePreviewBudget } from '../src/lib/viewer-preview.mjs';
 import { firstViewFor } from '../src/lib/first-view-models.mjs';
 import catalog from '../src/data/catalog.json' with { type: 'json' };
 import { buildNewestWorks } from '../src/lib/addition-batches.mjs';
@@ -380,6 +380,10 @@ async function inspectMotion(page, route, prefix, result) {
     has: page.locator('[data-stage][data-glb]:not([data-glb=""])'),
   });
   const count = await viewers.count();
+  if (!count && route.id === 'homepage') {
+    await page.locator('.home-programme-hero [data-poster]').evaluate(image => image.decode());
+    return;
+  }
   if (!count) throw new Error('Expected a sculpture viewer to open automatically');
   for (let i = 0; i < count; i++) {
     const viewer = viewers.nth(i);
@@ -387,11 +391,8 @@ async function inspectMotion(page, route, prefix, result) {
       await viewer.locator('[data-stage]').evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
     }
     const modelBytes = Number(await viewer.getAttribute('data-model-bytes'));
-    const featured = route.id === 'homepage' && await viewer.evaluate(element =>
-      Boolean(element.closest('.home-programme-hero, .featured-exhibition__viewer')),
-    );
-    if (featured && (!Number.isSafeInteger(modelBytes) || modelBytes <= 0)) {
-      throw new Error('A featured homepage sculpture needs a known model size');
+    if (route.id === 'homepage' && !isWithinInteractivePreviewBudget(modelBytes)) {
+      throw new Error('A homepage preview exceeded 10 MB or lacked a verified size');
     }
     if (await viewer.locator('[data-load-model]').count()) throw new Error('An inline sculpture still requires a load button');
     await waitForReadyModel(page, viewer, result.modelRequests);
@@ -584,7 +585,54 @@ async function check(engine, viewport, route, motion = 'reduce') {
         await phase('install axe', () => page.addScriptTag({ path: axePath }));
         Object.assign(result, await phase('page measurements', () => page.evaluate(measurePage, viewport.width === 390)));
         await phase('route behaviour', async () => {
-          if (route.id === 'collection') {
+          if (route.id === 'homepage') {
+            const expected = buildNewestWorks(catalog, catalog).slice(0, 4).map(work => work.slug);
+            const cards = page.locator('[data-home-section="newest"] [data-v3-card]');
+            const listed = await cards.locator('a:first-child').evaluateAll(links =>
+              links.map(link => new URL(link.href).pathname.slice('/works/'.length).replace(/\/$/, '')),
+            );
+            if (listed.length !== expected.length || listed.some((slug, index) => slug !== expected[index])) {
+              throw new Error(`New to Atrium must show the first four works from the latest import in order: ${JSON.stringify({ expected, listed })}`);
+            }
+
+            const badges = await cards.evaluateAll(elements => elements.flatMap(card => {
+              const badge = card.querySelector(':scope > .studio-peek-trigger');
+              if (!badge) return [];
+              const value = card.getAttribute('data-studio-preview-bytes');
+              return [{
+                text: badge.textContent.trim(),
+                tag: badge.tagName,
+                display: getComputedStyle(badge).display,
+                gap: getComputedStyle(badge).gap,
+                color: getComputedStyle(badge).color,
+                width: badge.getBoundingClientRect().width,
+                height: badge.getBoundingClientRect().height,
+                previewBytes: value === null ? null : Number(value),
+              }];
+            }));
+            const referenceBadge = badges[0];
+            if (badges.length !== listed.length || badges.some(({ text, display, gap, color, width, height }) =>
+              text !== '3D' || display !== 'flex' || gap !== '6px'
+              || color !== referenceBadge.color || Math.abs(width - referenceBadge.width) > 0.5
+              || Math.abs(height - referenceBadge.height) > 0.5)) {
+              throw new Error(`New to Atrium should show one consistently laid-out plain 3D badge per card: ${JSON.stringify(badges)}`);
+            }
+            if (badges.some(({ tag, previewBytes }) => previewBytes === null
+              ? tag !== 'A'
+              : tag !== 'BUTTON' || !isWithinInteractivePreviewBudget(previewBytes))) {
+              throw new Error(`New to Atrium should use capped preview buttons and work-link fallbacks: ${JSON.stringify(badges)}`);
+            }
+
+            const homepageSizes = await page.locator('[data-model-bytes], [data-peek-bytes], [data-studio-preview-bytes]').evaluateAll(elements =>
+              elements.flatMap(element => ['data-model-bytes', 'data-peek-bytes', 'data-studio-preview-bytes'].flatMap(attribute => {
+                const value = element.getAttribute(attribute);
+                return value === null ? [] : [{ attribute, value: Number(value) }];
+              })),
+            );
+            if (!homepageSizes.length || homepageSizes.some(({ value }) => !isWithinInteractivePreviewBudget(value))) {
+              throw new Error(`Every bound homepage preview needs a verified size at or below 10 MB: ${JSON.stringify(homepageSizes)}`);
+            }
+          } else if (route.id === 'collection') {
             const search = page.locator('[data-v3-search]');
             const count = page.locator('[data-v3-count]');
             await search.fill('roman discobolus');
@@ -749,9 +797,13 @@ async function checkPublishedJpegCatalog() {
 
 async function checkPublishedViewerMarkup() {
   const paths = await readdir(dist, { recursive: true });
-  let stages = 0, routes = 0;
+  let stages = 0, routes = 0, capped = 0;
   for (const file of paths.filter(path => path.endsWith('.html'))) {
     const html = await readFile(join(dist, file), 'utf8');
+    const artworkPage = /^(?:works|detail)\//.test(file);
+    for (const [, bytes] of html.matchAll(/\bdata-(?:studio-preview|peek)-bytes="([^"]+)"/g)) {
+      if (!isWithinInteractivePreviewBudget(Number(bytes))) throw new Error(`An oversized card miniature appeared in ${file}`);
+    }
     const viewers = html.match(/<[^>]+\bdata-stage\s[^>]*\bdata-glb="[^"]+"[^>]*>/g);
     if (!viewers) continue;
     const roots = [...html.matchAll(/<div[^>]*\bdata-viewer(?=[=\s>])[^>]*>/g)];
@@ -761,6 +813,13 @@ async function checkPublishedViewerMarkup() {
       const fragment = html.slice(roots[i].index + tag.length, roots[i + 1]?.index ?? html.length);
       if (!/<[^>]+\bdata-stage\s[^>]*\bdata-glb="[^"]+"/.test(fragment)) continue;
       checked++;
+      const limit = tag.match(/\bdata-model-byte-limit="(\d+)"/)?.[1];
+      const bytes = Number(tag.match(/\bdata-model-bytes="(\d+)"/)?.[1]);
+      if (artworkPage ? limit !== undefined
+        : Number(limit) !== INTERACTIVE_PREVIEW_LIMIT || !isWithinInteractivePreviewBudget(bytes)) {
+        throw new Error(`Incorrect interactive model budget in ${file}`);
+      }
+      if (!artworkPage) capped++;
       if (/\bdata-model-activation(?=[=\s>])/.test(tag) || /\bdata-load-model(?=[=\s>])/.test(fragment)) {
         throw new Error(`An inline model requires manual activation in ${file}`);
       }
@@ -772,7 +831,15 @@ async function checkPublishedViewerMarkup() {
     routes++;
   }
   if (!stages) throw new Error('The build contains no inspectable sculpture stages');
-  console.log(`Checked ${stages} model stages across ${routes} built pages. All open automatically.`);
+  if (!capped) throw new Error('The build contains no capped preview stages');
+  console.log(`Checked ${stages} model stages across ${routes} built pages, including ${capped} capped previews. All open automatically.`);
+}
+
+if (process.argv.includes('--markup-only')) {
+  await checkPublishedJpegCatalog();
+  await checkPublishedViewerMarkup();
+  clearTimeout(suiteTimer);
+  process.exit(0);
 }
 
 try {

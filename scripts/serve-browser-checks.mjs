@@ -24,7 +24,7 @@ export async function serveBrowserChecks(directory = 'dist', { measureModels = f
     const [previews, bindings] = await Promise.all(['previews.json', 'first-view-models.json']
       .map(async file => JSON.parse(await readFile(new URL(`../src/data/${file}`, import.meta.url), 'utf8'))));
     for (const [slug, original] of Object.entries(previews)) {
-      const first = firstViewFor(slug, original, bindings[slug]);
+      const first = firstViewFor(slug, original, bindings[slug], { interactive: true });
       for (const { url } of [original, first].filter(Boolean)) {
         if (url?.startsWith(`${modelHost}/models/`) && homepage.includes(`data-glb="${url}"`)) {
           models.add(new URL(url).pathname);

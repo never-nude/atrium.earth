@@ -16,19 +16,35 @@ function responseLength(headers) {
 /**
  * Return the original response bytes for hashing and GLTFLoader parsing.
  * @param {string} url
- * @param {{ signal?: AbortSignal, expectedBytes?: number, onProgress?: (progress: { loadedBytes: number, totalBytes: number | null }) => void }} [options]
+ * @param {{ signal?: AbortSignal, expectedBytes?: number, maxBytes?: number, onProgress?: (progress: { loadedBytes: number, totalBytes: number | null }) => void }} [options]
  * @returns {Promise<ArrayBuffer>}
  */
-export async function fetchViewerModel(url, { signal, expectedBytes, onProgress } = {}) {
+export async function fetchViewerModel(url, { signal, expectedBytes, maxBytes, onProgress } = {}) {
   signal?.throwIfAborted();
+  const limit = maxBytes === undefined ? null : validLength(maxBytes);
+  if (maxBytes !== undefined && limit === null) throw new RangeError('Invalid model download limit');
+  const expectedLength = validLength(expectedBytes);
+  if (limit !== null && expectedLength !== null && expectedLength > limit) {
+    throw new RangeError('Model exceeds preview download limit');
+  }
   const response = await fetch(url, { signal });
   signal?.throwIfAborted();
   if (!response.ok) throw new Error(`Model request failed: ${response.status}`);
 
-  const expectedLength = validLength(expectedBytes);
-  let totalBytes = expectedLength ?? responseLength(response.headers);
+  const declaredLength = responseLength(response.headers);
+  if (limit !== null && declaredLength !== null && declaredLength > limit) {
+    const error = new RangeError('Model exceeds preview download limit');
+    await response.body?.cancel(error);
+    throw error;
+  }
+  let totalBytes = expectedLength ?? declaredLength;
+  if (limit !== null && typeof response.body?.getReader !== 'function') {
+    // Without streaming, an unknown response could be fully downloaded before
+    // its size is checked. Keep the still instead of bypassing the preview cap.
+    throw new Error('Bounded model downloads require a readable stream');
+  }
 
-  if (!onProgress || typeof response.body?.getReader !== 'function') {
+  if ((limit === null && !onProgress) || typeof response.body?.getReader !== 'function') {
     onProgress?.({ loadedBytes: 0, totalBytes });
     signal?.throwIfAborted();
     const bytes = await response.arrayBuffer();
@@ -52,7 +68,7 @@ export async function fetchViewerModel(url, { signal, expectedBytes, onProgress 
         if (!(error instanceof RangeError)) throw error;
       }
     }
-    onProgress({ loadedBytes, totalBytes });
+    onProgress?.({ loadedBytes, totalBytes });
     while (true) {
       signal?.throwIfAborted();
       const { done, value } = await reader.read();
@@ -61,6 +77,7 @@ export async function fetchViewerModel(url, { signal, expectedBytes, onProgress 
       if (!value.byteLength) continue;
 
       const nextBytes = loadedBytes + value.byteLength;
+      if (limit !== null && nextBytes > limit) throw new RangeError('Model exceeds preview download limit');
       if (buffer && nextBytes <= buffer.byteLength) {
         buffer.set(value, loadedBytes);
       } else {
@@ -74,7 +91,7 @@ export async function fetchViewerModel(url, { signal, expectedBytes, onProgress 
       }
       loadedBytes = nextBytes;
       if (totalBytes !== null && loadedBytes > totalBytes) totalBytes = null;
-      onProgress({ loadedBytes, totalBytes });
+      onProgress?.({ loadedBytes, totalBytes });
     }
 
     if (!buffer) {
@@ -85,7 +102,7 @@ export async function fetchViewerModel(url, { signal, expectedBytes, onProgress 
         offset += chunk.byteLength;
       }
     }
-    if (totalBytes !== loadedBytes) onProgress({ loadedBytes, totalBytes: validLength(loadedBytes) });
+    if (totalBytes !== loadedBytes) onProgress?.({ loadedBytes, totalBytes: validLength(loadedBytes) });
     signal?.throwIfAborted();
     return loadedBytes === buffer.byteLength ? buffer.buffer : buffer.buffer.slice(0, loadedBytes);
   } catch (error) {

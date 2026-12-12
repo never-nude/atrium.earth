@@ -38,7 +38,7 @@ async function registeredModels() {
   }
   for (const record of [...Object.values(previews), ...museum.rooms.map(room => room.appleAR)]) register(record);
   for (const [slug, binding] of Object.entries(bindings)) {
-    const firstView = firstViewFor(slug, previews[slug], binding);
+    const firstView = firstViewFor(slug, previews[slug], binding, { interactive: true });
     if (!firstView) throw new Error(`Invalid first-view binding: ${slug}`);
     register(firstView, firstView.sha256);
   }

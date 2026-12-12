@@ -8,7 +8,7 @@ type Props = {
 };
 
 const { work } = Astro.props;
-const hasModel = Boolean(work.modelGlb);
+const hasModel = Boolean(work.interactiveModelGlb);
 ---
 
 <section class="viewer-section" id="viewer" aria-labelledby="viewer-title">
@@ -22,8 +22,8 @@ const hasModel = Boolean(work.modelGlb);
 
     <div class="viewer-grid">
       <Viewer
-        glb={hasModel ? withBase(work.modelGlb) : ''}
-        modelBytes={work.modelBytes}
+        glb={hasModel ? withBase(work.interactiveModelGlb) : ''}
+        modelBytes={work.interactiveModelBytes}
         poster={withBase(work.thumbnailImage)}
         title={work.title}
         hud={true}

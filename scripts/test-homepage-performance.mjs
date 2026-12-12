@@ -6,7 +6,7 @@ import test from 'node:test';
 import { chromium } from 'playwright';
 import sharp from 'sharp';
 import { networkTransfers, summarizeHomepagePerformance, transferredAt } from './homepage-performance.mjs';
-import { AUTO_START_MODEL_LIMIT } from '../src/lib/viewer-preview.mjs';
+import { INTERACTIVE_PREVIEW_LIMIT } from '../src/lib/viewer-preview.mjs';
 
 const url = 'http://127.0.0.1:12345/';
 const event = (method, requestId, timestamp, extra = {}) => ({
@@ -44,7 +44,7 @@ test('counts partial responses at actual still paint and keeps post-paint model 
   assert.equal(result.underBudget.bytesBeforeStill, true);
   assert.equal(result.underBudget.autoStartedModels, true);
   assert.equal(result.modelTransfers[0].resourceSize, 2_650_000);
-  assert.equal(result.budgets.autoStartedModelBytes, AUTO_START_MODEL_LIMIT);
+  assert.equal(result.budgets.autoStartedModelBytes, INTERACTIVE_PREVIEW_LIMIT);
   assert.equal('bytesBeforeInteraction' in result.underBudget, false);
 });
 
@@ -75,7 +75,7 @@ test('a 1.5 MB still budget cannot hide an expensive pre-paint response', () => 
 
 test('model allowance rejects oversize decoded models, early requests, failures and multiple models', () => {
   const oversize = fixture();
-  oversize.devtoolsLog.find(e => e.method === 'Network.dataReceived' && e.params.requestId === 'model').params.dataLength = 3_000_001;
+  oversize.devtoolsLog.find(e => e.method === 'Network.dataReceived' && e.params.requestId === 'model').params.dataLength = INTERACTIVE_PREVIEW_LIMIT + 1;
   assert.equal(summarizeHomepagePerformance(oversize).underBudget.autoStartedModels, false);
   const early = fixture();
   early.devtoolsLog.find(e => e.method === 'Network.requestWillBeSent' && e.params.requestId === 'model').params.timestamp = 100.49;
