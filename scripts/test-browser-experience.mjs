@@ -710,18 +710,25 @@ async function check(engine, viewport, route, motion = 'reduce') {
           } else if (route.largeModel) {
             await phase('large artwork behaviour', () => checkHeavyArtwork(page, result));
           } else if (route.id === 'exhibition' && viewport.width === 390) {
-            const modeled = page.locator('main [data-viewer]').filter({
-              has: page.locator('[data-stage][data-glb]:not([data-glb=""])'),
+            const modeled = page.locator(`main [data-viewer][data-model-byte-limit="${INTERACTIVE_PREVIEW_LIMIT}"]`).filter({
+              has: page.locator('[data-stage][data-glb*="/models/first-views/"]'),
             });
-            const index = await modeled.evaluateAll(
-              (elements, threshold) => elements.findLastIndex(element => Number(element.dataset.modelBytes) > threshold),
-              MODEL_SIZE_DISCLOSURE_THRESHOLD,
-            );
-            if (index < 0) throw new Error('The Surface exhibition no longer exercises an offscreen large sculpture');
+            const index = await modeled.evaluateAll(elements => {
+              const stages = elements.map(element => element.querySelector('[data-stage]'));
+              return stages.findLastIndex(stage => {
+                const bounds = stage.getBoundingClientRect();
+                return bounds.width > 0 && bounds.height > 0 && bounds.top >= innerHeight
+                  && stages.filter(other => other.dataset.glb === stage.dataset.glb).length === 1;
+              });
+            });
+            if (index < 0) throw new Error('The Surface exhibition needs a distinct offscreen lightweight preview');
             const offscreen = modeled.nth(index);
             const initial = await viewerState(offscreen, result.modelRequests);
-            if (initial.viewport.top < initial.viewport.height || initial.requests.length) throw new Error(`Large offscreen model has an unexpected initial state. ${JSON.stringify(initial)}`);
-            // Empty on purpose to exercise the request and recovery without decoding another large scan.
+            if (!isWithinInteractivePreviewBudget(Number(initial.bytes))
+              || initial.viewport.top < initial.viewport.height || initial.requests.length) {
+              throw new Error(`Offscreen preview has an unexpected initial state. ${JSON.stringify(initial)}`);
+            }
+            // Empty on purpose to exercise the automatic request and recovery path.
             await page.route(url => modelPath(url.href) === modelPath(initial.model),
               route => route.fulfill({ status: 204, headers: { 'access-control-allow-origin': new URL(origin).origin } }));
             await offscreen.locator('[data-stage]').scrollIntoViewIfNeeded();
