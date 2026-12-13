@@ -22,21 +22,35 @@ html[data-atrium-palette] {
   --rule: var(--v3-line);
   --rule-strong: var(--v3-line-strong);
   --focus-ring: var(--v3-signal);
-  --atrium-stage: linear-gradient(180deg, var(--v3-void) 0%, var(--atrium-gallery) 45%, var(--v3-void) 100%);
+  --atrium-stage: var(--atrium-gallery);
   --atrium-hover: color-mix(in srgb, var(--v3-signal) 82%, white);
   --v3-lavender: var(--v3-signal);
 }
 
-/* End the gallery gradient at the controls, before the title wall. */
+/* The same accent marks the primary action and interactive works. */
+html[data-atrium-palette] .studio-peek-trigger:not([aria-pressed="true"])::before {
+  color: var(--v3-signal);
+}
+html[data-atrium-palette] .v3-card:is(:hover, :focus-within) { border-color: var(--v3-signal); }
+html[data-atrium-palette] :is(body, .v3-hero, .v3-wing-hero, .v3-exhero, .v3-random, .v3-coda) {
+  background: var(--v3-void);
+}
+html[data-atrium-palette] :is(.v3-hero__veil, .model-stage, .viewer-section),
+html[data-atrium-palette] .v3-object-stage::after,
+html[data-atrium-palette] .world-globe::before {
+  background-image: none;
+}
+html[data-atrium-palette] .world-signature .world-time-track > span,
+html[data-atrium-palette] .timeline-strip::before {
+  background: var(--v3-signal);
+}
 html[data-atrium-palette] .home-programme-hero {
   background: var(--v3-void);
   border-top-color: var(--v3-signal);
 }
-html[data-atrium-palette] :is(.home-programme-hero > .v3-hero__viewer, .v3-object-stage, .v3-card__image, .studio-peek-frame) {
+html[data-atrium-palette] :is(.home-programme-hero > .v3-hero__viewer, .v3-object-stage, .v3-card__image, .studio-peek-frame,
+    .v3-wing-hero__viewer, .v3-exhero__viewer, .featured-exhibition__viewer, .looking-together__stage, .v3-stop__viewer) {
   background: var(--atrium-stage);
-}
-html[data-atrium-palette] :is(.featured-exhibition__viewer, .looking-together__stage, .v3-stop__viewer) {
-  background: radial-gradient(ellipse closest-side, var(--atrium-gallery), transparent);
 }
 
 /* Navigation, search, and collection controls. */
@@ -47,6 +61,7 @@ html[data-atrium-palette] :is(.v3-explorer__tools, .v3-explorer:has(.v3-collecti
 html[data-atrium-palette] :is(.v3-search input, .studio-density-controls, .studio-search-form input[type="search"]) {
   background: var(--v3-void);
 }
+html[data-atrium-palette] .spatial-dialog::backdrop { background: rgba(var(--v3-veil), .82); }
 html[data-atrium-palette] .studio-search-dialog::backdrop { background: rgba(var(--v3-veil), .72); }
 html[data-atrium-palette] .v3-search input:focus { outline-color: color-mix(in srgb, var(--v3-signal) 20%, transparent); }
 html[data-atrium-palette] :is(.studio-save:not(.studio-save--object), .studio-peek-trigger, .studio-peek-label, .looking-together__stage .stage-loading) {
@@ -66,3 +81,12 @@ html[data-atrium-palette] :is(.home-programme-hero .v3-button--light, .v3-random
   background: var(--atrium-hover);
   border-color: var(--atrium-hover);
 }
+
+/* The spatial museum uses a separate light room. Limit the flat backing to
+   its label so the room itself stays visible. */
+html[data-atrium-palette] #museum-root .scene-wash { background: none; }
+html[data-atrium-palette] #museum-root .intro-copy {
+  background: #f2f1ea;
+  box-shadow: 0 0 0 14px #f2f1ea;
+}
+html[data-atrium-palette] #museum-root .wing-card-preview { background: #e7eadf; }

@@ -2833,3 +2833,11 @@ Local checks passed for the repository suite including 155 experience tests, nat
 The 10,660-page build passed local package, published-image and collection checks at 991,301,126 bytes. All 3,853 public artwork pages load the shared theme. The built files include 3,897 previews with transparent and opaque pixels, 8 unchanged photographic previews and 3,845 transparent public map stills. Chromium and WebKit passed all 20 local page and colour cases, native miniature rendering and simulated New York rollover in the static build. After the build, a logging-only fix for concurrent byte counting passed a 12-file byte-for-byte comparison with those outputs.
 
 Next, the coordinator in #109 can review the provisional calendar and arrange the release. This branch has no deployment or live CDN verification.
+
+### 2026-12-12 — Flat backgrounds and one accent per month
+
+The same branch and draft PR #152 now use twelve distinct monthly studies. This replaces the provisional pine and repeated months above. December defaults to Night Shift with near-black #0D0E10, slate #24262A and yellow #FFDD42. The other studies each pair a related page and gallery tone with a single contrasting accent. Try `?palette=ocean-drive` or `?palette=cross-harbour` locally. These choices are provisional for review. Artwork materials, the three-day programme and the earlier transparent previews remain unchanged.
+
+Local checks passed for `npm test` with 156 experience cases. The palette tests verify twelve unique settings and at least 4.5 to 1 contrast for text and accent on both surfaces. The local browser audit checked 14 routes in Chromium and WebKit, including the spatial museum, timeline, collection, exhibitions and wing pages.
+
+The 10,660-page static output passed the 991,302,150-byte package, published image and collection checks. The final colour adjustment reused the prepared images after confirming 3,905 identical source thumbnails. No visible UI background gradients were found in the 28 browser cases. One concurrent local WebGL test timed out. With a dedicated local test server the same test passed in both engines, including the miniature and midnight rollover. Review the proposed palettes with the #109 coordinator before release. No merge, deploy or live CDN check was started.

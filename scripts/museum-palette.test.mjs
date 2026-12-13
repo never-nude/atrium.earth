@@ -38,6 +38,7 @@ function load({ now = '2026-12-12T23:00:00Z', search = '', parentPalette } = {})
 test('changes at the New York month boundary and on tab restore', () => {
   const view = load({ now: '2027-01-01T04:59:59Z' });
   const december = view.palette();
+  assert.equal(december, 'night-shift');
   assert.equal(view.events.delay, 1000);
   view.advance('2027-01-01T05:00:00Z', 'timeout');
   assert.notEqual(view.palette(), december);
@@ -66,12 +67,21 @@ test('each calendar month has a palette with readable text and controls', () => 
     .map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)
     .reduce((sum, v, i) => sum + v * [.2126, .7152, .0722][i], 0);
   const cycle = Array.from({length: 12}, (_, i) => load({ now: new Date(2027, i, 15).toISOString() }));
+  assert.equal(new Set(cycle.map(view => view.palette())).size, 12);
   for (const [i, view] of cycle.entries()) {
     assert(view.palette());
     assert.notEqual(view.palette(), cycle[(i + 1) % 12].palette());
-    const base = luminance(view.values['--v3-void']);
-    for (const key of ['--v3-ink','--v3-muted','--v3-signal']) {
-      assert((luminance(view.values[key]) + .05) / (base + .05) >= 4.5, view.palette() + ' ' + key);
+    for (const surface of ['--v3-void', '--atrium-gallery']) {
+      const base = luminance(view.values[surface]);
+      for (const key of ['--v3-ink','--v3-muted','--v3-signal']) {
+        assert((luminance(view.values[key]) + .05) / (base + .05) >= 4.5, view.palette() + ' ' + key + ' on ' + surface);
+      }
     }
   }
+});
+
+test('gallery stages use the same solid colour in each viewer', () => {
+  const css = readFileSync(new URL('../src/styles/v3/palette.css', import.meta.url), 'utf8');
+  assert.match(css, /--atrium-stage:\s*var\(--atrium-gallery\);/);
+  assert.doesNotMatch(css, /gradient\(/i);
 });

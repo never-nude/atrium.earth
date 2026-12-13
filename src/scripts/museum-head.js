@@ -51,23 +51,25 @@
 // This small, shared script runs before paint. Only fixed palette IDs can
 // reach CSS. Preview links are local to this page and don't set a cookie.
 (() => {
-  // Page, gallery, accent, primary and secondary text.
+  // Two related surfaces and one contrasting accent, followed by text colours.
   const palettes = {
-    'ink-blue': ['#080F1C', '#1D3856', '#9BE4FF', '#F6F8FF', '#BACCE2'],
+    'ink-blue': ['#080F1C', '#1D3856', '#FFB294', '#F6F8FF', '#BACCE2'],
     'charcoal': ['#191918', '#373735', '#F3C778', '#FFFAED', '#D3CDC2'],
-    'oxblood': ['#210B12', '#602133', '#FFB098', '#FFF2E7', '#E2BEC2'],
-    'deep-pine': ['#071D19', '#124C3B', '#CFEB97', '#F6F6E5', '#B8D6C9'],
-    'ultramarine': ['#0B0D36', '#232CB0', '#FFE06C', '#FAFAFF', '#C6CEFF'],
-    'smoked-clay': ['#302521', '#594137', '#FFC090', '#FFF5E8', '#E6D0C2'],
-    'aubergine': ['#1E0C2C', '#512365', '#F6A3E2', '#FFF5FC', '#DDC4E7'],
-    'petrol': ['#072129', '#03545F', '#70F5DE', '#F3FFFE', '#BFDFE2'],
-    'vermilion': ['#230D09', '#85240F', '#FFCA73', '#FFF3E1', '#F0C4B5'],
+    'oxblood': ['#210B12', '#602133', '#A7DED5', '#FFF2E7', '#E2BEC2'],
+    'night-shift': ['#0D0E10', '#24262A', '#FFDD42', '#FAF9F4', '#BFC2C7'],
+    'ultramarine': ['#0B0D27', '#2E336C', '#FFE06C', '#FAFAFF', '#C6CEFF'],
+    'smoked-clay': ['#302521', '#594137', '#A6DEEA', '#FFF5E8', '#E6D0C2'],
+    'aubergine': ['#1E0C2C', '#512365', '#D4E8A3', '#FFF5FC', '#DDC4E7'],
+    'petrol': ['#072129', '#03545F', '#FFC09F', '#F3FFFE', '#BFDFE2'],
+    'vermilion': ['#230D09', '#85240F', '#B6E0E5', '#FFF3E1', '#F0C4B5'],
     'carbon': ['#070708', '#1B1C20', '#D5FA51', '#F7F8F3', '#BCBFC2'],
+    'ocean-drive': ['#181315', '#462E36', '#88D7D0', '#FFF7EC', '#DCCCD1'],
+    'cross-harbour': ['#0E1012', '#293338', '#F39C79', '#F6F6F4', '#C4CDD1'],
   };
-  // January through December. Two repeats until all twelve are chosen.
+  // January through December. Each study runs for one calendar month.
   const months = [
-    'ink-blue', 'aubergine', 'petrol', 'charcoal', 'ultramarine', 'smoked-clay',
-    'carbon', 'vermilion', 'petrol', 'oxblood', 'charcoal', 'deep-pine',
+    'ink-blue', 'aubergine', 'ocean-drive', 'charcoal', 'ultramarine', 'smoked-clay',
+    'carbon', 'vermilion', 'petrol', 'oxblood', 'cross-harbour', 'night-shift',
   ];
   const month = new Intl.DateTimeFormat('en-US', { month: 'numeric', timeZone: 'America/New_York' });
   const root = document.documentElement;
