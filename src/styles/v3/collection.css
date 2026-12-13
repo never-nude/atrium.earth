@@ -26,7 +26,8 @@
 }
 .collection-tools button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
 .collection-tools button:hover, .collection-tools select:hover { background-color: var(--v3-well); }
-.collection-tools :disabled { opacity: .6; cursor: wait; }
+/* Keep the saved-work label legible while the index loads. */
+.collection-tools :disabled { opacity: .82; cursor: wait; }
 .collection-tools select {
   appearance: none; width: 100%; height: 44px; padding-inline: 10px 28px; text-overflow: ellipsis;
   background: var(--v3-void);
