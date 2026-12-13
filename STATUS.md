@@ -16,9 +16,11 @@ README.md was inspected for project context (observed blob `512ea6af19a98afa7d6e
 
 ### 2026-12-13 — Figure studies, source review
 
-This Codex session on the owner's Mac is preparing 50 three-dimensional figure studies on `codex/figure-turns-20261213` from `1615f567`. The request covers 27 publishers. Twenty-five models have CC BY terms. The 12 CC BY-NC and 13 CC BY-NC-SA records need individual license review before any display. Treat the wing prefixes, captions and viewing suggestions as provisional until the source models have been inspected.
+This Codex session on the owner’s Mac prepared 50 figure studies on `codex/figure-turns-20261213` from `1615f567`. The selection is recorded in `docs/ingest/figure-turns-20261213-selection.json`. It draws 40 works from the first request and ten from the reserve request. The 27 publishers supply 26 CC BY, 14 CC BY-NC and ten CC BY-NC-SA models. Do not treat provisional attributions, wing prefixes, viewing notes or model licenses as artwork clearance.
 
-The request validator, the existing catalog UID and slug checks, and seven local tests for the source batch and permission helpers passed. Next, verify the authenticated downloads and assess each model from multiple angles before any intake. No catalog, CDN, or production changes are part of this source review. Issue #109 continues to govern release coordination.
+Source-only runs 49168047974 and 49169079877 supplied 68 distinct GLBs. File lengths, hashes, self-contained resources and authenticated license records passed. All 68 sources have signed private archive readbacks and recovery maps. The selected 50 total 1,346,550,712 bytes. Each was inspected from eight directions. The offline review gallery passed at 390 and 1,280 pixels. Seven local tests passed for the source and license helpers. Two reserves need unsupported material handling and 16 others were set aside on visual or object grounds.
+
+Next, confirm object identities, versions, underlying rights and noncommercial restrictions before catalog intake. The private files remain local for review. No catalog, CDN or production changes. The source-only review commit skips the pull request workflow because it would launch new CDN checks under issue #109. A coordinator must explicitly start normal release validation on a future publication branch.
 
 ### 2026-12-13 — Museum collections, 150 works
 
