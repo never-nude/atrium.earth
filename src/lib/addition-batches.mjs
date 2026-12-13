@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 function orderedPublicImports(records, publicWorks) {
   const published = new Map(publicWorks.map((work) => [work.slug, work]));
   const candidates = records.flatMap((record, order) => {
@@ -35,6 +37,18 @@ export function buildNewestWorks(records, publicWorks) {
   const imports = orderedPublicImports(records, publicWorks);
   const latestBatch = imports[0]?.batch;
   if (!latestBatch) return [];
+
+  // One joint Newest release. Keep source batches and timestamps intact.
+  // Rank all eligible slugs together so refreshes and rebuilds agree.
+  if (latestBatch === 'figure-turns-20261213'
+    && imports.find(entry => entry.batch !== latestBatch)?.batch === 'museum-4000-20261213') {
+    return imports
+      .filter(entry => entry.batch === latestBatch || entry.batch === 'museum-4000-20261213')
+      .map(({ work }) => ({ work, rank: createHash('sha256').update(`${latestBatch}:${work.slug}`).digest('hex') }))
+      .sort((a, b) => a.rank.localeCompare(b.rank))
+      .map(({ work }) => work);
+  }
+
   return imports
     .filter((entry) => entry.batch === latestBatch)
     .map(({ work }) => work);

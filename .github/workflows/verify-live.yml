@@ -77,6 +77,8 @@ jobs:
           cat > "$RUNNER_TEMP/verify.mjs" <<'EOF'
           import { createHash } from 'node:crypto';
           import { readFileSync, writeFileSync } from 'node:fs';
+          import { pathToFileURL } from 'node:url';
+          const { buildNewestWorks } = await import(pathToFileURL('src/lib/addition-batches.mjs'));
           const { BATCH, SITE } = process.env;
           const catalog = JSON.parse(readFileSync('src/data/catalog.json', 'utf8'));
           const previews = JSON.parse(readFileSync('src/data/previews.json', 'utf8'));
@@ -159,18 +161,13 @@ jobs:
           });
           const newest = await get(`${SITE}/newest/`);
           const listed = [...new Set([...newest.body.toString('utf8').matchAll(/href="\/works\/([^"]+)\/"/g)].map((m) => m[1]))];
-          const importTime = (work) => {
-            const timestamp = Date.parse(work.ingested_at);
-            if (Number.isFinite(timestamp)) return timestamp;
-            const day = Date.parse(`${work.ingested || ''}T00:00:00Z`);
-            return Number.isFinite(day) ? day : -Infinity;
-          };
           const newestEligible = works.filter((work) => !work.exclude_from_additions);
-          const expectedOrder = newestEligible.slice()
-            .sort((a, b) => importTime(b) - importTime(a) || Number(b.index || 0) - Number(a.index || 0))
+          const expectedOrder = buildNewestWorks(catalog, catalog)
+            .filter((w) => w.ingest_batch === BATCH)
             .map((w) => w.slug);
           const listedBatch = listed.filter((slug) => expectedOrder.includes(slug));
           const newestOk = newest.status === 200
+            && expectedOrder.length === newestEligible.length
             && listedBatch.length === expectedOrder.length
             && JSON.stringify(listedBatch) === JSON.stringify(expectedOrder);
           const report = {

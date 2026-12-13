@@ -671,8 +671,8 @@ async function check(engine, viewport, route, motion = 'reduce') {
             const grid = page.locator('[data-additions-grid]');
             const actual = await page.locator('main [data-v3-card] > a:first-child')
               .evaluateAll(links => links.map(link => new URL(link.href).pathname.slice('/works/'.length).replace(/\/$/, '')));
-            if (await grid.count() !== 1 || JSON.stringify(actual.sort()) !== JSON.stringify(expected.sort())) {
-              throw new Error('Newest Additions must show exactly the full latest import in one grid');
+            if (await grid.count() !== 1 || JSON.stringify(actual) !== JSON.stringify(expected)) {
+              throw new Error('Newest Additions must show the full published selection in order in one grid');
             }
             const sort = page.locator('[data-additions-sort] select');
             if (await sort.inputValue() !== 'newest') throw new Error('Newest Additions must open in date-added order');
@@ -683,6 +683,12 @@ async function check(engine, viewport, route, motion = 'reduce') {
             });
             if (!sorted || new URL(page.url()).searchParams.get('sort') !== 'date-latest') {
               throw new Error('Newest Additions must sort the latest import by artwork date and preserve the choice in the address');
+            }
+            await sort.selectOption('newest');
+            const restored = await grid.locator('[data-v3-card] > a:first-child')
+              .evaluateAll(links => links.map(link => new URL(link.href).pathname.slice('/works/'.length).replace(/\/$/, '')));
+            if (JSON.stringify(restored) !== JSON.stringify(expected) || new URL(page.url()).searchParams.has('sort')) {
+              throw new Error('Restoring Newest must restore the published order and clear the sort parameter');
             }
           } else if (route.id === 'full-detail') {
             const viewer = page.locator('#sculpture [data-viewer]');

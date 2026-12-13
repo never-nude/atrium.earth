@@ -229,6 +229,13 @@ batch keeps the original timestamps but returns the entire continued batch to th
 rolling selection so that the latest acquisition is never split across pages.
 Former batch URLs redirect to `/newest/`.
 
+One release exception (2026-12-13). Use `figure-turns-20261213` as the logical
+batch for the 24 cleared works, including those from the reserve request.
+When it follows `museum-4000-20261213`, Newest presents both sets together
+in a single stable shuffle (24 + 150). The homepage previews the same order.
+Keep the original batch IDs and timestamps in the catalog. Verify the combined
+order against `buildNewestWorks` at release. The next import replaces the set.
+
 Optional metadata in `src/data/additions.json` and historical batch identities
 remain internal records, not public acquisition pages. Historical records without
 an ID use day-based fallback groups. Existing `docs/ingest/` reports retain their

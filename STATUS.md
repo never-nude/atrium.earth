@@ -14,6 +14,22 @@ README describes the Astro sculpture museum. Inspect current source and deployme
 
 README.md was inspected for project context (observed blob `512ea6af19a98afa7d6e0b28e9ddf1dc7ce5f345`). Its existing statements are not new runtime verification.
 
+### 2026-12-13 — Joint Newest release, 24 figure studies
+
+The owner assigned this Codex session on the Mac to deploy the cleared works with the preceding 150 under issue #109. PR #156 on `codex/figure-turns-20261213` adds 24 records to `1615f567` for 4,027 public works. The prior 4,055 catalog records, including 52 hidden records, are unchanged. No change to the featured pool or exhibitions. Only this release combines two batches in a stable shuffle of 174 works at Newest. The homepage draws from that same order. The next import replaces the selection.
+
+The selection file records the 26 rights holds. Each published title is cross-referenced in `docs/ingest/figure-turns-20261213-reviewed.json`. Preserve all model credits and licenses on the free noncommercial site, including rendered thumbnails. The 24 unchanged GLBs total 504,590,120 bytes. All 192 paired views matched, the display thumbnails passed review, and both signed private archive inventories matched the selected files. All 24 compiled pages retained their source notes and credits.
+
+The local test suite passed, including 161 experience tests. Next, verify the final shuffled build, two model transfer packages, complete production delivery and the live Pages release before offloading anything. Keep held files private and local. This branch defers the duplicate PR sweep until the model addresses exist. The production workflow runs its normal test, browser and delivery gates.
+
+### 2026-12-13 — Figure studies, initial source review
+
+This Codex session on the owner’s Mac prepared 50 figure studies on `codex/figure-turns-20261213` from `1615f567`. The selection is recorded in `docs/ingest/figure-turns-20261213-selection.json`. It draws 40 works from the first request and ten from the reserve request. The 27 publishers supply 26 CC BY, 14 CC BY-NC and ten CC BY-NC-SA models. Do not treat provisional attributions, wing prefixes, viewing notes or model licenses as artwork clearance.
+
+Source-only runs 49168047974 and 49169079877 supplied 68 distinct GLBs. File lengths, hashes, self-contained resources and authenticated license records passed. All 68 sources have signed private archive readbacks and recovery maps. The selected 50 total 1,346,550,712 bytes. Each was inspected from eight directions. The offline review gallery passed at 390 and 1,280 pixels. Seven local tests passed for the source and license helpers. Two reserves need unsupported material handling and 16 others were set aside on visual or object grounds.
+
+Next, confirm object identities, versions, underlying rights and noncommercial restrictions before catalog intake. The private files remain local for review. No catalog, CDN or production changes. The source-only review commit skips the pull request workflow because it would launch new CDN checks under issue #109. A coordinator must explicitly start normal release validation on a future publication branch.
+
 ### 2026-12-13 — Museum collections, 150 works
 
 The owner assigned the Codex session on this Mac to coordinate this release under issue #109. Branch `codex/museum-4000-20261213` starts at `9912daa7`. Batch `museum-4000-20261213` takes the public collection from 3,853 to 4,003. Newest contains the full import. Three additions join The Other Kingdom. The existing 3,905 records, including 52 hidden records, and the rotating featured selection are unchanged.
