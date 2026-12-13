@@ -91,7 +91,7 @@ export function previewAssets({ firstViewPublicDir } = {}) {
 
           if (!model) {
             const rendered = /^\/previews\/renders\/(.+)\/thumb\.webp$/.exec(assetPath);
-            const wantsTransparent = rendered && requestUrl.searchParams.get('preview') === 'alpha1';
+            const wantsTransparent = rendered && /^alpha[12]$/.test(requestUrl.searchParams.get('preview'));
             const imageRoots = artworkPreviews && rendered
               ? [artworkPreviews, ...roots] : roots;
             for (const root of imageRoots) {

@@ -3,9 +3,10 @@
   const jpegMap = document.currentScript?.dataset.jpegMap;
   const pending = new WeakSet();
   const backups = new WeakMap();
+  const smallerStills = new WeakMap();
   let hashes;
   const placeholder = 'data:image/svg+xml,' + encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="900" viewBox="0 0 720 900"><rect width="720" height="900" fill="#17263a"/><text x="360" y="450" fill="#c7d4e4" font-family="system-ui,sans-serif" font-size="24" text-anchor="middle" dominant-baseline="middle">Image temporarily unavailable</text></svg>'
+    '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="900" viewBox="0 0 720 900"><text x="360" y="450" fill="#c7d4e4" font-family="system-ui,sans-serif" font-size="24" text-anchor="middle" dominant-baseline="middle">Image temporarily unavailable</text></svg>'
   );
 
   function jpegHashes() {
@@ -17,7 +18,13 @@
   async function recoverArtworkImage(image) {
     if (!(image instanceof HTMLImageElement) || !image.src) return;
 
-    const url = new URL(image.src, document.baseURI);
+    let url = new URL(image.src, document.baseURI);
+    // Try the independent transparent place-row render before an opaque JPEG.
+    const smaller = smallerStills.get(image);
+    if (smaller) {
+      smallerStills.delete(image);
+      if (url.href === smaller.url) url = new URL(smaller.original);
+    }
     const backup = backups.get(image);
     if (backup) {
       backups.delete(image);
@@ -33,6 +40,14 @@
       if (pending.has(image)) return;
       const source = image.src;
       const slug = match[1];
+      if (!smaller && url.searchParams.get('preview') === 'alpha2') {
+        const alternate = new URL(url);
+        alternate.pathname = alternate.pathname.replace('/previews/renders/', '/world/stills/').replace('/thumb.webp', '.webp');
+        smallerStills.set(image, { url: alternate.href, original: url.href });
+        image.removeAttribute('srcset');
+        image.src = alternate.href;
+        return;
+      }
       url.pathname = url.pathname.replace(/\.webp$/, '.jpg');
       url.searchParams.set('artwork-recovery', '1');
       let cdn;

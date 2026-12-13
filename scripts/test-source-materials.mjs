@@ -114,23 +114,38 @@ for (const file of ['../src/components/Viewer.astro', '../public/__render.html']
     ];
     const setter = production.source.match(/^\s*setWireframe: (.*),$/m)?.[1];
     assert.ok(setter, 'Production wireframe setter found');
-    const setWireframe = new Function('wireframeMeshes', `let wireframe = false; return ${setter};`)(wireframeMeshes);
+    let redraws = 0;
+    const invalidate = () => { redraws += 1; };
+    const expectRedraws = (count, message) => {
+      assert.equal(redraws, count, message);
+      redraws = 0;
+    };
+    const setWireframe = new Function('wireframeMeshes', 'invalidate',
+      `let wireframe = false; return ${setter};`)(wireframeMeshes, invalidate);
     setWireframe(true);
     for (const item of wireframeMeshes) assert.equal(item.mesh.material, item.wireframeMaterial);
     setWireframe(false);
     for (const item of wireframeMeshes) assert.equal(item.mesh.material, item.solidMaterial);
+    expectRedraws(2, 'Both wireframe changes request a redraw');
     assert.equal(state(authored), before, 'Wireframe toggle restores exact original authored material');
 
     const textureCode = transformSync(readFileSync(new URL('../src/lib/viewerTexture.ts', import.meta.url), 'utf8')
       .replace('export function', 'function'), { loader: 'ts', target: 'es2022' }).code;
     const createTextureControl = new Function(`${textureCode}\nreturn createTextureControl;`)();
     const setTextureCode = production.source.match(/^\s*setTexture: (.*),$/m)?.[1];
-    const textureDefaultCode = production.source.match(/defaults: \{ exposure:.*?, texture: (.*?), autoRotate:/)?.[1];
-    assert.ok(setTextureCode && textureDefaultCode, 'Actual production texture setter and default found');
+    // Read the returned defaults object directly. autoRotate is now a lazy getter.
+    const defaultsCode = production.source.match(/^\s*defaults: (\{.*\}),$/m)?.[1];
+    const surfaceCode = production.source.match(/^\s*texture: (\{.*\}),$/m)?.[1];
+    assert.ok(setTextureCode && defaultsCode && surfaceCode, 'Production texture controls and defaults found');
+    const bindTexture = new Function('materials', 'appearance', 'textureControl', 'invalidate',
+      `return { set: ${setTextureCode}, initial: (${defaultsCode}).texture, surface: ${surfaceCode} };`);
     const nativeMaterials = [materials[0], materials[1], materials[2]];
+    const originalStates = nativeMaterials.map(state);
     const textureControl = createTextureControl(nativeMaterials);
-    const setters = new Function('materials', 'appearance', 'textureControl',
-      `return { set: ${setTextureCode}, initial: ${textureDefaultCode} };`)(nativeMaterials, appearance, textureControl);
+    const setters = bindTexture(nativeMaterials, appearance, textureControl, invalidate);
+    assert.equal(setters.initial, textureControl.defaultValue);
+    assert.equal(setters.surface.defaultValue, textureControl.defaultValue);
+    assert.deepEqual(nativeMaterials.map(state), originalStates, 'Binding leaves native materials unchanged');
     const originals = nativeMaterials.map(material => material.roughness);
     setters.set(setters.initial); // Legacy HUD initializes by calling this setter.
     assert.deepEqual(nativeMaterials.map(material => material.roughness), originals, 'HUD initialization preserves exact native roughness');
@@ -139,13 +154,20 @@ for (const file of ['../src/components/Viewer.astro', '../public/__render.html']
     assert.equal(nativeMaterials[2].roughness, undefined, 'Unlit materials get no invented roughness');
     setters.set(setters.initial);
     assert.deepEqual(nativeMaterials.map(material => material.roughness), originals, 'Returning slider to original restores every material exactly');
+    expectRedraws(3, 'HUD texture changes request redraws');
+    setters.surface.setValue(10);
+    assert.ok(nativeMaterials[0].roughness > originals[0], 'Immersive control can make the surface more matte');
+    assert.equal(nativeMaterials[2].roughness, undefined, 'Immersive control also preserves unlit materials');
+    setters.surface.setValue(setters.surface.defaultValue);
+    assert.deepEqual(nativeMaterials.map(state), originalStates, 'Reset restores shaders, PBR and transparency exactly');
+    expectRedraws(2, 'Immersive texture changes request redraws');
     const legacySurface = new THREE.MeshStandardMaterial({ roughness: 0.2 });
-    const legacy = new Function('materials', 'appearance', 'textureControl',
-      `return { set: ${setTextureCode}, initial: ${textureDefaultCode} };`)([legacySurface],
-      { ...appearance, preserveSourceMaterials: false }, createTextureControl([legacySurface]));
+    const legacy = bindTexture([legacySurface], { ...appearance, preserveSourceMaterials: false },
+      createTextureControl([legacySurface]), invalidate);
     assert.equal(legacy.initial, appearance.textureDefault, 'Legacy HUD uses the existing appearance default');
     legacy.set(legacy.initial);
     assert.equal(legacySurface.roughness, 1 - appearance.textureDefault / 100, 'Legacy HUD treatment remains unchanged');
+    expectRedraws(1, 'Legacy HUD also requests a redraw');
     legacySurface.dispose();
     for (const item of wireframeMeshes) for (const wire of [item.wireframeMaterial].flat()) wire.dispose();
   }
@@ -154,4 +176,4 @@ for (const file of ['../src/components/Viewer.astro', '../public/__render.html']
   console.log(`${file}: native shaders, PBR, authored maps/colors and legacy behavior pass.`);
 }
 fixture.geometry.dispose(); fixture.material.dispose(); decoded.scene.children[0].geometry.dispose(); decodedUnlit.dispose();
-console.log('Viewer wireframe restoration and HUD native-material initialization pass.');
+console.log('Viewer wireframe restoration, HUD and immersive texture controls, redraws and native-material restoration pass.');

@@ -239,6 +239,17 @@ window.loadModel=(url, rawTransform='auto', rawAppearance='{}', upAxis='auto')=>
     setTimeout(()=>res(true),350);
   }, undefined, (e)=>rej(String(e)));
 });
+// Read the WebGL canvas, not the CSS backdrop used for in-browser review.
+// Draw immediately after render so the WebGL buffer need not be retained.
+window.captureThumbnail=()=>{
+  if(!current || renderer.getContext().isContextLost()) throw new Error('No rendered model');
+  const canvas=document.createElement('canvas');
+  canvas.width=W; canvas.height=H;
+  const ctx=canvas.getContext('2d');
+  renderer.render(scene,camera);
+  ctx.drawImage(renderer.domElement,0,0,W,H);
+  return canvas.toDataURL('image/png');
+};
 window.__ready=true;
 const params=new URLSearchParams(window.location.search);
 const model=params.get('model');

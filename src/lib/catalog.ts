@@ -1,6 +1,6 @@
 import rawCatalog from '../data/catalog.json';
 import rawPreviews from '../data/previews.json';
-import rawImagePreviews from '../data/image-previews.json';
+import rawImagePreviews from '../data/image-previews.json' with { type: 'json' };
 import rawWorkContext from '../data/work-context.json';
 import rawFirstViewModels from '../data/first-view-models.json';
 import rawRenders from '../data/renders.json';
@@ -723,7 +723,7 @@ function normalize(raw: RawWork, fallbackIndex: number): Work {
     tags: [...new Set(tags)],
     relatedWorks: [],
     posterImage: imagePreview?.url || `/previews/posters/${raw.slug}/poster.svg`,
-    thumbnailImage: renderSet.has(raw.slug) ? `/previews/renders/${raw.slug}/thumb.webp?preview=alpha1` : `/previews/posters/${raw.slug}/poster.svg`,
+    thumbnailImage: renderSet.has(raw.slug) ? `/previews/renders/${raw.slug}/thumb.webp?preview=alpha2` : `/previews/posters/${raw.slug}/poster.svg`,
     modelGlb,
     modelBytes: inlinePreview?.bytes,
     interactiveModelGlb,

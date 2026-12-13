@@ -6,6 +6,7 @@ import ArtworkImageRecovery from '../components/ArtworkImageRecovery.astro';
 import { absoluteUrl, withBase, withoutBase } from '../lib/urls';
 import { socialArtworkImage } from '../lib/artwork-jpegs';
 import '../styles/global.css';
+import MuseumPalette from '../components/MuseumPalette.astro';
 import '../styles/phone-type.css';
 
 type Props = {
@@ -32,13 +33,14 @@ const pageTitle = title === 'Atrium.Earth' ? 'Atrium.Earth — Digital Sculpture
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" data-atrium-palette="carbon">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="generator" content={Astro.generator} />
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#0B1220" />
+    <meta name="theme-color" content="#070708" />
+    {canonical === Astro.url.pathname && <MuseumPalette />}
     <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

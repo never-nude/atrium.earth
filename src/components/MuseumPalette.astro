@@ -1,0 +1,8 @@
+---
+// Share one stylesheet instead of inlining a copy in thousands of pages.
+import paletteStyle from '../styles/v3/palette.css?url&no-inline';
+import headScript from '../scripts/museum-head.js?url&no-inline';
+import { INTERACTIVE_PREVIEW_LIMIT } from '../lib/viewer-preview.mjs';
+---
+<script is:inline src={headScript} data-limit={INTERACTIVE_PREVIEW_LIMIT}></script>
+<link rel="stylesheet" href={paletteStyle} is:inline />

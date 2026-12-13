@@ -3,8 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import sharp from 'sharp';
 import { worldCollection } from '../../../lib/world-collection.ts';
-import viewerStills from '../../../data/viewer-stills.json';
-import { removeStudioMatte } from '../../../../scripts/lib/artwork-preview-matte.mjs';
+import { artworkSurface } from '../../../../scripts/lib/prepare-artwork-preview.mjs';
 
 export const prerender = true;
 
@@ -14,7 +13,7 @@ const thumbnails = new Map(worldCollection.works.map(work => {
   const source = new URL(work.thumbnail, 'https://atrium.earth');
   return [work.slug, source.origin === 'https://atrium.earth' ? source.pathname : null];
 }));
-const exactStills = new Set(viewerStills);
+const viewerStillsDirectory = resolve('public/images/viewer-stills');
 
 export function getStaticPaths() {
   return [...thumbnails.keys()].map(slug => ({ params: { slug } }));
@@ -25,19 +24,9 @@ export const GET: APIRoute = async ({ params }) => {
   if (!source || !/^\/previews\/renders\/(?:[a-z0-9_-]+\/)+thumb\.webp$/.test(source)) {
     return new Response(null, { status: 404 });
   }
-  const exact = exactStills.has(params.slug || '');
-  const sourcePath = exact ? `/images/viewer-stills/${params.slug}.webp` : source;
-  // Endpoint code moves into dist/.prerender during the static build.
-  const path = resolve('public', `.${sourcePath}`);
-  const original = await readFile(path);
-  let prepared = sharp(original);
-  if (!exact && !(await prepared.metadata()).hasAlpha) {
-    const { data, info } = await prepared.resize({ width: 720, withoutEnlargement: true })
-      .toColourspace('srgb').raw().toBuffer({ resolveWithObject: true });
-    const alpha = removeStudioMatte(data, info.width, info.height);
-    prepared = alpha ? sharp(alpha, { raw: { width: info.width, height: info.height, channels: 4 } }) : sharp(original);
-  }
-  const image = await prepared
+  const original = await readFile(resolve('public', `.${source}`));
+  const surface = await artworkSurface(original, params.slug, viewerStillsDirectory);
+  const image = await (surface.image ?? sharp(surface.body ?? original))
     .resize({ width: 320, height: 400, fit: 'inside', withoutEnlargement: true })
     .webp({ quality: 61, alphaQuality: 50, effort: 4 })
     .toBuffer();

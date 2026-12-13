@@ -33,10 +33,12 @@ await Promise.all(Array.from({ length: Math.min(4, files.length) }, async () => 
     } else if (original !== destination) {
       await copyFile(original, destination);
     }
-    bytes += (await stat(destination)).size;
+    // Finish the async read before adding to the shared worker total.
+    const size = body?.length ?? (await stat(destination)).size;
+    bytes += size;
   }
 }));
-console.log(`Prepared ${exact} cast-shadow stills and ${processed} transparent previews across ${files.length} works (${bytes.toLocaleString()} bytes).`);
+console.log(`Prepared ${exact} dedicated stills and ${processed} transparent previews across ${files.length} works (${bytes.toLocaleString()} bytes).`);
 
 if (retained.length) {
   console.warn(`Kept ${retained.length} source previews outside the studio backdrop checks:\n${retained.sort().join('\n')}`);

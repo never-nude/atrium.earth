@@ -276,7 +276,7 @@ body { background: var(--v3-void); }
 }
 
 /* Transparent renders already carry the artwork silhouette. */
-img[src*="/thumb.webp?preview=alpha1"] {
+img[src*="/thumb.webp?preview=alpha"] {
   -webkit-mask-image: none !important;
   mask-image: none !important;
 }
