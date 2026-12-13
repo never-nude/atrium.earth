@@ -63,6 +63,30 @@ assert.deepEqual(buildNewestWorks([], visible), []);
 const batchOf = (name, count, day, offset = 0) => Array.from({ length: count }, (_, i) => ({
   slug: `${name}-${i + 1}`, index: offset + i + 1, ingest_batch: name, ingested_at: `${day}T12:00:00.000Z`,
 }));
+
+// One joint release belongs to Newest only. Neither raw batch is relabeled.
+const museum = batchOf('museum-4000-20261213', 150, '2026-12-13');
+const figures = batchOf('figure-turns-20261213', 50, '2026-12-13', 150);
+const joint = [...batchOf('older', 5, '2026-12-01'), ...museum, ...figures];
+const slugs = (rows, published = rows) => buildNewestWorks(rows, published).map(work => work.slug);
+const jointOrder = slugs(joint);
+assert.deepEqual(slugs(museum), museum.map(work => work.slug).reverse());
+assert.equal(jointOrder.length, 200);
+assert.deepEqual(new Set(jointOrder), new Set([...museum, ...figures].map(work => work.slug)));
+assert.deepEqual(slugs([...joint].reverse()), jointOrder);
+assert.deepEqual(slugs([...joint, figures[0]]), jointOrder);
+for (let i = 0; i < 200; i += 50) {
+  const quarter = jointOrder.slice(i, i + 50);
+  assert(quarter.some(slug => slug.startsWith('figure-')) && quarter.some(slug => slug.startsWith('museum-')));
+}
+const limited = joint.map(row => ({ ...row, hidden: row === museum[0], exclude_from_additions: row === figures[2] }));
+const omitted = [museum[0].slug, figures[1].slug, figures[2].slug];
+assert.deepEqual(slugs(limited, joint.filter(row => row !== figures[1])), jointOrder.filter(slug => !omitted.includes(slug)));
+assert.deepEqual(buildAdditionBatches(joint, joint).map(batch => batch.works.length), [50, 150, 5]);
+const next = batchOf('next', 1, '2026-12-14', 200);
+assert.deepEqual(slugs([...joint, ...next]), ['next-1']);
+assert.equal(slugs([...museum, ...next, ...batchOf('figure-turns-20261213', 50, '2026-12-15')]).length, 50);
+
 const bigLatest = [...batchOf('older', 10, '2026-09-30'), ...batchOf('big', 45, '2026-10-02', 10)];
 const bigPublic = bigLatest.map(({ slug }) => ({ slug }));
 assert.deepEqual(buildNewestWorks(bigLatest, bigPublic).map(work => work.slug),

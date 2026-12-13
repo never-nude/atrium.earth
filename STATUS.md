@@ -14,7 +14,15 @@ README describes the Astro sculpture museum. Inspect current source and deployme
 
 README.md was inspected for project context (observed blob `512ea6af19a98afa7d6e0b28e9ddf1dc7ce5f345`). Its existing statements are not new runtime verification.
 
-### 2026-12-13 — Figure studies, source review
+### 2026-12-13 — Joint Newest release, 24 figure studies
+
+The owner assigned this Codex session on the Mac to deploy the cleared works with the preceding 150 under issue #109. PR #156 on `codex/figure-turns-20261213` adds 24 records to `1615f567` for 4,027 public works. The prior 4,055 catalog records, including 52 hidden records, are unchanged. No change to the featured pool or exhibitions. Only this release combines two batches in a stable shuffle of 174 works at Newest. The homepage draws from that same order. The next import replaces the selection.
+
+The selection file records the 26 rights holds. Each published title is cross-referenced in `docs/ingest/figure-turns-20261213-reviewed.json`. Preserve all model credits and licenses on the free noncommercial site, including rendered thumbnails. The 24 unchanged GLBs total 504,590,120 bytes. All 192 paired views matched, the display thumbnails passed review, and both signed private archive inventories matched the selected files. All 24 compiled pages retained their source notes and credits.
+
+The local test suite passed, including 161 experience tests. Next, verify the final shuffled build, two model transfer packages, complete production delivery and the live Pages release before offloading anything. Keep held files private and local. This branch defers the duplicate PR sweep until the model addresses exist. The production workflow runs its normal test, browser and delivery gates.
+
+### 2026-12-13 — Figure studies, initial source review
 
 This Codex session on the owner’s Mac prepared 50 figure studies on `codex/figure-turns-20261213` from `1615f567`. The selection is recorded in `docs/ingest/figure-turns-20261213-selection.json`. It draws 40 works from the first request and ten from the reserve request. The 27 publishers supply 26 CC BY, 14 CC BY-NC and ten CC BY-NC-SA models. Do not treat provisional attributions, wing prefixes, viewing notes or model licenses as artwork clearance.
 
