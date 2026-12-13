@@ -13,24 +13,26 @@ const stats = [
 
 <V3Layout title="About" description="What Atrium is, where the records come from, and how the 3D works.">
   <header class="v3-page-hero" aria-labelledby="about-title">
-    <p class="v3-kicker">About</p>
-    <h1 id="about-title" class="v3-display">About Atrium.</h1>
-    <p>Atrium is a digital museum of sculpture. Every piece has a photograph, the facts we can confirm, and — where one has been made — a 3D model you can turn around and study.</p>
+    <h1 id="about-title" class="v3-display">About Atrium</h1>
+    <p>Atrium is a digital museum of sculpture and craft. Turn a work in 3D, study its surface up close or compare two works side by side. A small number of works are shown in photographs.</p>
   </header>
 
   <section class="about-content" aria-labelledby="how-title">
     <div class="about-copy">
       <h2 id="how-title">How it works</h2>
-      <p>A sculpture’s 3D model loads when you reach it. For models larger than 25 MB, choose the size-labelled button to load the model. Turn it to look closely or switch to wireframe to see how it’s built.</p>
+      <p>Drag a sculpture to turn it. Pinch or scroll over the work to zoom, and double-click to reset the view. With a keyboard, focus the sculpture and use the arrow keys to turn, + and − to zoom, and 0 to reset.</p>
+
+      <p class="about-followup">Choose <strong>Link views</strong> on a pair to turn or zoom both works together. Each keeps its own scale.</p>
+      <p class="about-followup">Use the bookmark on a work to save it in this browser. Open <a href={withBase('/collection/?saved=1')}>Saved works</a> to return to it. You don’t need an account.</p>
 
       <h2>Where the records come from</h2>
-      <p>The records and 3D scans come from more than thirty open-access museums, archives and scanning projects, including the Cleveland Museum of Art, SMK Open, The Metropolitan Museum of Art, the Smithsonian, the Louvre, the Musée Saint-Raymond, the Małopolska museums, the Minneapolis Institute of Art, Threedscans and contributors on Sketchfab and Zenodo. Every work links to its source and carries that source's licence. We show the objective facts we can confirm — maker, date, material, dimensions, where it's held — and leave the rest blank rather than guess.</p>
+      <p>Museums, archives and independent scanning projects share the images and 3D models. Open <strong>Details &amp; sources</strong> on a work to find its collection record, contributor credits and licence.</p>
 
       <h2>Find your way through</h2>
-      <p><a href={withBase('/wings/')}>Wings</a> arrange the collection by geographic origin. <a href={withBase('/exhibitions/')}>Exhibitions</a> bring works together around a question or theme. <a href={withBase('/spatial-museum/')}>3D galleries</a> are rooms you can move through. The <a href={withBase('/world/')}>world explorer</a> follows documented origins through time; it does not show where the works are held today.</p>
+      <p><a href={withBase('/wings/')}>Wings</a> arrange the collection by geographic origin. <a href={withBase('/exhibitions/')}>Exhibitions</a> bring works together around a question or theme. <a href={withBase('/spatial-museum/')}>3D galleries</a> are rooms you can move through. The <a href={withBase('/world/')}>world explorer</a> follows documented origins through time. The map shows origins, which may differ from current locations.</p>
 
       <h2>Read the object, then its record</h2>
-      <p>A scan shows one particular object. A cast, a later copy and the original sculpture can have different dates, materials and locations. Their records stay separate when those distinctions matter. A digital model can also omit a surface, support or colour; it is a way to look closely, rather than a substitute for the physical work.</p>
+      <p>A scan shows one particular object. A cast, a later copy and the original sculpture can have different dates, materials and locations. Their records stay separate when those distinctions matter. A digital model can also omit a surface, support or colour.</p>
       <p class="about-followup">AR and VR labels distinguish verified dimensions, approximate size and works whose size is unverified. Check each work’s details before treating a virtual placement as a physical measurement.</p>
 
       <h2>An AI-authored way of looking</h2>

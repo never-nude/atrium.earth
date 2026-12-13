@@ -1,0 +1,244 @@
+/* The independently built room fills the space below the site header. */
+body:has(#museum-root) { display: flex; flex-direction: column; height: 100dvh; }
+body:has(#museum-root) > [data-v3-header] { flex-shrink: 0; }
+body:has(#museum-root) > #main { flex: 1; min-height: 0; }
+#museum-root, #museum-root .museum-shell { width: 100%; height: 100%; }
+#museum-root .museum-shell:fullscreen, #museum-root .museum-shell:xr-overlay { height: 100dvh; }
+#museum-root .museum-shell {
+  --atrium-text-floor: 12px;
+  --room-pad: clamp(12px, 2.25vw, 36px);
+  --room-left: max(var(--room-pad), env(safe-area-inset-left));
+  --room-right: max(var(--room-pad), env(safe-area-inset-right));
+  --room-bottom: max(var(--room-pad), env(safe-area-inset-bottom));
+  --paper: #faf7f0;
+  --pencil: #534940;
+  color: #2d2824;
+  font-family: var(--v3-sans);
+}
+#museum-root :is(button,input,select,textarea) { font-family: inherit; }
+#museum-root :focus-visible {
+  outline: 2px solid var(--v3-void);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px var(--v3-signal);
+}
+#museum-root .gallery-canvas canvas:focus-visible {
+  outline: 3px solid var(--v3-void) !important;
+  outline-offset: -4px;
+}
+#museum-root :where(.room-selector,.library-trigger,.icon-button,.xr-trigger,.enter-button,.bottom-actions button,
+  .panel-close,.xr-mode-button,.xr-copy-link,.retry-work,.load-warning,.scene-error button,.touch-controls button) {
+  min-height: 44px;
+  min-width: 44px;
+  border: 1px solid var(--v3-line-strong);
+  border-radius: 8px;
+  color: var(--v3-ink);
+  background: var(--v3-void);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+#museum-root :is(.room-selector,.library-trigger,.icon-button,.bottom-actions button,.panel-close,.xr-mode-button,.touch-controls button):enabled:hover {
+  background: var(--v3-well);
+  border-color: var(--v3-signal);
+}
+#museum-root :is(.xr-trigger,.enter-button) { background: var(--v3-signal); border-color: var(--v3-signal); color: var(--v3-void); }
+#museum-root :is(.xr-trigger,.enter-button):enabled:hover { background: var(--signal-hover); }
+#museum-root :is(.room-selector svg,.room-number,.library-trigger small,.xr-mode-button small) { color: var(--v3-muted); }
+#museum-root .museum-header {
+  height: auto;
+  padding: 0;
+  top: var(--room-pad);
+  left: var(--room-left);
+  right: var(--room-right);
+  gap: 8px;
+}
+#museum-root .header-actions { margin-left: auto; gap: 6px; flex: none; white-space: nowrap; }
+#museum-root .museum-header > .brand, #museum-root .gallery-coordinate { display: none; }
+
+/* Keep the entrance clear of the room controls at every screen height. */
+#museum-root .intro-copy {
+  top: calc(var(--room-pad) + 60px);
+  bottom: calc(var(--room-bottom) + 56px);
+  width: min(560px, 54%);
+  height: fit-content;
+  max-height: calc(100% - var(--room-pad) - var(--room-bottom) - 116px);
+  margin-block: auto;
+  left: 5vw;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  overflow-y: auto;
+  pointer-events: auto;
+  padding: 5px;
+}
+#museum-root .intro-copy > * { flex-shrink: 0; }
+#museum-root .intro-copy > .eyebrow { margin-top: auto; letter-spacing: .07em; }
+#museum-root .intro-copy h1 {
+  margin: 16px 0;
+  font-size: clamp(36px, 5vw, 68px);
+  letter-spacing: -.05em;
+  color: inherit;
+}
+#museum-root .intro-copy p { font-size: 15px; line-height: 1.6; margin-bottom: 22px; }
+#museum-root .intro-meta { margin-top: 4px; gap: 8px; }
+#museum-root .intro-meta button { min-height: 44px; text-decoration: underline; text-underline-offset: 4px; }
+#museum-root .intro-scale { margin: 8px 0 auto; }
+#museum-root .is-intro .movement-guide, #museum-root .is-intro .bottom-actions > :is(:first-child,.next-work) { display: none; }
+#museum-root .is-intro .gallery-bottom { justify-content: flex-end; }
+
+/* One room switcher in place of the title repeated in three different controls. */
+#museum-root .is-entered .room-selector, #museum-root .room-caption > :is(.eyebrow,h2) { display: none; }
+#museum-root .room-route {
+  top: var(--room-pad);
+  bottom: auto;
+  left: var(--room-left);
+  right: auto;
+  max-width: calc(100% - var(--room-left) - var(--room-right) - 300px);
+  background: var(--v3-void);
+  border: 1px solid var(--v3-line-strong);
+  border-radius: 8px;
+  gap: 0;
+  padding: 0;
+}
+#museum-root .room-route button { color: var(--v3-ink); width: 44px; height: 44px; border-radius: 7px; }
+#museum-root .room-route button:hover { background: var(--v3-well); color: var(--v3-signal); }
+#museum-root .room-route button:focus-visible { outline: 2px solid var(--v3-signal); outline-offset: -3px; }
+#museum-root .room-route .route-current { width: 250px; flex-shrink: 1; border-color: var(--v3-line-strong); border-radius: 0; }
+#museum-root .route-current > span { font-size: 13px; line-height: 1.4; color: inherit; }
+#museum-root .route-current small { color: var(--v3-muted); letter-spacing: 0; text-transform: none; }
+#museum-root .room-route .route-map { width: auto; min-width: 44px; justify-content: center; }
+#museum-root .room-caption {
+  top: calc(var(--room-pad) + 54px);
+  left: var(--room-left);
+  text-shadow: none;
+  padding: 10px 12px 0;
+  border-radius: 8px;
+  background: #faf7f0ed;
+}
+#museum-root .room-caption p { font-size: 13px; font-weight: 500; color: inherit; }
+#museum-root .scale-legend { margin: 0; min-height: 38px; padding: 0; border: 0; background: transparent; }
+#museum-root .gallery-bottom { left: var(--room-left); right: var(--room-right); bottom: var(--room-bottom); }
+#museum-root .movement-guide { background: #faf7f0ed; padding: 8px 10px; border-radius: 7px; }
+#museum-root .touch-controls { left: var(--room-left); bottom: var(--room-bottom); }
+#museum-root .touch-controls button:active { color: var(--v3-signal); border-color: currentColor; }
+#museum-root .museum-shell:fullscreen .fullscreen-button { display: flex !important; gap: 6px; padding: 0 12px; }
+#museum-root .museum-shell:fullscreen .fullscreen-button::after { content: 'Exit full screen'; }
+#museum-root .fullscreen-button[hidden] { display: none; }
+#museum-root .work-panel {
+  top: calc(var(--room-pad) + 60px);
+  right: var(--room-right);
+  max-height: calc(100% - var(--room-pad) - var(--room-bottom) - 120px);
+  width: min(350px, 40%);
+  padding: 20px;
+}
+#museum-root .work-panel .eyebrow { padding-right: 40px; }
+#museum-root .work-panel h2 { padding-right: 30px; font-size: 24px; letter-spacing: -.03em; }
+#museum-root .work-panel :is(.record-link,summary,.work-artist,.work-description p) { font-size: 14px; }
+#museum-root .work-panel :is(.record-link,summary) { min-height: 44px; padding-block: 10px; }
+#museum-root .work-panel details { padding-bottom: 0; }
+#museum-root .scale-note.is-approximate > span { color: #74511d; }
+#museum-root .scale-note.is-exact > span { color: #336143; }
+
+/* Room sheets use the remaining height, including in landscape or full screen. */
+#museum-root .modal-backdrop {
+  grid-template-rows: minmax(0, 1fr);
+  padding: var(--room-pad) var(--room-right) var(--room-bottom) var(--room-left);
+}
+#museum-root .museum-modal { max-height: 100%; max-width: 100%; padding: clamp(16px, 3vw, 30px); }
+#museum-root :is(.museum-modal,.work-panel,.scene-error,.collection-drawer) {
+  background: var(--paper);
+  overscroll-behavior: contain;
+  border-radius: 8px;
+}
+#museum-root .collection-drawer { border-radius: 0; }
+#museum-root .museum-modal > .eyebrow { padding-right: 42px; }
+#museum-root :is(.museum-modal,.drawer-head) h2 { font-size: clamp(25px, 3vw, 36px); letter-spacing: -.04em; margin: 16px 0 10px; }
+#museum-root :is(.museum-modal,.collection-drawer) :is(.wing-card,.room-card,.card-image,.search-box,.all-wings,.room-apple-link) { border-radius: 6px; }
+#museum-root :is(.museum-modal,.work-panel,.collection-drawer,.scene-error,.intro-copy) :is(.eyebrow,p,small,details,.scale-note a,.intro-scale,
+  .intro-meta,.intro-meta button,.directory-count,.wing-card-heading,.wing-card-subtitle,.room-card-top,.room-card-wing,.room-works-wing,.results-count,
+  .works-wing-filter,.drawer-footer span,.map-footer,.xr-device-help label,.room-works-title > span,.card-scale),
+#museum-root :is(.scale-legend,.keycap,.movement-guide,.room-loading small) { color: var(--pencil); }
+#museum-root .room-apple-link img, #museum-root .collection-card .card-image { background: transparent; }
+#museum-root :is(.room-apple-link,.toast,.xr-session-hud button,.all-wings.is-selected) {
+  background: var(--v3-void);
+  color: var(--v3-ink);
+  border-color: var(--v3-line-strong);
+}
+#museum-root :is(.room-apple-link,.xr-session-hud button):hover { background: var(--v3-well); color: var(--v3-signal); }
+#museum-root .museum-modal .xr-mode-button { padding: 14px; margin-bottom: 8px; }
+#museum-root .museum-modal .xr-mode-button small { color: var(--v3-muted); }
+#museum-root :is(.museum-modal,.scene-error) > p { font-size: 14px; line-height: 1.55; }
+#museum-root .scene-error { max-height: calc(100% - 24px); overflow: auto; padding: 24px; }
+#museum-root .scene-error h2 { margin-top: 0; }
+#museum-root .scene-error button { padding: 0 12px; margin: 4px 4px 4px 0; }
+#museum-root .museum-shell:has(.scene-error) :is(.intro-copy,.gallery-bottom,.room-caption,.touch-controls) { display: none; }
+#museum-root .collection-drawer .drawer-head { padding: 24px 24px 16px; }
+#museum-root .drawer-head > .icon-button { top: 12px; right: 12px; }
+#museum-root .drawer-tools { padding: 0 24px 14px; }
+#museum-root .drawer-tools .works-wing-filter { padding-block: 8px; }
+#museum-root .search-box:focus-within { outline: 2px solid var(--v3-void); outline-offset: 2px; }
+#museum-root .search-box input:focus { outline: none; box-shadow: none; }
+#museum-root .search-box input::placeholder { color: #625952; }
+
+@media (max-width: 700px) {
+  #museum-root .intro-copy {
+    left: 5vw; width: 90%; bottom: var(--room-bottom);
+    max-height: calc(100% - var(--room-pad) - var(--room-bottom) - 72px);
+  }
+  #museum-root .intro-copy h1 { font-size: clamp(32px, 10vw, 48px); }
+  #museum-root .intro-copy p { font-size: 14px; }
+  #museum-root .intro-meta { flex-wrap: wrap; }
+  #museum-root .is-intro .gallery-bottom, #museum-root .room-number, #museum-root .library-trigger small { display: none; }
+  #museum-root .room-selector { position: static; min-width: 0; gap: 4px; padding: 0 9px; }
+  #museum-root .room-selector span:nth-child(2) { text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+  #museum-root .room-route { width: auto; max-width: none; right: var(--room-right); }
+  #museum-root .room-route .route-current { flex: 1; }
+  #museum-root .is-entered .museum-header { top: calc(var(--room-pad) + 52px); }
+  #museum-root .room-caption { display: none; }
+  #museum-root .gallery-bottom { left: auto; }
+  #museum-root .bottom-actions > button[aria-label="Museum help"] { display: flex; }
+  #museum-root .bottom-actions .next-work { padding-inline: 8px; gap: 4px; }
+  #museum-root .work-panel {
+    inset: auto var(--room-right) calc(var(--room-bottom) + 102px) var(--room-left);
+    width: auto;
+    max-height: min(34%, calc(100% - var(--room-bottom) - 224px));
+    padding: 16px;
+  }
+  #museum-root .museum-modal .wing-card-heading small { display: none; }
+  #museum-root :is(.search-box input,.works-wing-filter select) { font-size: 16px; }
+}
+@media (max-width: 440px) {
+  #museum-root .route-current small { display: none; }
+  #museum-root .route-current > span { white-space: normal; }
+}
+@media (max-width: 380px) {
+  #museum-root .bottom-actions { gap: 4px; }
+  #museum-root .bottom-actions .next-work { font-size: 12px; padding-inline: 6px; }
+  #museum-root .touch-controls button { min-width: 38px; min-height: 38px; }
+  #museum-root :is(.xr-trigger,.library-trigger) { padding-inline: 8px; }
+  #museum-root :is(.xr-trigger,.library-trigger) svg, #museum-root .next-work svg { display: none; }
+}
+@media (max-height: 590px) {
+  #museum-root .room-caption, #museum-root .movement-guide { display: none; }
+  #museum-root .intro-copy { bottom: 8px; }
+  #museum-root .intro-copy h1 { font-size: 32px; margin-block: 8px; }
+  #museum-root .intro-copy p { margin-bottom: 12px; }
+  #museum-root .intro-copy .enter-button { padding-block: 10px; }
+  #museum-root .gallery-bottom { justify-content: flex-end; }
+  #museum-root .collection-drawer { display: block; overflow: auto; }
+  #museum-root .collection-scroll { overflow: visible; }
+  #museum-root .collection-drawer .drawer-head { padding: 20px 24px; }
+  #museum-root .drawer-head :is(h2,p) { display: none; }
+  #museum-root .work-panel { min-height: min(140px, 50%); }
+}
+
+/* Show the entrance before any scrolling on a phone in landscape. */
+@media (max-height: 500px) and (orientation: landscape) {
+  #museum-root .intro-copy {
+    max-height: calc(100% - var(--room-pad) - 84px);
+    bottom: 14px;
+  }
+  #museum-root .intro-copy > .eyebrow { display: none; }
+  #museum-root .intro-copy h1 { font-size: 24px; margin: 0 0 8px; }
+  #museum-root .intro-copy > p { order: 1; margin: 8px 0 0; }
+}

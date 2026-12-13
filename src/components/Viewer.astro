@@ -92,24 +92,13 @@ const renderedStill = posterStill ?? (
     ? `${import.meta.env.BASE_URL.replace(/\/$/, '')}/images/viewer-stills/${thumbnailSlug}.webp`
     : ''
 );
-const backdrop = ['backdropTop', 'backdropBase', 'backdropGlow'].map(key => {
-  const value = materialAppearance[key];
-  return typeof value === 'string' && /^#[a-f\d]{6}$/i.test(value) ? value : undefined;
-});
-const glowStrength = Number(materialAppearance.backdropGlowStrength ?? 0.07);
-const stageBackdrop = hasModel ? [
-  `--stage-top:${backdrop[0] ?? '#15243a'}`,
-  `--stage-base:${backdrop[1] ?? '#15243a'}`,
-  `--stage-glow:${backdrop[2] ?? '#d7dee8'}`,
-  `--stage-glow-strength:${Number.isFinite(glowStrength) ? Math.max(0, Math.min(glowStrength, 1)) * 100 : 7}%`,
-].join(';') : undefined;
 const transformJson = JSON.stringify(modelTransform);
 const hasStartStrip = hasModel && loadingPlacement === 'below';
 const downloadSize = spatialViewing && shouldDiscloseModelSize(modelBytes) ? modelSizeLabel(modelBytes) : undefined;
 ---
 
 <div class:list={['viewer', { 'viewer--immersive': immersive }]} data-viewer data-loading-placement={hasStartStrip ? 'below' : undefined} data-viewer-state={hasModel ? 'idle' : undefined} data-model-bytes={modelBytes} data-model-byte-limit={interactivePreview ? INTERACTIVE_PREVIEW_LIMIT : undefined} data-peek-bytes={peekBytes} data-wheel-zoom={String(wheelZoom)} data-start-before-still={startBeforeStill || undefined}>
-  <div class="model-stage" data-stage style={stageBackdrop} data-rendered-still={renderedStill ? true : undefined} data-glb={hasModel ? glb : ''} data-peek-glb={peekGlb} data-spatial-asset-sha256={spatialViewing ? spatialAssetSha256 : undefined} data-up-axis={upAxis} data-model-transform={transformJson} data-material-appearance={appearanceJson} data-immersive={String(immersive)} data-auto-rotate={String(autoRotate)} data-turntable-degrees-per-second={turntableDegreesPerSecond} data-respect-reduced-motion={respectReducedMotion ? undefined : 'false'} data-rotation-control={rotationControl === 'simple' ? 'simple' : undefined} tabindex={hasModel ? '0' : undefined} aria-label={hasModel ? `Interactive 3D view of ${title}` : undefined} aria-describedby={hasModel ? `viewer-keys-${uid}` : undefined}>
+  <div class="model-stage" role={hasModel ? "group" : undefined} data-stage data-rendered-still={renderedStill ? true : undefined} data-glb={hasModel ? glb : ''} data-peek-glb={peekGlb} data-spatial-asset-sha256={spatialViewing ? spatialAssetSha256 : undefined} data-up-axis={upAxis} data-model-transform={transformJson} data-material-appearance={appearanceJson} data-immersive={String(immersive)} data-auto-rotate={String(autoRotate)} data-turntable-degrees-per-second={turntableDegreesPerSecond} data-respect-reduced-motion={respectReducedMotion ? undefined : 'false'} data-rotation-control={rotationControl === 'simple' ? 'simple' : undefined} tabindex={hasModel ? '0' : undefined} aria-label={hasModel ? `Interactive 3D view of ${title}` : undefined} aria-describedby={hasModel ? `viewer-keys-${uid}` : undefined}>
     <span class="stage-corner stage-corner--tl" aria-hidden="true"></span>
     <span class="stage-corner stage-corner--tr" aria-hidden="true"></span>
     <span class="stage-corner stage-corner--bl" aria-hidden="true"></span>
@@ -156,7 +145,7 @@ const downloadSize = spatialViewing && shouldDiscloseModelSize(modelBytes) ? mod
           <div class="immersive-texture">
             <div class="immersive-texture__label">
               <label for={`texture-${uid}`}>Texture</label>
-              <button type="button" data-texture-reset aria-label="Restore original texture" disabled>Reset</button>
+              <button type="button" data-texture-reset aria-label="Reset texture" disabled>Reset</button>
             </div>
             <input id={`texture-${uid}`} type="range" min="0" max="100" step="1" value="50" data-surface-texture />
           </div>
@@ -201,6 +190,7 @@ const downloadSize = spatialViewing && shouldDiscloseModelSize(modelBytes) ? mod
 <script>
   import { rememberSpatialAppearance } from '../lib/spatial-materials.mjs';
   import { createTextureControl } from '../lib/viewerTexture';
+  import { bindLinkedViews } from '../lib/linked-views.mjs';
   import { createViewerRenderLoop, bindViewerRenderEvents } from '../lib/viewer-render-loop.mjs';
   import { bindViewerInput, bindViewerZoom, createRotationHold, handleViewerKey, orbitViewer } from '../lib/viewer-input.mjs';
   import { createSculpturePicker } from '../lib/sculpture-picking.mjs';
@@ -534,7 +524,8 @@ ${shader.fragmentShader.replace('#include <map_fragment>', `
     let rotationRequested = saved?.autoRotate ?? (stage.dataset.autoRotate !== 'false');
     const rotationHold = createRotationHold(signal, syncRotation);
     const rotationState = () => ({ active: rotationRequested && !(respectReducedMotion && reducedMotion.matches), reduced: respectReducedMotion && reducedMotion.matches });
-    const rotationRunning = () => rotationState().active && !rotationHold.held;
+    let linkedComparison = false;
+    const rotationRunning = () => !linkedComparison && rotationState().active && !rotationHold.held;
     controls.autoRotate = !turnsModel && rotationRunning();
     controls.autoRotateSpeed = 1;
 
@@ -652,10 +643,11 @@ ${shader.fragmentShader.replace('#include <map_fragment>', `
     const isWideLow = Math.max(size.x, size.z) > Math.max(size.y * 1.8, 0.65);
     camera.near = immersive ? 0.001 : 0.01;
     camera.far = 100;
-    frameCameraToBox(THREE, camera, box, {
+    const framing = {
       direction: transform.viewDirection || [0.55, 0.34, 0.9],
       padding: transform.fit || (isWideLow ? 1.38 : 1.18),
-    });
+    };
+    frameCameraToBox(THREE, camera, box, framing);
     controls.target.set(0, 0, 0);
     controls.minDistance = immersive ? 0.035 : 0.5;
     controls.maxDistance = immersive ? 24 : 8;
@@ -760,7 +752,7 @@ ${shader.fragmentShader.replace('#include <map_fragment>', `
       camera.position.copy(home.pos);
       controls.target.copy(home.tgt);
       controls.update(0);
-      controls.enableDamping = true;
+      controls.enableDamping = !linkedComparison;
       controls.autoRotate = !turnsModel && rotationRunning();
       invalidate();
     }
@@ -768,7 +760,22 @@ ${shader.fragmentShader.replace('#include <map_fragment>', `
     function resize() {
       if (suspended) return;
       width = stage.clientWidth || width; height = stage.clientHeight || height;
-      renderer.setSize(width, height); camera.aspect = width / height; camera.updateProjectionMatrix();
+      renderer.setSize(width, height);
+      const aspect = width / height;
+      if (aspect !== camera.aspect) {
+        // Refit the authored view when the available shape changes. Preserve
+        // the visitor's orbit, pan and zoom relative to that new framing.
+        camera.aspect = aspect;
+        const fitted = camera.clone();
+        frameCameraToBox(THREE, fitted, box, framing);
+        const scale = fitted.position.distanceTo(home.tgt) / home.pos.distanceTo(home.tgt);
+        home.pos.copy(fitted.position);
+        camera.position.sub(controls.target).multiplyScalar(scale)
+          .clampLength(controls.minDistance, controls.maxDistance).add(controls.target);
+        camera.near = Math.min(camera.near, fitted.near);
+        camera.far = Math.max(camera.far, fitted.far);
+        camera.updateProjectionMatrix();
+      }
       invalidate();
     }
     const ro = new ResizeObserver(resize);
@@ -782,6 +789,11 @@ ${shader.fragmentShader.replace('#include <map_fragment>', `
       invalidate();
     }
     bindViewerRenderEvents({ loop, controls, media: reducedMotion, onMotionChange: syncRotation, signal: renderEvents.signal });
+    const resetPair = bindLinkedViews({
+      root, controls, camera, THREE, discardInertia, reset: resetView, signal: renderEvents.signal,
+      pause: (linked: boolean) => { linkedComparison = linked; syncRotation(); },
+    });
+    const resetFromInput = () => { if (linkedComparison) resetPair?.(); else resetView(); };
     const onInteraction = (active: boolean) => {
       rotationHold.setInteracting(active);
       if (!active) invalidate();
@@ -816,7 +828,7 @@ ${shader.fragmentShader.replace('#include <map_fragment>', `
       },
       onZoom: factor => zoomView(factor ** controls.zoomSpeed),
       onInteraction, onWheel: rotationHold.noteInput,
-      onTurn, onReset: resetView, onDiscardInertia: discardInertia,
+      onTurn, onReset: resetFromInput, onDiscardInertia: discardInertia,
     });
     loop.invalidate();
 
@@ -881,7 +893,7 @@ ${shader.fragmentShader.replace('#include <map_fragment>', `
         if (!on || !rotationHold.resume()) syncRotation();
       },
       zoom: factor => { rotationHold.noteInput(); zoomView(factor); },
-      reset: resetView,
+      reset: resetFromInput,
       setFullscreen: input.setFullscreen,
       defaults: { exposure: Math.round(appearance.exposure * 100), texture: appearance.preserveSourceMaterials === true ? textureControl.defaultValue : appearance.textureDefault, get autoRotate() { return rotationState().active; } },
     };
@@ -894,6 +906,7 @@ ${shader.fragmentShader.replace('#include <map_fragment>', `
       const expanded = native() || overlay();
       button.setAttribute('aria-pressed', String(expanded));
       button.textContent = expanded ? 'Exit full screen' : 'Full screen';
+      button.title = expanded ? 'Exit full screen' : 'Enter full screen';
       onChange(expanded);
     }
     const background = new Map<HTMLElement, boolean>();
@@ -981,7 +994,7 @@ ${shader.fragmentShader.replace('#include <map_fragment>', `
     try { if (sessionStorage.getItem(turnedKey)) return; } catch { /* Storage is optional. */ }
     hintShown = true;
     const touch = navigator.maxTouchPoints > 0 || matchMedia('(pointer: coarse)').matches;
-    hint.textContent = touch ? 'Touch the sculpture to turn it · pinch to zoom' : 'Drag to turn · scroll over the sculpture to zoom';
+    hint.textContent = touch ? 'Touch the sculpture to turn it · pinch to zoom' : 'Drag to turn · Scroll to zoom';
     hint.hidden = false;
     hint.classList.remove('is-dismissed');
     const dismiss = () => {
@@ -1357,13 +1370,13 @@ ${shader.fragmentShader.replace('#include <map_fragment>', `
 
 <style>
   .model-stage:focus-visible { outline: 2px solid var(--v3-signal, #eccf7a); outline-offset: -3px; }
-  .viewer:not(:fullscreen):not([data-viewer-expanded]) > .model-stage { background: transparent; }
-  .viewer:fullscreen > .model-stage[data-glb]:not([data-glb=""]) {
-    background: var(--atrium-stage,
-      radial-gradient(70% 52% at 50% 20%, color-mix(in srgb, var(--stage-glow) var(--stage-glow-strength), transparent), transparent 72%),
-      radial-gradient(125% 95% at 50% -2%, var(--stage-top), var(--stage-base) 72%));
+  /* Keep the canvas transparent. Native and overlay fullscreen use the same
+     surface as the inline viewer, independent of the scan's studio lighting. */
+  .viewer[data-viewer] > .model-stage { background: transparent; }
+  .viewer[data-viewer]:is(:fullscreen, [data-viewer-expanded]) {
+    background: var(--viewer-backdrop, var(--v3-void));
   }
-
+  .viewer:fullscreen::backdrop { background: var(--v3-void); }
   .model-stage[data-rendered-still] [data-poster] { z-index: 3; min-height: 0; mask-image: none; -webkit-mask-image: none; }
   .model-stage[data-rendered-still].is-live [data-poster] { pointer-events: none; }
   .model-stage:not(.is-live) :global(.viewer-canvas) { visibility: hidden; }
@@ -1373,40 +1386,35 @@ ${shader.fragmentShader.replace('#include <map_fragment>', `
   .viewer[data-viewer-state="ready"] .viewer-start { min-height: 26px; }
   .viewer[data-viewer-state="error"] .viewer-start__status { position: static; width: auto; height: auto; clip-path: none; white-space: normal; }
   :global(html.studio-peek) .viewer-start { display: none !important; }
-  .viewer-download { position: absolute; z-index: 6; inset: auto 0 0; height: 3px; display: none; background: #c9a5ff26; pointer-events: none; }
+  .viewer-download { position: absolute; z-index: 6; inset: auto 0 0; height: 3px; display: none; background: var(--v3-line); pointer-events: none; }
   .viewer[data-viewer-state="loading"] .viewer-download { display: block; }
-  .viewer-download span { display: block; width: 0; height: 100%; background: #c9a5ff; }
-  .viewer[data-viewer-expanded] { position: fixed !important; z-index: 1000; inset: 0 !important; width: 100% !important; height: 100dvh !important; overflow: hidden; background: var(--v3-void, #101827); }
+  .viewer-download span { display: block; width: 0; height: 100%; background: var(--v3-signal); }
+  .viewer[data-viewer-expanded] { position: fixed !important; z-index: 1000; inset: 0 !important; width: 100% !important; height: 100dvh !important; overflow: hidden; }
   :global(html:has(.viewer[data-viewer-expanded])) { overflow: hidden; }
   :global([data-viewer-background]) { visibility: hidden !important; opacity: 0 !important; transition: none !important; }
-  .viewer:fullscreen { width: 100%; height: 100dvh; overflow: hidden; background: var(--v3-void, #101827); }
+  .viewer:fullscreen { width: 100%; height: 100dvh; overflow: hidden; }
   .viewer:fullscreen > .model-stage { width: 100%; height: 100%; min-height: 0; }
-  .viewer[data-viewer-expanded] > .model-stage { height: 100% !important; min-height: 0 !important; background: var(--atrium-stage, var(--v3-void, #101827)) !important; }
+  .viewer[data-viewer-expanded] > .model-stage { height: 100% !important; min-height: 0 !important; }
   .viewer:is(:fullscreen, [data-viewer-expanded]) .immersive-tools:not([hidden]) { position: fixed !important; z-index: 20; inset: auto 12px max(12px, env(safe-area-inset-bottom)) !important; display: flex !important; width: auto !important; transform: none !important; }
   .viewer[data-loading-placement="below"]:is(:fullscreen, [data-viewer-expanded]) .immersive-tools:not([hidden]) { bottom: max(36px, env(safe-area-inset-bottom)) !important; }
   .viewer[data-loading-placement="below"]:is(:fullscreen, [data-viewer-expanded]) > .model-stage { height: calc(100% - 26px) !important; }
   .viewer[data-loading-placement="below"]:is(:fullscreen, [data-viewer-expanded]) > .viewer-start { position: absolute; inset: auto 12px 0; margin: 0; justify-content: center; }
-  .viewer-gesture-hint { position: absolute; z-index: 7; inset: auto 8px 8px; max-width: max-content; margin: auto; padding: 5px 8px; border-radius: 4px; color: #f7f5ef; background: #101827e8; font: 400 12px/1.4 var(--v3-sans, sans-serif); text-align: center; pointer-events: none; transition: opacity .45s ease; }
+  .viewer-gesture-hint { position: absolute; z-index: 7; inset: auto 8px 8px; max-width: max-content; margin: auto; padding: 5px 8px; border-radius: 4px; color: var(--v3-muted, #f7f5ef); background: var(--v3-chrome, #101827e8); font: 400 12px/1.4 var(--v3-sans, sans-serif); text-align: center; pointer-events: none; transition: opacity .45s ease; }
+  .viewer:is(:fullscreen, [data-viewer-expanded]) .viewer-gesture-hint { display: none; }
   .viewer-gesture-hint.is-dismissed { opacity: 0; }
   @media (prefers-reduced-motion: reduce) { .viewer-gesture-hint { transition: none; } }
   .viewer-keyboard-instructions { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
-  .viewer[data-viewer-state="error"] .viewer-status { z-index: 8; inset: auto 12px 12px; width: fit-content; height: auto; max-width: calc(100% - 24px); padding: 7px 10px; margin: 0; clip-path: none; white-space: normal; border-radius: 4px; color: #f7f5ef; background: #15243af5; font: 400 12px/1.5 var(--v3-sans, sans-serif); }
+  .viewer[data-viewer-state="error"] .viewer-status { z-index: 8; inset: auto 12px 12px; width: fit-content; height: auto; max-width: calc(100% - 24px); padding: 7px 10px; margin: 0; clip-path: none; white-space: normal; border-radius: 4px; color: var(--v3-ink); background: var(--v3-chrome); font: 400 12px/1.5 var(--v3-sans, sans-serif); }
   .immersive-tools { max-width: 100%; flex-wrap: nowrap; justify-content: center; }
   .immersive-tools button { min-height: 44px; white-space: nowrap; }
   .viewer:not(.viewer--immersive) .immersive-tools:not([hidden]) { position: absolute; z-index: 5; inset: auto 12px 12px; display: flex; gap: 4px; }
-  .viewer:not(.viewer--immersive) .immersive-tools button { padding: 0 10px; color: #f7f5ef; background: #15243a; border: 1px solid #52637b; border-radius: 7px; font: inherit; font-size: 12px; }
-  .viewer:not(.viewer--immersive) .immersive-tools button:hover { color: #101827; background: #eccf7a; }
-  .viewer[data-viewer] .immersive-tools button[aria-pressed="true"] { color: #101827; background: #e9d17e; }
-  :global(html[data-atrium-palette]) .viewer-download { background: var(--v3-line); }
-  :global(html[data-atrium-palette]) .viewer-download span { background: var(--v3-signal); }
-  :global(html[data-atrium-palette]) .viewer-gesture-hint,
-  :global(html[data-atrium-palette]) .viewer[data-viewer-state="error"] .viewer-status,
-  :global(html[data-atrium-palette]) .viewer:not(.viewer--immersive) .immersive-tools button {
-    color: var(--v3-ink); background: var(--v3-chrome-solid); border-color: var(--v3-line-strong);
-  }
-  :global(html[data-atrium-palette]) .viewer:not(.viewer--immersive) .immersive-tools button:hover,
-  :global(html[data-atrium-palette]) .viewer[data-viewer] .immersive-tools button[aria-pressed="true"] {
-    color: var(--v3-void); background: var(--v3-signal);
+  .viewer:not(.viewer--immersive) .immersive-tools button { padding: 0 10px; color: var(--v3-ink); background: var(--v3-well); border: 1px solid var(--v3-line-strong); border-radius: 7px; font: inherit; font-size: 12px; }
+  .viewer:not(.viewer--immersive) .immersive-tools button:hover { color: var(--v3-void); background: var(--v3-signal); }
+  .viewer[data-viewer] .immersive-tools button[aria-pressed="true"] { color: var(--v3-void, #101827); background: var(--v3-signal, #e9d17e); }
+  .viewer[data-viewer] .immersive-tools button[data-tool-rotate][aria-pressed="true"] {
+    color: var(--v3-ink);
+    background: var(--v3-well);
+    box-shadow: inset 0 0 0 1px currentColor;
   }
   .spatial-unavailable { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--v3-muted, #c9c6bd); font: 500 max(var(--atrium-text-floor, 0px), 11px)/1.5 var(--v3-sans, sans-serif); text-decoration: none; }
   .spatial-unavailable:hover { color: var(--v3-ink, #f7f5ef); text-decoration: underline; text-underline-offset: 4px; }

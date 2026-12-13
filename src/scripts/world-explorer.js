@@ -1,3 +1,4 @@
+import { previewVersion } from '../lib/artwork-preview.mjs';
 import {connectWorldViewControls,updateWorldZoomControls} from './world-view-controls.js';
 import { timeStops, positionToYear, yearToPosition, formatWorldYear, parseWorldYear } from '../lib/world-time.mjs';
 import { readWorldState } from '../lib/world-state.mjs';
@@ -106,7 +107,7 @@ async function initialise(root, { compact, signal, register }) {
       button.type = 'button'; button.dataset.worldListPlace = place.id;
       const label = document.createElement('span'); label.textContent = place.label;
       const count = document.createElement('span'); count.dataset.worldListCount = '';
-      button.append(label, count);
+      button.append(label, ' ', count);
       on(button, 'click', event => {
         // Keyboard and assistive-technology activation dispatch a click with no pointer count.
         keyboardInteraction = event.detail === 0;
@@ -221,7 +222,7 @@ async function initialise(root, { compact, signal, register }) {
     card.style.setProperty('--world-card-delay', `${index * 60}ms`);
     card.dataset.worldWorkUrl = work.url;
     const image = document.createElement('img');
-    image.src = `${root.dataset.worldStillsBase}${work.slug}.webp?preview=alpha2`;
+    image.src = `${root.dataset.worldStillsBase}${work.slug}.webp?preview=${previewVersion}`;
     image.alt = ''; image.width = 160; image.height = 190; image.loading = 'lazy'; image.decoding = 'async';
     const copy = document.createElement('div');
     const title = document.createElement(compact ? 'h4' : 'h3'); title.dataset.worldWorkTitle = ''; title.textContent = work.title;
@@ -334,11 +335,12 @@ async function initialise(root, { compact, signal, register }) {
     }
   });
   on(window, 'keydown', event => {
-    // Safari can leave body focused after a pointer chooses Globe or Map.
-    // Keep Escape available there without intercepting header/dialog controls.
+    // Safari may focus the skip-link destination (or body) after a pointer
+    // chooses Globe or Map. Keep Escape available without taking it from dialogs.
     const active = document.activeElement;
     if (event.key === 'Escape' && state.place && !event.defaultPrevented
-      && (active === document.body || root.contains(active)) && !document.querySelector('dialog[open]')) {
+      && (active === document.body || active === root.closest('#main') || root.contains(active))
+      && !document.querySelector('dialog[open]')) {
       keyboardInteraction = true; event.preventDefault(); closeSelection();
     }
   });

@@ -214,6 +214,11 @@ const selectionArgs = {
 const distinct = selectHomepageWorks(selectionArgs);
 assert.ok(distinct.pair, 'Choose the next approved comparison instead of breaking the pair.');
 assert.notEqual(distinct.pair, surfacePair);
+const latest = reviewed.find(work => !distinct.usedSlugs.includes(work.slug));
+assert.ok(latest);
+const withArrival = selectHomepageWorks({ ...selectionArgs, roomWorks: [latest], newestWorks: [latest, ...selectionArgs.newestWorks] });
+assert.equal(withArrival.newest[0], latest, 'Optional room features must not displace the latest arrival.');
+assert.notEqual(withArrival.roomWork?.slug, latest.slug);
 for (let offset = 0; offset < FEATURED_WORK_COUNT * 3; offset += 3) {
   const date = new Date(anchor + offset * DAY);
   const programme = buildMuseumProgramme({ ...inputs, date });

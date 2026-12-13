@@ -1,5 +1,7 @@
 ---
 import Viewer from '../../../components/Viewer.astro';
+import VisitIndex from '../../../components/v3/VisitIndex.astro';
+import '../../../styles/v3/visit.css';
 import V3WorkCard from '../../../components/v3/V3WorkCard.astro';
 import V3Layout from '../../../layouts/v3/V3Layout.astro';
 import { wings, wingIds } from '../../../data/wings';
@@ -20,6 +22,8 @@ const wing = wingById(id);
 const wingIndex = wing ? wings.findIndex((candidate) => candidate.id === wing.id) : -1;
 const wingWorks = legacy ? [] : worksForWing(id as WingRouteId);
 const featured = wing ? featuredWorkForWing(wing) : undefined;
+const featuredDetails = [featured?.maker, featured?.displayDate]
+  .filter(value => value && !/not yet recorded|pending|unassigned/i.test(value)).join(' · ');
 const isUnfiled = id === 'unfiled';
 const name = legacy?.name ?? wing?.name ?? 'Across regions & unrecorded origins';
 const blurb = legacy?.line ?? wing?.blurb ?? 'Works with origins spanning several regions, or without enough recorded regional evidence for a single wing.';
@@ -27,7 +31,7 @@ const eraOrder = ['Ancient', 'Medieval', 'Renaissance', 'Early modern', 'Modern'
 const rooms = eraOrder
   .map((era) => ({ era, works: wingWorks.filter((work) => work.era === era) }))
   .filter((room) => room.works.length > 0);
-const showRooms = Boolean(wing && rooms.length > 1);
+const showRooms = rooms.length > 1;
 ---
 
 <V3Layout
@@ -45,25 +49,25 @@ const showRooms = Boolean(wing && rooms.length > 1);
       return nextWing && <a class="v3-button v3-button--ghost" href={withBase(`/wings/${destination}/`)}>{nextWing.name} <span aria-hidden="true">→</span></a>;
     })}</div>
     <p><a href={withBase('/wings/')}>Explore all {wings.length} wings</a> · <a href={withBase('/world/')}>Explore the globe</a> · <a href={withBase('/collection/')}>Browse every work</a></p>
-  </header> : <div style={'--wing-accent:'+wingAccent(id)}>
+  </header> : <div style={`--wing-accent:${wingAccent(id)};--visit-accent:var(--wing-accent)`}>
 
   {featured ? (
-    <section class="v3-wing-hero" aria-labelledby="wing-title" data-featured-work={featured.slug}>
-      <div class="v3-wing-hero__copy">
+    <section class="v3-wing-hero visit-entrance" aria-labelledby="wing-title" data-featured-work={featured.slug}>
+      <div class="v3-wing-hero__copy visit-entrance__copy">
         <p class="v3-kicker">Wing {String(wingIndex + 1).padStart(2, '0')} · {wingWorks.length.toLocaleString('en-US')} {wingWorks.length === 1 ? 'work' : 'works'}</p>
         <h1 id="wing-title" class="v3-display">{name}</h1>
-        <p>{blurb}</p>
+        <p class="visit-entrance__description">{blurb}</p>
         <div class="v3-wing-hero__meta">
           <span>Featured in 3D</span>
           <strong>{featured.title}</strong>
-          <span>{[featured.maker, featured.displayDate].filter(Boolean).join(' · ')}</span>
+          {featuredDetails && <span>{featuredDetails}</span>}
         </div>
         <div class="v3-actions">
-          <a class="v3-button v3-button--light" href={withBase(v3WorkRoute(featured))}>View object <span>↗</span></a>
-          <a class="v3-button v3-button--ghost" href="#wing-works">Browse the wing <span>↓</span></a>
+          <a class="v3-button v3-button--light" href="#wing-works">Browse the wing <span aria-hidden="true">↓</span></a>
+          <a class="v3-button v3-button--ghost" href={withBase(v3WorkRoute(featured))}>View work <span aria-hidden="true">→</span></a>
         </div>
       </div>
-      <div class="v3-wing-hero__viewer">
+      <div class="v3-wing-hero__viewer v3-exhibition-viewer visit-entrance__viewer">
         <Viewer
           glb={withBase(featured.interactiveModelGlb)}
           modelBytes={featured.interactiveModelBytes}
@@ -88,31 +92,34 @@ const showRooms = Boolean(wing && rooms.length > 1);
 
   <section class="v3-wing-works" id="wing-works" aria-labelledby="wing-works-title">
     <div class="v3-wing-works__intro">
-      <div>
-        <p class="v3-kicker">The collection / chronological order</p>
-        <h2 id="wing-works-title" class="v3-display">{isUnfiled ? 'Beyond a single region.' : `Inside ${name}.`}</h2>
+      <h2 id="wing-works-title" class="v3-display">{isUnfiled ? 'By period' : `Inside ${name}`}</h2>
+      <div class="wing-links">
+        {wing && <a href={withBase(`/collection/?wing=${wing.id}`)}>Search this wing <span aria-hidden="true">↗</span></a>}
+        <a href={withBase('/wings/')}>All wings <span aria-hidden="true">→</span></a>
       </div>
-      {!isUnfiled && <a href={withBase('/wings/')}>All wings →</a>}
     </div>
 
     {wingWorks.length === 0 ? (
       <p class="v3-wing-empty">Every public work currently has a wing.</p>
     ) : showRooms ? (
-      <div class="v3-wing-rooms">
-        {rooms.map((room, roomIndex) => {
-          const preceding = rooms.slice(0, roomIndex).reduce((total, candidate) => total + candidate.works.length, 0);
-          return (
-            <section class="v3-wing-room" aria-labelledby={`room-${roomIndex}`}>
-              <header class="v3-wing-room__head">
-                <p class="v3-kicker">Room {String(roomIndex + 1).padStart(2, '0')} · {room.works.length.toLocaleString('en-US')} {room.works.length === 1 ? 'work' : 'works'}</p>
-                <h3 id={`room-${roomIndex}`} class="v3-display">{room.era}</h3>
-              </header>
-              <div class="v3-grid">
-                {room.works.map((work, index) => <V3WorkCard work={work} eager={preceding + index < 8} />)}
-              </div>
-            </section>
-          );
-        })}
+      <div class="wing-periods">
+        <VisitIndex kind="period" entries={rooms.map(({era, works}, index) => ({ id: `room-${index}`, title: era, count: works.length }))} />
+        <div class="v3-wing-rooms">
+          {rooms.map((room, roomIndex) => {
+            const preceding = rooms.slice(0, roomIndex).reduce((total, candidate) => total + candidate.works.length, 0);
+            return (
+              <section class="v3-wing-room" id={`room-${roomIndex}`} aria-labelledby={`room-title-${roomIndex}`} tabindex="-1">
+                <header class="v3-wing-room__head">
+                  <h3 id={`room-title-${roomIndex}`} class="v3-display">{room.era}</h3>
+                  <p class="v3-kicker">{room.works.length.toLocaleString('en-US')} {room.works.length === 1 ? 'work' : 'works'}</p>
+                </header>
+                <div class="v3-grid">
+                  {room.works.map((work, index) => <V3WorkCard work={work} eager={preceding + index < 8} />)}
+                </div>
+              </section>
+            );
+          })}
+        </div>
       </div>
     ) : (
       <div class="v3-grid">
@@ -123,4 +130,25 @@ const showRooms = Boolean(wing && rooms.length > 1);
   </div>}
 </V3Layout>
 
-<style>.legacy-wing-entrance .v3-actions { margin-block:28px; } .legacy-wing-entrance > p:last-child { font-size:13px; } .legacy-wing-entrance > p:last-child a { text-underline-offset:4px; }</style>
+<style>
+  .legacy-wing-entrance .v3-actions { margin-block: 28px; }
+  .legacy-wing-entrance > p:last-child { font-size: 13px; }
+  .legacy-wing-entrance > p:last-child a { text-underline-offset: 4px; }
+  .v3-wing-hero__meta { gap: 5px; margin-top: 24px; color: var(--v3-muted); font-size: 13px; letter-spacing: 0; text-transform: none; }
+  .v3-wing-hero__meta > span:first-child { font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
+  .v3-wing-hero__meta strong { font-size: 17px; line-height: 1.35; }
+  .v3-wing-works { padding-block: clamp(32px, 4vw, 62px) 72px; border-top: 0; scroll-margin-top: 0; }
+  .v3-wing-works__intro { margin-bottom: 24px; gap: 12px; }
+  .v3-wing-works__intro h2 { font-size: clamp(32px, 3.8vw, 54px); margin-top: 8px; }
+  .wing-links { display: flex; gap: 24px; }
+  .wing-links a { display: inline-flex; min-height: 44px; align-items: center; gap: 8px; color: var(--v3-signal); font-size: 14px; text-decoration: none; }
+  .wing-links a:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .v3-wing-rooms { gap: clamp(44px, 6vw, 96px); }
+  .v3-wing-room__head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: center; margin-bottom: 20px; padding-bottom: 0; border: none; }
+  .v3-wing-room__head h3 { font-size: clamp(26px, 2.5vw, 38px); }
+  .v3-wing-room__head p { margin: 0; }
+  @media (max-width: 700px) {
+    .v3-wing-hero__meta { margin-top: 16px; padding-top: 12px; }
+    .v3-wing-works__intro { margin-bottom: 12px; }
+  }
+</style>

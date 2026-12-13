@@ -1,55 +1,22 @@
 ---
-import BaseLayout from '../../layouts/BaseLayout.astro';
-import WorkCard from '../../components/WorkCard.astro';
-import TimelineStrip from '../../components/TimelineStrip.astro';
-import { facets, formatYear, works } from '../../lib/catalog';
+import FacetDirectory from '../../components/v3/FacetDirectory.astro';
+import V3Layout from '../../layouts/v3/V3Layout.astro';
+import { facets, works, worksForFacet } from '../../lib/catalog';
 
-const sorted = works;
-
-const groups = facets.eras.map((facet) => ({
+// Match the wing rooms. The raw facet list is sorted by popularity.
+const periods = ['ancient', 'medieval', 'renaissance', 'early-modern', 'modern', 'contemporary', 'undated'];
+const earliest = new Set(works.slice(0, 24));
+const groups = facets.eras.map(facet => ({
   ...facet,
-  works: sorted.filter((work) => work.era === facet.label),
-  firstYear: sorted.find((work) => work.era === facet.label && work.yearStart !== null)?.yearStart ?? null,
-}));
+  // Fold the original earliest works into their periods so each appears once.
+  samples: worksForFacet('era', facet.label).filter((work, index) => index < 8 || earliest.has(work)),
+})).sort((a, b) => periods.indexOf(a.value) - periods.indexOf(b.value));
 ---
 
-<BaseLayout
+<V3Layout
   title="Timeline"
-  description="A chronological view of the Atrium.Earth sculpture collection from 3000 BCE to the present."
-  image={sorted[0]?.thumbnailImage}
+  description="Explore Atrium’s sculpture collection by era, from the earliest dated works to the present."
+  image={works[0]?.thumbnailImage}
 >
-  <section class="page-shell" aria-labelledby="timeline-title">
-    <p class="eyebrow">Era</p>
-    <h1 id="timeline-title">Browse by era.</h1>
-    <p class="lede">Sculpture grouped by period, from antiquity to the modern era.</p>
-    <TimelineStrip works={works} />
-  </section>
-
-  <section class="section" aria-labelledby="chronology-title">
-    <div class="section-head">
-      <div>
-        <p class="eyebrow">By era</p>
-        <h2 id="chronology-title">Earliest dated works first.</h2>
-      </div>
-      <p class="lede">Works without a known date are listed on their own, not given a false one.</p>
-    </div>
-    <div class="collection-grid">
-      {sorted.slice(0, 24).map((work, index) => <WorkCard work={work} eager={index < 8} />)}
-    </div>
-  </section>
-
-  {groups.map((group) => (
-    <section class="section" id={group.value} aria-labelledby={`${group.value}-title`}>
-      <div class="section-head">
-        <div>
-          <p class="eyebrow">{group.count.toLocaleString('en-US')} works</p>
-          <h2 id={`${group.value}-title`}>{group.label}</h2>
-        </div>
-        <p class="lede">{group.firstYear !== null ? `Starts around ${formatYear(group.firstYear)}` : 'Dates are being reviewed for this group.'}</p>
-      </div>
-      <div class="rail">
-        {group.works.slice(0, 8).map((work) => <WorkCard work={work} />)}
-      </div>
-    </section>
-  ))}
-</BaseLayout>
+  <FacetDirectory kind="period" groups={groups} />
+</V3Layout>

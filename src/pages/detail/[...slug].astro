@@ -5,6 +5,7 @@ import { works, type Work } from '../../lib/catalog';
 import { museumLabelFor } from '../../lib/museum-label.mjs';
 import { withBase } from '../../lib/urls';
 import { v3WorkRoute } from '../../lib/v3';
+import '../../styles/v3/artwork.css';
 import { modelSizeLabel } from '../../lib/viewer-preview.mjs';
 
 export function getStaticPaths() {
@@ -28,15 +29,17 @@ const workPath = withBase(workRoute);
   immersive={true}
 >
   <header class="detail-heading">
-    <a class="v3-object-record-link" href={workPath}><span aria-hidden="true">←</span> Back to work</a>
+    <div class="detail-links">
+      <a href={workPath}><span aria-hidden="true">←</span> Back to work</a>
+      <a href={`${workPath}#object-record`}>Details &amp; sources <span aria-hidden="true">↗</span></a>
+    </div>
     <div>
       <p class="v3-kicker">Original scan · {modelSizeLabel(work.originalBytes)}</p>
       <h1 id="detail-title">{work.title}</h1>
     </div>
-    <a class="v3-object-record-link" href={`${workPath}#object-record`}>Details &amp; sources <span aria-hidden="true">↗</span></a>
   </header>
 
-  <section id="sculpture" class="v3-object-stage" aria-labelledby="detail-title">
+  <section id="sculpture" class="v3-object-stage detail-stage" aria-labelledby="detail-title">
     <Viewer artworkPage
       glb={withBase(work.originalGlb)}
       modelBytes={work.originalBytes}
@@ -65,24 +68,5 @@ const workPath = withBase(workRoute);
 </V3Layout>
 
 <script>
-  const viewer = document.querySelector('#sculpture > [data-viewer]');
-  const start = viewer?.querySelector('.viewer-start');
-  const controls = viewer?.querySelectorAll('[data-immersive-tools], [data-display-controls], [data-spatial]');
-  if (start && controls?.length) {
-    const row = document.createElement('div');
-    row.className = 'v3-object-viewer-controls';
-    start.after(row);
-    row.append(...controls);
-  }
+  import '../../scripts/artwork-controls.js';
 </script>
-
-<style>
-  .detail-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 24px; padding: 16px var(--v3-pad); }
-  .detail-heading > div { flex: 1 1 180px; }
-  .detail-heading h1 { margin: 4px 0 0; font-size: clamp(1.25rem, 3vw, 2.4rem); font-weight: 500; line-height: 1.14; }
-  .detail-heading .v3-kicker { color: var(--v3-muted); }
-  .detail-heading .v3-object-record-link { min-height: 44px; }
-  .v3-object-stage :global(#ar-vr) { scroll-margin-top: 88px; }
-  .v3-object-stage :global(.viewer:is(:fullscreen, [data-viewer-expanded]) > .v3-object-viewer-controls) { position: fixed; inset: auto 12px max(36px, env(safe-area-inset-bottom)) 12px; z-index: 20; justify-content: center; gap: 0 12px; margin: 0; border: 0; padding: 0; }
-  .v3-object-stage :global(.viewer:is(:fullscreen, [data-viewer-expanded]) .v3-object-viewer-controls .immersive-tools:not([hidden])) { position: static !important; flex: 0 0 auto; }
-</style>

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { fallbackPalette } from '../lib/gallery-palette.mjs';
 import { shortestLongitudeDelta, globeTurnEase, pointOnGlobe } from '../lib/world-globe-motion.mjs';
 import { QUALITY_TIERS, approach, createPacingWatch, easingStep, startingTier } from '../lib/world-globe-relief.mjs';
 import { createGlobeLook } from './world-globe-look.js';
@@ -11,7 +12,7 @@ const AUTO_ROTATE_SPEED = 0.0459;
 const AUTO_ROTATE_RESUME_MS = 3000;
 const MARKER_SIZE = 32;
 const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
-const safeColor = value => /^#(?:[a-f\d]{3}|[a-f\d]{6})$/i.test(value || '') ? value : '#39e4ff';
+const safeColor = value => /^#(?:[a-f\d]{3}|[a-f\d]{6})$/i.test(value || '') ? value : null;
 
 // Longitude zero faces +Z, east is +X, north is +Y. GeoJSON is [lon, lat].
 export function worldPosition(lat, lon, radius = 1) {
@@ -43,19 +44,19 @@ function landRings(data) {
   return polygons;
 }
 
-function paintLand(ctx, polygons, box, glow = true, vivid = false, signature = false) {
+function paintLand(ctx, polygons, box, palette, glow, vivid) {
   ctx.save();
   ctx.translate(box.x, box.y);
   ctx.lineWidth = 0.8;
-  ctx.fillStyle = signature ? '#273044' : '#123a51';
+  ctx.fillStyle = palette.light;
   if (vivid && ctx.createLinearGradient) {
     const gradient = ctx.createLinearGradient(0, 0, box.width, box.height);
-    gradient.addColorStop(0, '#248b9d'); gradient.addColorStop(0.4, '#155a83');
-    gradient.addColorStop(0.7, '#176f78'); gradient.addColorStop(1, '#34396c');
+    gradient.addColorStop(0, palette.secondary); gradient.addColorStop(0.4, palette.light);
+    gradient.addColorStop(0.7, palette.accent); gradient.addColorStop(1, palette.surface);
     ctx.fillStyle = gradient;
   }
-  ctx.strokeStyle = signature ? '#b3a67a' : '#43e7ed';
-  ctx.shadowColor = signature ? '#e9d17e' : '#13bfe8';
+  ctx.strokeStyle = palette.secondary;
+  ctx.shadowColor = palette.accent;
   ctx.shadowBlur = glow ? 5 : 0;
   for (const polygon of polygons) {
     ctx.beginPath();
@@ -98,11 +99,18 @@ export function createWorldGlobe({ host, places = [], onSelect, onReady, onError
   let touchGesture;
   let suppressClickUntil = 0;
   const original = { position: host.style.position, minHeight: host.style.minHeight };
-  if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+  // Canvas and WebGL need concrete colours. Resolve the gallery tokens once per globe.
+  const style = getComputedStyle(host);
+  const token = (name, key) => style.getPropertyValue('--v3-' + name).trim() || fallbackPalette[key];
+  const palette = {
+    ground: token('void', 'ground'), surface: token('well', 'surface'), light: token('glow', 'light'),
+    text: token('ink', 'text'), muted: token('muted', 'muted'), secondary: token('faint', 'secondary'), accent: token('signal', 'accent'),
+  };
+  if (style.position === 'static') host.style.position = 'relative';
   if (!host.clientHeight) host.style.minHeight = '360px';
   const mount = document.createElement('div');
   mount.dataset.worldView = '';
-  mount.style.cssText = 'position:absolute;inset:0;overflow:hidden;isolation:isolate;background:' + (signature ? 'transparent' : 'radial-gradient(ellipse at 50% 48%,#0b2042 0%,#050b1a 58%,#030712 100%)');
+  mount.style.cssText = 'position:absolute;inset:0;overflow:hidden;isolation:isolate;background:' + (signature ? 'transparent' : 'var(--v3-void)');
   if (signature) mount.dataset.worldSignatureView = '';
   const canvas = document.createElement('canvas');
   canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:pan-y;outline-offset:-4px;position:absolute;inset:0';
@@ -121,8 +129,7 @@ export function createWorldGlobe({ host, places = [], onSelect, onReady, onError
   markers.setAttribute('aria-label', 'Places visible on the map');
   if (invitation) markers.setAttribute('aria-hidden', 'true');
   const fallback = document.createElement('p');
-  fallback.style.cssText = 'position:absolute;left:24px;right:24px;bottom:18px;margin:0;color:#bed5ec;font:12px/1.6 system-ui;pointer-events:none';
-  if (signature) fallback.style.cssText = 'position:absolute;left:24px;right:24px;bottom:18px;margin:0;color:var(--v3-muted,#b3bbc7);font:12px/1.6 var(--v3-sans,system-ui);pointer-events:none';
+  fallback.style.cssText = 'position:absolute;left:24px;right:24px;bottom:18px;margin:0;color:var(--v3-muted);font:12px/1.6 var(--v3-sans,system-ui);pointer-events:none';
   fallback.setAttribute('role', 'status');
   mount.append(canvas, flat, markers, fallback);
   host.append(mount);
@@ -136,7 +143,7 @@ export function createWorldGlobe({ host, places = [], onSelect, onReady, onError
     // The sculpted globe draws each light on the surface at this vector and projects the same
     // vector for its hit target, so a pointer on a light is on that light's target. The legacy
     // views float their DOM markers a little above the sphere.
-    unique.set(place.id, { ...place, color: signature ? '#e9d17e' : safeColor(place.color), vector: worldPosition(place.lat, place.lon, signature ? 1 : 1.025) });
+    unique.set(place.id, { ...place, color: signature ? palette.accent : safeColor(place.color) || palette.accent, vector: worldPosition(place.lat, place.lon, signature ? 1 : 1.025) });
   }
   const entries = [...unique.values()];
   let counts = Object.create(null);
@@ -237,19 +244,19 @@ export function createWorldGlobe({ host, places = [], onSelect, onReady, onError
     button.type = 'button';
     button.hidden = true;
     button.dataset.worldPlace = place.id;
-    button.style.cssText = `position:absolute;left:0;top:0;width:${MARKER_SIZE}px;height:${MARKER_SIZE}px;min-width:${MARKER_SIZE}px;min-height:${MARKER_SIZE}px;box-sizing:border-box;touch-action:manipulation;padding:0;border:1px solid ${place.color};border-radius:50%;background:#081326e8;color:${place.color};box-shadow:0 0 15px ${place.color}70;font:600 10px/1 system-ui;cursor:pointer;pointer-events:auto;transform:translate(-50%,-50%);z-index:2;outline-offset:4px`;
+    button.style.cssText = `position:absolute;left:0;top:0;width:${MARKER_SIZE}px;height:${MARKER_SIZE}px;min-width:${MARKER_SIZE}px;min-height:${MARKER_SIZE}px;box-sizing:border-box;touch-action:manipulation;padding:0;border:1px solid ${place.color};border-radius:50%;background:var(--v3-well);color:${place.color};box-shadow:0 0 15px ${place.color}70;font:600 10px/1 system-ui;cursor:pointer;pointer-events:auto;transform:translate(-50%,-50%);z-index:2;outline-offset:4px`;
     if (signature) {
-      button.style.cssText = 'position:absolute;left:0;top:0;width:44px;height:44px;min-width:44px;min-height:44px;box-sizing:border-box;touch-action:auto;padding:0;border:0;border-radius:50%;background:transparent;color:#e9d17e;cursor:pointer;pointer-events:auto;transform:translate(-100px,-100px);z-index:2;outline-offset:-9px';
+      button.style.cssText = 'position:absolute;left:0;top:0;width:44px;height:44px;min-width:44px;min-height:44px;box-sizing:border-box;touch-action:auto;padding:0;border:0;border-radius:50%;background:transparent;color:var(--v3-signal);cursor:pointer;pointer-events:auto;transform:translate(-100px,-100px);z-index:2;outline-offset:-9px';
       button.dataset.worldLight = '';
     }
     const label = document.createElement('span');
-    label.style.cssText = 'position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);padding:5px 8px;max-width:180px;width:max-content;border:1px solid #50728d80;border-radius:3px;background:#050b1af2;color:#e9f7ff;font:11px/1.4 system-ui;text-align:center;opacity:0;pointer-events:none';
-    if (signature) label.style.cssText = 'position:absolute;left:50%;bottom:calc(50% + 15px);transform:translateX(-50%);padding:6px 11px;max-width:240px;width:max-content;border:1px solid #e9d17e47;border-radius:14px;background:#0c1524eb;color:#f5f2e9;font:500 12px/1.45 var(--v3-sans,system-ui);letter-spacing:.01em;text-align:center;opacity:0;pointer-events:none;box-shadow:0 6px 22px #05080f8c;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);transition:opacity 140ms ease-out';
+    label.style.cssText = 'position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);padding:5px 8px;max-width:180px;width:max-content;border:1px solid var(--v3-line-strong);border-radius:3px;background:var(--v3-well);color:var(--v3-ink);font:11px/1.4 system-ui;text-align:center;opacity:0;pointer-events:none';
+    if (signature) label.style.cssText = 'position:absolute;left:50%;bottom:calc(50% + 15px);transform:translateX(-50%);padding:6px 11px;max-width:240px;width:max-content;border:1px solid var(--v3-line-strong);border-radius:14px;background:var(--v3-well);color:var(--v3-ink);font:500 12px/1.45 var(--v3-sans,system-ui);letter-spacing:.01em;text-align:center;opacity:0;pointer-events:none;box-shadow:0 6px 22px rgba(0,0,0,.36);transition:opacity 140ms ease-out';
     label.textContent = `${place.label || place.id} `;
     label.setAttribute('aria-hidden', 'true');
     const number = document.createElement('span');
     number.setAttribute('aria-hidden', 'true');
-    if (signature) number.style.cssText = 'display:block;position:absolute;left:50%;top:50%;width:7px;height:7px;border-radius:50%;transform:translate(-50%,-50%);background:currentColor;box-shadow:0 0 8px currentColor,0 0 18px #e9d17e55;pointer-events:none;transition:width 180ms ease-out,height 180ms ease-out,opacity 180ms ease-out';
+    if (signature) number.style.cssText = 'display:block;position:absolute;left:50%;top:50%;width:7px;height:7px;border-radius:50%;transform:translate(-50%,-50%);background:currentColor;box-shadow:0 0 8px currentColor,0 0 18px color-mix(in srgb,currentColor 33%,transparent);pointer-events:none;transition:width 180ms ease-out,height 180ms ease-out,opacity 180ms ease-out';
     button.append(label, number);
     const showLabel = () => { placeLabel(place); label.style.opacity = '1'; button.style.zIndex = '5'; };
     const hideLabel = () => { label.style.opacity = selectedId === place.id ? '1' : '0'; button.style.zIndex = selectedId === place.id ? '4' : '2'; };
@@ -287,26 +294,25 @@ export function createWorldGlobe({ host, places = [], onSelect, onReady, onError
   function initializeWebGL() {
     try {
       renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
-      renderer.setClearColor(signature ? 0x101b2c : 0x030712, 0);
+      renderer.setClearColor(palette.ground, 0);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       scene = new THREE.Scene();
       camera = new THREE.PerspectiveCamera(42, 1, 0.1, 20);
       earth = new THREE.Group(); scene.add(earth);
       if (signature) {
-        look = createGlobeLook({ scene, earth, camera, places: entries });
+        look = createGlobeLook({ scene, earth, camera, places: entries, palette });
         tier = startingTier(rendererName(renderer.getContext()));
         if (tier) { look.setQuality(QUALITY_TIERS[tier]); host.dataset.worldQualityTier = String(tier); }
         canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); useFlatFallback(new Error('World WebGL context was lost.')); }, { signal });
         return;
       }
       const surface = own(new THREE.MeshPhongMaterial(invitation
-        ? { color: 0xc9e8ff, emissive: 0x06223b, emissiveIntensity: 0.45, specular: 0x225c79, shininess: 24 }
-        : signature ? { color: 0xb9b6a6, emissive: 0x101b2c, emissiveIntensity: .5, specular: 0x28283e, shininess: 8 }
-        : { color: 0x0a1a34, emissive: 0x031027, shininess: 14 }));
+        ? { color: palette.muted, emissive: palette.surface, emissiveIntensity: 0.45, specular: palette.light, shininess: 24 }
+        : { color: palette.text, emissive: palette.ground, shininess: 14 }));
       earth.add(new THREE.Mesh(own(new THREE.SphereGeometry(1, 64, 40)), surface));
-      scene.add(new THREE.AmbientLight(signature ? 0xb9b3d1 : 0x689de0, invitation ? 0.8 : signature ? 1.25 : 1.7));
-      const key = new THREE.DirectionalLight(signature ? 0xe9d17e : 0x9deeff, invitation ? 1.7 : signature ? 1.5 : 2.2); key.position.set(-3, 3, 4); scene.add(key);
-      const fill = new THREE.DirectionalLight(signature ? 0xc9a5ff : 0xca54ff, signature ? .4 : .65); fill.position.set(3, -1, -2); scene.add(fill);
+      scene.add(new THREE.AmbientLight(palette.muted, invitation ? 0.8 : 1.7));
+      const key = new THREE.DirectionalLight(palette.text, invitation ? 1.7 : 2.2); key.position.set(-3, 3, 4); scene.add(key);
+      const fill = new THREE.DirectionalLight(palette.accent, .65); fill.position.set(3, -1, -2); scene.add(fill);
       const grid = [];
       for (const lat of [-60, -30, 0, 30, 60]) for (let lon = -180; lon < 180; lon += 4) {
         grid.push(...worldPosition(lat, lon, 1.003).toArray(), ...worldPosition(lat, lon + 4, 1.003).toArray());
@@ -314,16 +320,15 @@ export function createWorldGlobe({ host, places = [], onSelect, onReady, onError
       for (let lon = -180; lon < 180; lon += 30) for (let lat = -88; lat < 88; lat += 4) {
         grid.push(...worldPosition(lat, lon, 1.003).toArray(), ...worldPosition(lat + 4, lon, 1.003).toArray());
       }
-      if (!invitation) makeLine(grid, signature ? 0xc9a5ff : 0x3481bd, signature ? .1 : .22);
+      if (!invitation) makeLine(grid, palette.secondary, .22);
       const atmosphereMaterial = own(new THREE.ShaderMaterial({
         transparent: true, side: THREE.BackSide, depthWrite: false, blending: THREE.AdditiveBlending,
         vertexShader: 'varying vec3 n; varying vec3 v; void main(){vec4 p=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-p.xyz);gl_Position=projectionMatrix*p;}',
-        fragmentShader: signature
-          ? 'varying vec3 n; varying vec3 v; void main(){float rim=pow(1.-abs(dot(normalize(n),normalize(v))),3.);gl_FragColor=vec4(.79,.65,1.,rim*.16);}'
-          : 'varying vec3 n; varying vec3 v; void main(){float rim=pow(1.-abs(dot(normalize(n),normalize(v))),3.);gl_FragColor=vec4(.08,.65,1.,rim*.34);}',
+        uniforms: { tint: { value: new THREE.Color(palette.accent) } },
+        fragmentShader: 'uniform vec3 tint; varying vec3 n; varying vec3 v; void main(){float rim=pow(1.-abs(dot(normalize(n),normalize(v))),3.);gl_FragColor=vec4(tint,rim*.34);}',
       }));
       scene.add(new THREE.Mesh(own(new THREE.SphereGeometry(1.075, 48, 32)), atmosphereMaterial));
-      for (const [radius, color, tilt] of invitation || signature ? [] : [[1.2, 0x447cff, 1.18], [1.26, 0xbe55ff, -0.72]]) {
+      for (const [radius, color, tilt] of invitation ? [] : [[1.2, palette.secondary, 1.18], [1.26, palette.accent, -0.72]]) {
         const ring = new THREE.LineLoop(own(new THREE.BufferGeometry().setFromPoints(Array.from({ length: 128 }, (_, i) => new THREE.Vector3(Math.cos(i / 128 * Math.PI * 2) * radius, Math.sin(i / 128 * Math.PI * 2) * radius, 0)))), own(new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.22, depthWrite: false })));
         ring.rotation.x = tilt; ring.rotation.z = 0.24; scene.add(ring);
       }
@@ -345,8 +350,8 @@ export function createWorldGlobe({ host, places = [], onSelect, onReady, onError
     let ctx;
     try { ctx = atlas.getContext('2d'); } catch {}
     if (ctx) {
-      ctx.fillStyle = signature ? '#101b2c' : '#07152b'; ctx.fillRect(0, 0, 1024, 512);
-      paintLand(ctx, polygons, { x: 0, y: 0, width: 1024, height: 512 }, !signature, invitation, signature);
+      ctx.fillStyle = palette.ground; ctx.fillRect(0, 0, 1024, 512);
+      paintLand(ctx, polygons, { x: 0, y: 0, width: 1024, height: 512 }, palette, !signature, invitation);
       texture = own(new THREE.CanvasTexture(atlas)); texture.colorSpace = THREE.SRGBColorSpace;
       // This matches SphereGeometry's seam with the documented +Z/Greenwich convention.
       texture.offset.x = 0.25; texture.wrapS = THREE.RepeatWrapping;
@@ -359,10 +364,10 @@ export function createWorldGlobe({ host, places = [], onSelect, onReady, onError
       const b = worldPosition(ring[i][1], ring[i][0], 1.006);
       coast.push(...a.toArray(), ...b.toArray());
     }
-    makeLine(coast, signature ? 0xe9d17e : 0x61f8e4, signature ? .38 : .88);
+    makeLine(coast, palette.accent, signature ? .38 : .88);
     const pointsGeometry = own(new THREE.BufferGeometry());
     pointsGeometry.setAttribute('position', new THREE.Float32BufferAttribute(coast.filter((_, index) => Math.floor(index / 3) % 4 === 0), 3));
-    earth.add(new THREE.Points(pointsGeometry, own(new THREE.PointsMaterial({ color: signature ? 0xc9a5ff : 0x8efbff, size: signature ? .005 : 0.009, transparent: true, opacity: 0.65, depthWrite: false }))));
+    earth.add(new THREE.Points(pointsGeometry, own(new THREE.PointsMaterial({ color: palette.text, size: signature ? .005 : 0.009, transparent: true, opacity: 0.65, depthWrite: false }))));
     syncOriginPoints();
   }
 
@@ -410,11 +415,12 @@ export function createWorldGlobe({ host, places = [], onSelect, onReady, onError
     ctx.setTransform(flatPixelRatio, 0, 0, flatPixelRatio, 0, 0);
     ctx.clearRect(0, 0, width, height);
     const box = mapBox();
-    ctx.fillStyle = signature ? '#101b2c' : '#061329'; ctx.fillRect(box.x, box.y, box.width, box.height);
-    ctx.strokeStyle = signature ? '#c9a5ff18' : '#29517466'; ctx.lineWidth = 0.6;
+    ctx.fillStyle = palette.ground; ctx.fillRect(box.x, box.y, box.width, box.height);
+    ctx.strokeStyle = palette.muted; ctx.globalAlpha = 0.12; ctx.lineWidth = 0.6;
     for (let lon = -180; lon <= 180; lon += 30) { const x = box.x + (lon + 180) / 360 * box.width; ctx.beginPath(); ctx.moveTo(x, box.y); ctx.lineTo(x, box.y + box.height); ctx.stroke(); }
     for (let lat = -90; lat <= 90; lat += 30) { const y = box.y + (90 - lat) / 180 * box.height; ctx.beginPath(); ctx.moveTo(box.x, y); ctx.lineTo(box.x + box.width, y); ctx.stroke(); }
-    paintLand(ctx, polygons, box, !signature, invitation, signature);
+    ctx.globalAlpha = 1;
+    paintLand(ctx, polygons, box, palette, !signature, invitation);
     if (invitation) for (const place of entries) {
       if (!countFor(place.id)) continue;
       const x = box.x + (place.lon + 180) / 360 * box.width;
@@ -944,14 +950,14 @@ export function createWorldGlobe({ host, places = [], onSelect, onReady, onError
           place.number.style.width = `${size}px`; place.number.style.height = `${size}px`;
           place.dotOpacity = String(count ? .45 + Math.min(.55, Math.log1p(count) / 12) : .16);
           place.number.style.opacity = drawnLights() ? '0' : place.dotOpacity;
-          place.button.style.color = selected ? '#c9a5ff' : '#e9d17e';
+          place.button.style.color = selected ? palette.text : palette.accent;
           place.labelNode.textContent = `${place.label} · ${markerCount} ${count === 1 ? 'work' : 'works'}`;
           if (selected) placeLabel(place);
           place.labelNode.style.opacity = selected || place.id === hoveredId ? '1' : '0'; place.button.style.zIndex = selected ? '4' : '2';
           continue;
         }
-        place.button.style.background = selected ? place.color : '#081326e8';
-        place.button.style.color = selected ? '#04111c' : place.color;
+        place.button.style.background = selected ? place.color : 'var(--v3-well)';
+        place.button.style.color = selected ? palette.ground : place.color;
         place.button.style.boxShadow = selected ? `0 0 0 4px ${place.color}33,0 0 24px ${place.color}99` : `0 0 15px ${place.color}70`;
         place.labelNode.style.opacity = selected ? '1' : '0'; place.button.style.zIndex = selected ? '4' : '2';
       }

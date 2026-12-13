@@ -1,5 +1,8 @@
 export const BROWSER_CASE_TIMEOUT_MS = 180_000;
 export const BROWSER_CLEANUP_TIMEOUT_MS = 10_000;
+// Route and context cleanup precede WebKit's 30 s Playwright close fallback.
+// Allow the usual 10 s for those operations plus the runner's 2 s kill reserve.
+export const WEBKIT_CLEANUP_TIMEOUT_MS = BROWSER_CLEANUP_TIMEOUT_MS + 30_000 + 2_000;
 export const BROWSER_SUITE_TIMEOUT_MS = 20 * 60_000;
 
 export async function browserDeadline(operation, milliseconds, label, {

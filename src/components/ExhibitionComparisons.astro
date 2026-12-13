@@ -1,4 +1,5 @@
 ---
+import CompareTools from './CompareTools.astro';
 import Viewer from './Viewer.astro';
 import { type V3Exhibition, v3WorkRoute } from '../lib/v3';
 import { withBase } from '../lib/urls';
@@ -10,13 +11,14 @@ const comparisons = exhibition.comparisons ?? [];
 
 <div class="v3-walk comparison-walk" style={`--ex-accent:${exhibition.accent}`}>
   {comparisons.map((pair, index) => (
-    <section class="comparison v3-reveal" id={`pair-${index + 1}`} data-v3-stop={index + 1} aria-labelledby={`pair-title-${index + 1}`}>
+    <section data-compare tabindex="-1" class="comparison v3-reveal" id={`pair-${index + 1}`} data-v3-stop={index + 1} aria-labelledby={`pair-title-${index + 1}`}>
       <header class="comparison__heading">
         <p class="v3-kicker">Pairing {String(index + 1).padStart(2, '0')} / {String(comparisons.length).padStart(2, '0')}</p>
         <h2 id={`pair-title-${index + 1}`}>{pair.title}</h2>
         <p class="comparison__summary v3-wall">{pair.summary}</p>
       </header>
 
+      <CompareTools />
       <div class="comparison__models">
         {pair.works.map((work) => (
           <figure class="comparison__work" id={`exhibition-work-${work.id}`} data-exhibition-work={work.slug} aria-labelledby={`pair-work-${work.id}`}>
@@ -51,7 +53,7 @@ const comparisons = exhibition.comparisons ?? [];
             <p class="comparison__meta">{[work.displayDate, exhibition.workNotes?.[work.slug]?.medium || work.medium].filter(Boolean).join(' · ')}</p>
             <p class="v3-wall">{exhibition.captions[work.slug]}</p>
             {exhibition.workNotes?.[work.slug]?.modelNote && <p class="comparison__model-note">{exhibition.workNotes[work.slug].modelNote}</p>}
-            <a class="v3-stop__open" href={`${withBase(v3WorkRoute(work))}?${new URLSearchParams({ exhibition: exhibition.slug })}`} aria-label={`Details and sources: ${work.title}`}>Details &amp; sources <span aria-hidden="true">↗</span></a>
+            <a class="v3-stop__open" href={`${withBase(v3WorkRoute(work))}?${new URLSearchParams({ exhibition: exhibition.slug })}`} aria-label={`Details & sources for ${work.title}`}>Details &amp; sources <span aria-hidden="true">↗</span></a>
           </div>
         ))}
       </div>
@@ -101,9 +103,5 @@ const comparisons = exhibition.comparisons ?? [];
     .comparison__viewer :global(.immersive-tools button) { min-width: 0; padding-inline: 3px; font-size: max(var(--atrium-text-floor, 0px), 10px); letter-spacing: 0; text-transform: none; }
     .comparison__notes { grid-template-columns: 1fr; gap: 36px; }
     .comparison__look { margin-top: 20px; }
-  }
-  @media (max-width: 360px) {
-    .comparison__viewer :global(.viewer:not(:fullscreen):not([data-viewer-expanded]) .immersive-tools:not([hidden])) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; }
-    .comparison__viewer :global(.viewer:not(:fullscreen):not([data-viewer-expanded]) .immersive-tools button) { padding-inline: 0; font-size: max(var(--atrium-text-floor, 0px), 9px); white-space: normal; }
   }
 </style>

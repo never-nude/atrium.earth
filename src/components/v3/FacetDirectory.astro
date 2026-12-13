@@ -1,0 +1,135 @@
+---
+import VisitIndex from './VisitIndex.astro';
+import V3WorkCard from './V3WorkCard.astro';
+import type { Facet, Work } from '../../lib/catalog';
+import { withBase } from '../../lib/urls';
+
+type Props = {
+  kind: 'period' | 'tradition';
+  groups: (Facet & { samples: Work[] })[];
+};
+const { kind, groups } = Astro.props;
+const timeline = kind === 'period';
+const entries = groups.map(({ value, label, count }) => ({ id: value, title: label, count }));
+const workCount = (n: number) => `${n.toLocaleString('en-US')} ${n === 1 ? 'work' : 'works'}`;
+
+// The explorer has an exact era filter. Traditions use its text index, so a
+// search can include related matches outside the displayed group.
+function collectionLink(group: Facet) {
+  const params = new URLSearchParams(timeline ? { era: group.value } : { q: group.label });
+  params.set('sort', 'date');
+  return withBase(`/collection/?${params}`);
+}
+---
+
+<div class="facet-directory">
+  <header class="directory-intro">
+    <div>
+      <h1 class="v3-display" id={timeline ? 'timeline-title' : 'movements-title'}>{timeline ? 'Timeline' : 'Traditions'}</h1>
+      <p id={timeline ? 'chronology-title' : undefined}>
+        {timeline
+          ? 'Explore each era from its earliest dated works. Undated works appear at the end.'
+          : 'Browse sculpture by region, artistic movement and historical period.'}
+      </p>
+    </div>
+    <a href={withBase(timeline ? '/collection/?sort=date' : '/timeline/')}>
+      {timeline ? 'All works by date' : 'View timeline'} <span aria-hidden="true">→</span>
+    </a>
+  </header>
+
+  <div class="directory-groups" id={timeline ? 'timeline-groups' : 'movement-groups'}>
+    <VisitIndex kind={kind} entries={entries} />
+    {groups.map((group, groupIndex) => (
+      <section id={group.value} tabindex="-1" aria-labelledby={`${group.value}-title`}>
+        <header class="group-head">
+          <h2 id={`${group.value}-title`} class="v3-display">{group.label}</h2>
+          {timeline ? (
+            <a href={collectionLink(group)} aria-label={`All ${workCount(group.count)} · ${group.label}`}>
+              All {workCount(group.count)} <span aria-hidden="true">→</span>
+            </a>
+          ) : (
+            <span class="group-count">{workCount(group.count)}</span>
+          )}
+        </header>
+        <div class="v3-grid">
+          {group.samples.slice(0, 4).map(work => <V3WorkCard work={work} eager={groupIndex === 0} />)}
+        </div>
+        <div class="group-actions">
+          {group.samples.length > 4 && (
+            <details class="group-more">
+              <summary>
+                <span class="more-label">Show {group.samples.length - 4} more</span>
+                <span class="less-label">Show fewer</span>
+                <span class="v3-sr-only"> in {group.label}</span>
+              </summary>
+              <div class="v3-grid">
+                {group.samples.slice(4).map(work => <V3WorkCard work={work} />)}
+              </div>
+            </details>
+          )}
+          {!timeline && (
+            <a href={collectionLink(group)} aria-label={`Search collection for ${group.label}`}>
+              Search collection <span aria-hidden="true">→</span>
+            </a>
+          )}
+        </div>
+      </section>
+    ))}
+  </div>
+</div>
+
+<style>
+  :global(html:has(.facet-directory)) { scroll-behavior: auto; }
+  .facet-directory {
+    --visit-accent: var(--v3-signal);
+    max-width: calc(var(--v3-max) + 2 * var(--v3-pad));
+    margin-inline: auto;
+    padding: clamp(24px, 3vw, 44px) var(--v3-pad) 36px;
+  }
+  .directory-intro, .group-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 32px;
+  }
+  .directory-intro { margin-bottom: 24px; align-items: end; }
+  h1 { font-size: clamp(36px, 4.6vw, 66px); }
+  .directory-intro p { margin: 14px 0 0; color: var(--v3-muted); font-size: 15px; max-width: 70ch; }
+  a, summary {
+    display: inline-flex; align-items: center; gap: 8px; min-height: 44px;
+    color: var(--v3-signal); font-size: 14px; font-weight: 500;
+    cursor: pointer; text-decoration: none; white-space: nowrap;
+  }
+  a:hover, summary:hover { text-decoration: underline; text-underline-offset: 5px; }
+  section { scroll-margin-top: 54px; padding-bottom: clamp(28px, 4vw, 64px); }
+  section + section { padding-top: 28px; border-top: 1px solid var(--v3-line); }
+  .group-head { margin-bottom: 18px; }
+  h2 { font-size: clamp(26px, 3vw, 42px); line-height: 1.12; letter-spacing: -.04em; }
+  .group-count { color: var(--v3-muted); font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .group-actions { position: relative; margin-top: 12px; }
+  .group-actions > a { display: flex; width: fit-content; margin-left: auto; }
+  .group-more + a { position: absolute; right: 0; top: 0; }
+  .group-more .v3-grid { margin-top: 12px; }
+  summary { list-style: none; color: var(--v3-muted); }
+  summary::-webkit-details-marker { display: none; }
+  summary::before { content: '+'; color: var(--v3-signal); font-size: 18px; }
+  details[open] summary::before { content: '−'; }
+  details[open] .more-label, details:not([open]) .less-label { display: none; }
+  .directory-groups :global(.v3-card :focus-visible) { scroll-margin-top: 54px; }
+  @media (max-width: 900px) {
+    .directory-intro { display: block; margin-bottom: 12px; }
+    .directory-intro p { font-size: 14px; margin-top: 10px; }
+    .group-head { gap: 12px; margin-bottom: 12px; }
+    .group-actions { margin-top: 6px; }
+    a, summary, .group-count { font-size: 13px; }
+    section + section { padding-top: 18px; }
+  }
+  @media (min-width: 701px) and (max-width: 999px) {
+    .directory-groups .v3-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  }
+  @media (max-width: 360px) {
+    h2 { font-size: 23px; }
+    .group-head { flex-wrap: wrap; gap: 0 10px; }
+    .group-count { line-height: 2; }
+  }
+</style>

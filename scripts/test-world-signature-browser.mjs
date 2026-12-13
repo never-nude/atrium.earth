@@ -1,6 +1,7 @@
 // A first-attempt browser audit of the finished /world/ page. No scripted retries.
 // Each invocation preserves its own reports; viewport emulation is not an iPhone test.
 import assert from 'node:assert/strict';
+import { previewVersion } from '../src/lib/artwork-preview.mjs';
 import { createRequire } from 'node:module';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -71,7 +72,10 @@ async function checkHomepageGlobe(context, touch) {
     const cards = selection.locator('[data-world-works] a');
     const count = await cards.count();
     assert(count > 0 && count <= 12, 'The homepage must use the shared artwork selection');
-    assert.match(await cards.first().locator('img').getAttribute('src'), /^\/world\/stills\/.+\.webp$/);
+    const still = await cards.first().locator('img').getAttribute('src');
+    const [path] = still.split('?');
+    assert.match(path, /^\/world\/stills\/[a-z0-9_/-]+\.webp$/i);
+    assert.equal(still, path + '?preview=' + previewVersion, 'The globe must use the current transparent preview');
     assert.equal(new URL(await selection.locator('[data-world-see-all]').getAttribute('href'), origin).searchParams.get('origin'), point.id);
     assert.equal(await root.getByRole('link', { name: 'Open full globe' }).getAttribute('href'), '/world/');
 

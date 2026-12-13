@@ -1,6 +1,7 @@
+import { collectionIndex, initializeGlobalSearch } from './studio-search.js';
 import { legacyWingRoutes } from '../data/wing-legacy-routes';
 import { withBase } from '../lib/urls';
-import { COLLECTION_PAGE_SIZE, COLLECTION_FILTER_KEYS, DEFAULT_COLLECTION_SORT, WORK_SORT_OPTIONS, workCardSortValues, normalizeCollectionText, unpackCollectionIndex, readCollectionState, writeCollectionState, selectCollectionWindow, collectionPageNumber } from '../lib/collection-window.mjs';
+import { COLLECTION_PAGE_SIZE, COLLECTION_FILTER_KEYS, DEFAULT_COLLECTION_SORT, workCardSortValues, normalizeCollectionText, readCollectionState, writeCollectionState, selectCollectionWindow, collectionPageNumber } from '../lib/collection-window.mjs';
 import { createCollectionCard } from '../lib/collection-card.mjs';
 import { groupMakerFacet } from '../lib/maker-groups.mjs';
 import { isWithinInteractivePreviewBudget } from '../lib/viewer-preview.mjs';
@@ -16,7 +17,6 @@ const FILTER_KEYS = COLLECTION_FILTER_KEYS;
 const collator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
 const saveButtons = new Map();
 const explorers = [];
-let controlId = 0;
 let activePeek = null;
 let peekOpenTimer = 0;
 let peekCloseTimer = 0;
@@ -85,7 +85,10 @@ function updateSavedUI() {
       button.querySelector('.studio-save-label').textContent = isSaved ? 'Saved' : 'Save';
     }
   }
-  for (const count of document.querySelectorAll('[data-studio-saved-count]')) count.textContent = String(saved.size);
+  for (const count of document.querySelectorAll('[data-studio-saved-count]')) {
+    count.textContent = String(saved.size);
+    count.hidden = saved.size === 0;
+  }
 }
 
 function addSaveButton(container, pathname, title, objectPage = false) {
@@ -139,25 +142,6 @@ window.addEventListener('storage', event => {
   updateSavedUI();
   for (const explorer of explorers) explorer.refreshSaved();
 });
-
-function selectControl(labelText, className, dataKey, options) {
-  const label = document.createElement('label');
-  label.className = className;
-  const span = document.createElement('span');
-  span.textContent = labelText;
-  const select = document.createElement('select');
-  select.id = `studio-collection-control-${++controlId}`;
-  label.htmlFor = select.id;
-  select.dataset[dataKey] = '';
-  for (const [value, text] of options) {
-    const option = document.createElement('option');
-    option.value = value;
-    option.textContent = text;
-    select.append(option);
-  }
-  label.append(span, select);
-  return { label, select };
-}
 
 async function initializeExplorer(explorer) {
   const form = explorer.querySelector('[data-v3-filter-form]');
@@ -224,14 +208,14 @@ async function initializeExplorer(explorer) {
   if (indexURL) {
     if (status) { status.hidden = false; status.textContent = 'Preparing search across the collection…'; }
     try {
-      const response = await fetch(indexURL, { credentials: 'same-origin', cache: 'no-cache' });
-      if (!response.ok) throw new Error('Collection index unavailable');
-      const payload = await response.json();
-      if (payload.revision !== explorer.dataset.studioRevision) throw new Error('Collection edition changed');
-      records = unpackCollectionIndex(payload).filter(record => explorer.dataset.studioSpatial !== 'true' || Boolean(record.size));
+      records = (await collectionIndex()).filter(record => explorer.dataset.studioSpatial !== 'true' || Boolean(record.size));
       for (const record of records) record.pathname = workPath(withBase(`/works/${record.slug}/`));
     } catch {
       if (hasWorldCollectionFilter(location.search)) { showOriginFailure(); return; }
+      if (explorer.hasAttribute('data-saved-pending')) {
+        explorer.removeAttribute('data-saved-pending');
+        count.textContent = 'Saved works could not load. Showing all works instead.';
+      }
       if (status) {
         status.hidden = false;
         status.textContent = 'Search could not load. You can still open the works below and continue using the page links. ';
@@ -269,49 +253,54 @@ async function initializeExplorer(explorer) {
     const group = groupMakerFacet(record.maker,record.makerLabel || record.maker.replace(/-/g,' '));
     if (!makers.has(group.value)) makers.set(group.value,group.label);
   }
-  const makerControl = selectControl('Maker', 'studio-maker', 'studioMaker', [['', 'All makers'], ...[...makers].sort((a, b) => collator.compare(a[1], b[1]))]);
-  const sortControl = selectControl('Sort', 'studio-sort', 'studioSort', WORK_SORT_OPTIONS);
-  const filterRow = form.querySelector('.v3-filter-row') || form;
-  filterRow.prepend(makerControl.label);
-  if (filterRow !== form) {
-    const filterPanel = document.createElement('details');
-    filterPanel.className = 'studio-filter-panel';
-    const filterSummary = document.createElement('summary');
-    filterSummary.textContent = 'Filter works';
-    filterRow.before(filterPanel);
-    filterPanel.append(filterSummary, filterRow);
-    const desktopFilters = matchMedia('(min-width: 701px)');
-    filterPanel.open = desktopFilters.matches;
-    desktopFilters.addEventListener('change', () => { filterPanel.open = desktopFilters.matches; });
+  const maker = form.querySelector('[data-studio-maker]');
+  for (const [value, label] of [...makers].sort((a, b) => collator.compare(a[1], b[1]))) {
+    maker.add(new Option(label, value));
   }
-  const controls = document.createElement('div');
-  controls.className = 'studio-view-controls';
-  const densityGroup = document.createElement('div');
-  densityGroup.className = 'studio-density-controls';
-  densityGroup.setAttribute('role', 'group');
-  densityGroup.setAttribute('aria-label', 'Collection density');
-  const densityButtons = ['grid', 'compact'].map(value => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'studio-view-button';
-    button.dataset.studioDensityButton = value;
-    button.textContent = value === 'grid' ? 'Gallery grid' : 'Compact grid';
-    densityGroup.append(button);
-    return button;
+  const sort = form.querySelector('[data-studio-sort]');
+  const densityButtons = form.querySelectorAll('[data-studio-density-button]');
+  const savedToggle = form.querySelector('[data-studio-saved-toggle]');
+  const filterToggle = form.querySelector('.collection-filters');
+  const filterPanel = form.querySelector('.collection-facets');
+  const tags = form.querySelector('[data-active-filters]');
+  const clearFilters = form.querySelector('[data-v3-reset]');
+  const emptyReset = empty.querySelector('[data-v3-empty-reset]');
+  const heading = document.querySelector('[data-collection-title]');
+  const defaultTitle = heading?.textContent;
+  const spatial = explorer.dataset.studioSpatial === 'true';
+
+  function showFilters(open) {
+    filterPanel.hidden = !open;
+    filterToggle.setAttribute('aria-expanded', String(open));
+  }
+  filterToggle.addEventListener('click', () => showFilters(filterPanel.hidden));
+  form.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !filterPanel.hidden && event.target !== search) {
+      showFilters(false);
+      filterToggle.focus();
+    }
   });
-  const savedToggle = document.createElement('button');
-  savedToggle.type = 'button';
-  savedToggle.className = 'studio-view-button';
-  savedToggle.dataset.studioSavedToggle = '';
-  savedToggle.textContent = 'Saved only';
-  savedToggle.title = 'Show works saved on this browser';
-  controls.append(count, sortControl.label, densityGroup, savedToggle);
-  form.append(controls);
-  count.classList.add('studio-collection-status');
-  count.setAttribute('role', 'status');
-  count.setAttribute('aria-live', 'polite');
-  count.setAttribute('aria-atomic', 'true');
+  function showActiveFilters() {
+    const active = [maker, ...filters].filter(select => select.value);
+    tags.hidden = !active.length;
+    clearFilters.hidden = !active.length && !search.value.trim() && !originFilter;
+    tags.replaceChildren();
+    for (const select of active) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      const label = select.selectedOptions[0].textContent;
+      button.textContent = label;
+      button.setAttribute('aria-label', `Remove filter: ${label}`);
+      button.addEventListener('click', () => {
+        select.value = '';
+        filterToggle.focus();
+        update();
+      });
+      tags.append(button);
+    }
+  }
   const more = document.createElement('button');
+  more.hidden = true;
   more.type = 'button';
   more.className = 'studio-load-more';
   more.dataset.studioLoadMore = '';
@@ -379,9 +368,9 @@ async function initializeExplorer(explorer) {
     const retiredWing = explainLegacyWings(params);
     const state = readCollectionState(params);
     search.value = state.q;
-    makerControl.select.value = groupMakerFacet(state.maker,'').value;
+    maker.value = groupMakerFacet(state.maker,'').value;
     for (const select of filters) select.value = state[select.dataset.v3Filter] || '';
-    sortControl.select.value = state.sort;
+    sort.value = !indexURL && state.sort === DEFAULT_COLLECTION_SORT ? 'date-latest' : state.sort;
     savedOnly = state.saved;
     density = state.density;
     limit = PAGE_SIZE;
@@ -392,7 +381,7 @@ async function initializeExplorer(explorer) {
   }
 
   function currentState() {
-    return { q: search.value, maker: makerControl.select.value, ...Object.fromEntries(filters.map(select => [select.dataset.v3Filter, select.value])), sort: sortControl.select.value, saved: savedOnly, density };
+    return { q: search.value, maker: maker.value, ...Object.fromEntries(filters.map(select => [select.dataset.v3Filter, select.value])), sort: sort.value, saved: savedOnly, density };
   }
 
   function writeURL() {
@@ -423,6 +412,9 @@ async function initializeExplorer(explorer) {
     }
     if (originBadge) originBadge.hidden = !originFilter;
     if (originLabel && originFilter) originLabel.textContent = `${originFilter.label} · ${originFilter.periodLabel}`;
+    showActiveFilters();
+    if (heading) heading.textContent = savedOnly ? (spatial ? 'Saved in AR / VR' : 'Saved works') : defaultTitle;
+    savedToggle.setAttribute('aria-pressed', String(savedOnly));
     const sourceRecords = originFilter ? records.filter(record => originFilter.slugs.has(record.slug)) : records;
     explorer.dataset.studioOrigin = originFilter?.place || '';
     explorer.dataset.studioOriginCount = String(sourceRecords.length);
@@ -473,7 +465,7 @@ async function initializeExplorer(explorer) {
         cardData.delete(record.pathname);
         chunkRequests.delete(record.chunk);
       }
-      if (status) { status.hidden = false; status.textContent = 'These results could not load. Your current works are still available. Try again, or continue with the page links below.'; }
+      if (status) { status.hidden = false; status.textContent = 'These results could not load. Try again, or continue with the page links below.'; }
       if (pagination) pagination.hidden = false;
       more.hidden = false;
       more.disabled = false;
@@ -484,6 +476,7 @@ async function initializeExplorer(explorer) {
     }
     grid.removeAttribute('aria-busy');
     explorer.removeAttribute('data-studio-origin-pending');
+    explorer.removeAttribute('data-saved-pending');
     more.disabled = false;
     const matches = result.total;
     const shown = result.records.length;
@@ -491,26 +484,55 @@ async function initializeExplorer(explorer) {
     const query = search.value.trim();
     const queryLabel = query ? ` for “${query}”` : '';
     const originName = originFilter ? ` from ${originFilter.label}` : '';
-    const message = matches ? `Showing ${range} of ${matches.toLocaleString('en-US')} ${matches === 1 ? 'work' : 'works'}${originName}${queryLabel}${savedOnly ? ' saved on this browser' : ''}` : savedOnly ? 'No saved works match these filters.' : `No works match${query ? queryLabel : ' these filters'}.`;
+    const noSaved = savedOnly && !saved.size;
+    const onlySaved = savedOnly && clearFilters.hidden;
+    const total = matches.toLocaleString('en-US');
+    const summary = shown === matches ? total : `${range} of ${total}`;
+    const message = matches
+      ? `${summary} ${savedOnly ? 'saved ' : ''}${matches === 1 ? 'work' : 'works'}${originName}${queryLabel}`
+      : noSaved && !query ? 'No works saved yet' : `No ${savedOnly ? 'saved ' : ''}works${originName}${queryLabel}`;
     if (count.textContent !== message) count.textContent = message;
     grid.hidden = matches === 0;
     empty.hidden = matches !== 0;
     more.hidden = !result.hasMore;
-    more.textContent = `Show ${Math.min(PAGE_SIZE, Math.max(0, matches - offset - shown))} more works`;
+    const remaining = Math.min(PAGE_SIZE, Math.max(0, matches - offset - shown));
+    more.textContent = `Show ${remaining} more ${remaining === 1 ? 'work' : 'works'}`;
     explorer.dataset.studioDensity = density;
     for (const button of densityButtons) button.setAttribute('aria-pressed', String(button.dataset.studioDensityButton === density));
-    savedToggle.setAttribute('aria-pressed', String(savedOnly));
     const emptyHeading = empty.querySelector('strong');
     const emptyText = empty.querySelector('p');
-    if (emptyHeading) emptyHeading.textContent = savedOnly && saved.size === 0 ? 'Your saved collection starts here.' : 'No matching works.';
-    if (emptyText) emptyText.textContent = savedOnly && saved.size === 0 ? 'Save a work with its bookmark button, then return here. Saved works stay on this browser.' : 'Try a broader search or clear the filters to explore the collection.';
+    if (!matches) {
+      if (noSaved) {
+        emptyHeading.textContent = 'Start your own collection';
+        emptyText.textContent = storageAvailable
+          ? 'Select the bookmark on any work to save it in this browser.'
+          : 'Bookmark works to see them here. Browser storage is unavailable, so saves only last on this page.';
+      } else if (onlySaved) {
+        emptyHeading.textContent = 'No saved works in this view';
+        emptyText.textContent = spatial ? 'None of your saved works are available in AR or VR.' : 'Bookmark a work in this collection to see it here.';
+      } else {
+        emptyHeading.textContent = savedOnly ? 'No matching saved works' : 'No matching works';
+        emptyText.textContent = 'Try fewer words or remove a filter to see more works.';
+      }
+      emptyReset.textContent = noSaved || onlySaved ? (spatial ? 'Browse AR / VR' : 'Browse all works') : 'Clear filters';
+    }
     explorer.dispatchEvent(new CustomEvent('atrium:collection-rendered', { bubbles: true }));
   }
 
-  function update() { window.clearTimeout(timer); limit = PAGE_SIZE; offset = 0; render(); }
+  function update() {
+    window.clearTimeout(timer);
+    limit = PAGE_SIZE;
+    offset = 0;
+    // When editing a pinned toolbar, show the first match instead of leaving
+    // the visitor partway down the new results. Leave Back and Show more alone.
+    if (explorer.getBoundingClientRect().top < 0 && form.getBoundingClientRect().top >= 0) {
+      explorer.scrollIntoView({ block: 'start', behavior: 'instant' });
+    }
+    render();
+  }
   search.addEventListener('input', () => { renderRequest += 1; window.clearTimeout(timer); timer = window.setTimeout(update, 120); });
   search.addEventListener('search', update);
-  for (const select of [...filters, makerControl.select, sortControl.select]) select.addEventListener('change', update);
+  for (const select of [...filters, maker, sort]) select.addEventListener('change', update);
   for (const button of densityButtons) button.addEventListener('click', () => { density = button.dataset.studioDensityButton; render(); });
   savedToggle.addEventListener('click', () => { savedOnly = !savedOnly; update(); });
   more.addEventListener('click', () => { if (!lastRenderFailed) limit += PAGE_SIZE; render(); });
@@ -518,10 +540,9 @@ async function initializeExplorer(explorer) {
   form.addEventListener('reset', event => {
     event.preventDefault();
     search.value = '';
-    for (const select of [...filters, makerControl.select]) select.value = '';
-    sortControl.select.value = DEFAULT_COLLECTION_SORT;
-    density = 'grid';
-    savedOnly = false;
+    for (const select of [...filters, maker]) select.value = '';
+    // Keep display preferences and the saved collection when clearing a search.
+    if (document.activeElement === clearFilters) filterToggle.focus();
     if (hasWorldCollectionFilter(location.search)) {
       const params = clearWorldCollectionFilter(location.search);
       history.replaceState(history.state, '', `${location.pathname}${params.size ? `?${params}` : ''}${location.hash}`);
@@ -533,7 +554,13 @@ async function initializeExplorer(explorer) {
     history.replaceState(history.state, '', `${location.pathname}${params.size ? `?${params}` : ''}${location.hash}`);
     update();
   });
-  explorer.querySelector('[data-v3-empty-reset]')?.addEventListener('click', () => { form.reset(); search.focus(); });
+  emptyReset.addEventListener('click', () => {
+    const browseAll = savedOnly && (!saved.size || clearFilters.hidden);
+    if (browseAll) savedOnly = false;
+    const focus = !browseAll && search.value.trim() ? search : filterToggle;
+    form.reset();
+    focus.focus();
+  });
   window.addEventListener('popstate', () => { window.clearTimeout(timer); readURL(); render(false); });
   explorers.push({ refreshSaved() { if (savedOnly) render(false); } });
   const retiredWing = readURL();
@@ -542,84 +569,6 @@ async function initializeExplorer(explorer) {
 
 for (const explorer of document.querySelectorAll('[data-studio-explorer]')) initializeExplorer(explorer);
 updateSavedUI();
-
-function initializeGlobalSearch() {
-  const dialog = document.createElement('dialog');
-  dialog.className = 'studio-search-dialog';
-  dialog.dataset.studioSearchDialog = '';
-  dialog.setAttribute('aria-labelledby', 'studio-search-title');
-  const heading = document.createElement('h2');
-  heading.id = 'studio-search-title';
-  heading.textContent = 'Search the collection';
-  const close = document.createElement('button');
-  close.type = 'button';
-  close.className = 'studio-search-close';
-  close.setAttribute('aria-label', 'Close search');
-  close.textContent = '×';
-  const form = document.createElement('form');
-  form.className = 'studio-search-form';
-  form.action = '/collection/';
-  form.method = 'get';
-  const label = document.createElement('label');
-  label.className = 'v3-sr-only';
-  label.htmlFor = 'studio-global-search';
-  label.textContent = 'Search works, makers and places';
-  const input = document.createElement('input');
-  input.type = 'search';
-  input.name = 'q';
-  input.id = 'studio-global-search';
-  input.placeholder = 'Works, makers, places…';
-  input.autocomplete = 'off';
-  const submit = document.createElement('button');
-  submit.type = 'submit';
-  submit.textContent = 'Search';
-  const hint = document.createElement('p');
-  hint.className = 'studio-search-hint';
-  hint.textContent = 'Search titles, artists, places and materials. Press Esc to close.';
-  form.append(label, input, submit);
-  dialog.append(close, heading, form, hint);
-  document.body.append(dialog);
-  let previousFocus = null;
-  function open() {
-    if (dialog.open) { input.focus(); return; }
-    previousFocus = document.activeElement;
-    input.value = document.querySelector('[data-v3-search]')?.value || new URLSearchParams(location.search).get('q') || '';
-    dialog.showModal();
-    input.focus();
-    input.select();
-  }
-  close.addEventListener('click', () => dialog.close());
-  dialog.addEventListener('keydown', event => {
-    if (event.key !== 'Escape') return;
-    event.preventDefault();
-    event.stopPropagation();
-    dialog.close();
-  });
-  dialog.addEventListener('close', () => { if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus(); });
-  dialog.addEventListener('click', event => {
-    if (event.target !== dialog) return;
-    const rect = dialog.getBoundingClientRect();
-    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
-  });
-  form.addEventListener('submit', event => {
-    event.preventDefault();
-    const destination = new URL('/collection/', location.origin);
-    if (input.value.trim()) destination.searchParams.set('q', input.value.trim());
-    location.assign(destination.href);
-  });
-  document.addEventListener('click', event => {
-    if (event.target instanceof Element && event.target.closest('[data-studio-search]')) { event.preventDefault(); open(); }
-  });
-  document.addEventListener('keydown', event => {
-    if (event.repeat || event.altKey) return;
-    const command = (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k';
-    const typing = event.target instanceof Element && Boolean(event.target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"]'));
-    if (command || (event.key === '/' && !event.metaKey && !event.ctrlKey && !typing && !document.querySelector('dialog[open]'))) {
-      event.preventDefault();
-      open();
-    }
-  });
-}
 
 initializeGlobalSearch();
 

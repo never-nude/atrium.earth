@@ -16,10 +16,11 @@ test('both layouts deliver Carbon before scripts run, without a date or URL over
   assert.doesNotMatch(source('scripts/museum-head.js'), /atriumPalette|['"]palette['"]|DateTimeFormat/);
 });
 
-test('study 10 uses solid Carbon surfaces with one contrasting accent', () => {
+test('study 10 uses solid Carbon surfaces with yellow actions and lavender links', () => {
   assert.equal(color('--v3-void'), '#070708');
   assert.equal(color('--atrium-gallery'), '#1B1C20');
-  assert.equal(color('--v3-signal'), '#D5FA51');
+  assert.equal(color('--v3-signal'), '#FBE062');
+  assert.equal(color('--v3-lavender'), '#B9A7FF');
   assert.match(css, /--atrium-stage:\s*var\(--atrium-gallery\);/);
   assert.doesNotMatch(css, /gradient\(/i);
 });
@@ -29,7 +30,7 @@ test('text and controls are readable on both Carbon surfaces', () => {
     .map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)
     .reduce((sum, v, i) => sum + v * [.2126, .7152, .0722][i], 0);
   for (const surface of ['--v3-void', '--atrium-gallery']) {
-    for (const key of ['--v3-ink', '--v3-muted', '--v3-signal']) {
+    for (const key of ['--v3-ink', '--v3-muted', '--v3-signal', '--v3-lavender']) {
       assert((luminance(key) + .05) / (luminance(surface) + .05) >= 4.5, key + ' on ' + surface);
     }
   }

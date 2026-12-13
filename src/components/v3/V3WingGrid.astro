@@ -7,7 +7,7 @@ type Props = { compact?: boolean; summaries?: WingSummary[] };
 const { compact = false, summaries = wingSummaries } = Astro.props;
 ---
 
-<div class:list={['v3-wings-grid', { 'v3-wings-grid--compact': compact }]}>
+<div class:list={['v3-wings-grid', compact ? 'v3-wings-grid--compact' : 'wing-directory']}>
   {summaries.map(({ wing, count, featured }, index) => (
     <a class="v3-wing-card v3-reveal" href={withBase(wingRoute(wing.id))} style={'--wing-accent:'+wingAccent(wing.id)}>
       {featured && (
@@ -24,7 +24,7 @@ const { compact = false, summaries = wingSummaries } = Astro.props;
       )}
       <span class="v3-wing-card__number" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
       <span class="v3-wing-card__copy">
-        <span class="v3-kicker">{count} {count === 1 ? 'work' : 'works'}</span>
+        <span class="v3-kicker">{count.toLocaleString('en-US')} {count === 1 ? 'work' : 'works'}</span>
         <strong>{wing.name}</strong>
         <span class="v3-wing-card__blurb">{wing.blurb}</span>
         <span class="v3-wing-card__link">Enter wing <i aria-hidden="true">↗</i></span>
@@ -32,3 +32,34 @@ const { compact = false, summaries = wingSummaries } = Astro.props;
     </a>
   ))}
 </div>
+
+<style>
+  .wing-directory {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: clamp(14px, 1.7vw, 30px);
+  }
+  .wing-directory .v3-wing-card { border-inline-start: 0; border-top: 2px solid var(--wing-accent); padding-top: 8px; }
+  .wing-directory .v3-wing-card::after { content: none; }
+  .wing-directory .v3-wing-card__number { top: 14px; left: 0; }
+  .wing-directory .v3-wing-card__image { aspect-ratio: 1 / 1.12; }
+  .wing-directory .v3-wing-card__copy { grid-template-rows: auto auto 1fr auto; padding: 14px 0 0; }
+  .wing-directory .v3-kicker { color: var(--v3-muted); }
+  .wing-directory .v3-wing-card__copy strong { margin-top: 8px; font-size: clamp(24px, 2.2vw, 34px); }
+  .wing-directory .v3-wing-card__blurb { font-size: 14px; margin-top: 12px; }
+  .wing-directory .v3-wing-card__link { margin-top: 14px; border: 0; padding-top: 0; font-size: 13px; letter-spacing: 0; text-transform: none; }
+  .wing-directory .v3-wing-card__link i { font-style: normal; }
+  @media (max-width: 1120px) {
+    .wing-directory { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 32px; }
+    .wing-directory .v3-wing-card { grid-template-columns: 32% minmax(0, 1fr); grid-template-rows: 1fr; gap: 18px; }
+    .wing-directory .v3-wing-card__image { align-self: center; aspect-ratio: 4 / 5; }
+    .wing-directory .v3-wing-card__image img { padding: 0; }
+    .wing-directory .v3-wing-card__copy { padding: 6px 0 0; }
+    .wing-directory .v3-wing-card__blurb { font-size: 13px; margin-top: 8px; }
+    .wing-directory .v3-wing-card__link { margin-top: 8px; }
+  }
+  @media (max-width: 800px) {
+    .wing-directory { grid-template-columns: 1fr; }
+    .wing-directory .v3-wing-card { grid-template-columns: min(32%, 154px) minmax(0, 1fr); }
+    .wing-directory .v3-wing-card__image { max-height: 174px; }
+  }
+</style>

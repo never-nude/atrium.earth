@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { browserDeadline, runBoundedBrowserCase } from './lib/browser-check-runner.mjs';
+import { browserDeadline, runBoundedBrowserCase, WEBKIT_CLEANUP_TIMEOUT_MS } from './lib/browser-check-runner.mjs';
 
 class FakeClock {
   now = 0;
@@ -195,4 +195,25 @@ test('browserDeadline reports the timed-out phase and clears its timer without a
   assert.equal(calls, 1);
   assert.equal(clock.pending.size, 0);
   assert.equal(clock.cleared.length, 1);
+});
+
+test('WebKit has time to drain routes before a 30-second browser close', async () => {
+  const clock = new FakeClock();
+  const result = { problems: [] };
+  const delay = ms => new Promise(resolve => clock.timers.setTimer(resolve, ms));
+  const completed = runBoundedBrowserCase({
+    id: 'webkit-gallery', result, timers: clock.timers, log: silent, checkpoint: silent,
+    cleanupTimeout: WEBKIT_CLEANUP_TIMEOUT_MS,
+    run: phase => phase('gallery', silent),
+    cleanup: async phase => {
+      await phase('route cleanup', () => delay(5_200));
+      await phase('browser process close', () => delay(30_100));
+    },
+    forceKill() { assert.fail('Browser should finish closing within its deadline.'); },
+    hardKill() { assert.fail('No hard kill expected.'); },
+  });
+  await clock.advance(35_300);
+  await completed;
+  assert.equal(result.status, 'passed');
+  assert.equal(clock.pending.size, 0);
 });

@@ -28,7 +28,6 @@ async function enhanceJourney() {
     link.hidden = !item;
     if (!item) continue;
     link.href = item.href;
-    link.setAttribute('aria-label',`${direction === 'next' ? 'Next' : 'Previous'} in this selection: ${item.title}`);
     const title = link.querySelector('i');
     if (title) title.textContent = item.title;
   }

@@ -41,7 +41,7 @@ const { title } = Astro.props;
   .museum-photo-top button, .museum-photo-replace { min-height: 44px; background: transparent; border: 0; padding: 0; color: inherit; font-size: 12px; }
   .museum-photo-top button span { margin-right: 8px; }
   .museum-photo-layout { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 24px; padding: 0 24px 24px; }
-  .museum-photo-frame { display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 160px; background: #090e18; border: 1px solid rgba(247,245,239,.1); }
+  .museum-photo-frame { display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 160px; background: var(--gallery-edge); border: 1px solid var(--spatial-line); }
   .museum-photo-image { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
   .museum-photo-image img { display: block; width: 100%; height: 100%; max-height: 70dvh; object-fit: contain; }
   .museum-photo-controls { min-width: 0; }
@@ -50,13 +50,13 @@ const { title } = Astro.props;
   fieldset { border: 0; padding: 0; margin: 22px 0 14px; min-width: 0; }
   legend { padding: 0; margin-bottom: 9px; font-size: 11px; color: var(--spatial-muted, #c9c6bd); }
   .museum-photo-positions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-  .museum-photo-positions button { min-height: 44px; padding: 6px; border: 1px solid rgba(247,245,239,.25); border-radius: 3px; background: transparent; color: inherit; font-size: 11px; }
+  .museum-photo-positions button { min-height: 44px; padding: 6px; border: 1px solid var(--v3-line-strong); border-radius: 3px; background: transparent; color: inherit; font-size: 11px; }
   .museum-photo-positions button[aria-pressed="true"] { border-color: var(--spatial-accent, #eccf7a); color: var(--spatial-accent, #eccf7a); }
   button:disabled { opacity: .45; cursor: wait; }
   .museum-photo-status { margin: 0 0 14px; }
   .museum-photo-actions { display: grid; gap: 8px; }
-  .museum-photo-actions button, .museum-photo-actions a { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border: 1px solid var(--spatial-accent, #eccf7a); border-radius: 3px; background: var(--spatial-accent, #eccf7a); color: #0e1626; text-decoration: none; font-size: 12px; font-weight: 500; }
-  .museum-photo-actions button:not([hidden]) + a { background: transparent; color: var(--spatial-ink, #f7f5ef); border-color: rgba(247,245,239,.25); }
+  .museum-photo-actions button, .museum-photo-actions a { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border: 1px solid var(--spatial-accent, #eccf7a); border-radius: 3px; background: var(--spatial-accent, #eccf7a); color: var(--v3-void); text-decoration: none; font-size: 12px; font-weight: 500; }
+  .museum-photo-actions button:not([hidden]) + a { background: transparent; color: var(--spatial-ink, #f7f5ef); border-color: var(--v3-line-strong); }
   .museum-photo-replace { margin-top: 5px; text-decoration: underline; text-underline-offset: 4px; }
   .museum-photo-private { margin: 2px 0 0; font-size: 10px; line-height: 1.5; color: var(--spatial-muted, #c9c6bd); }
   button:focus-visible, a:focus-visible { outline: 2px solid var(--spatial-accent, #eccf7a); outline-offset: 3px; }

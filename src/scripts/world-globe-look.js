@@ -1,14 +1,14 @@
 // The sculpted look of the signature globe.
 //
 // The earth is treated as an object in a vitrine: land cast in low relief,
-// a dark lacquered sea, one warm key light at two
-// o'clock and a violet rim, matching the way Atrium lights its sculpture.
+// a dark lacquered sea, one warm key light at two o'clock and an accent rim.
 // Each documented origin is a real point of light with a hairline beam.
 //
 // Everything is derived at run time from the bundled Natural Earth land mask.
 // The relief is a stylised emboss of the coastline; they are
 // not terrain or bathymetry.
 import * as THREE from 'three';
+import { fallbackPalette } from '../lib/gallery-palette.mjs';
 import { RELIEF_SLOPE_RANGE, approach, bakeRelief, lightMetrics, softenMask } from '../lib/world-globe-relief.mjs';
 
 // Coast resolution: 2,048 texels around the equator on large high-density stages, half that elsewhere.
@@ -158,7 +158,7 @@ const SURFACE_FRAGMENT = /* glsl */`
 
     vec3 colour = mix(sea, raised, land);
 
-    // The coast itself: a gilded edge in the light, violet in the shadow.
+    // A gilded coastline that softens toward the shadow.
     float coast = (1.0 - smoothstep(0.0, 1.0, abs(cover - 0.5) / (edge * 1.8))) * uHasLand;
     colour += mix(uRimColor * 0.30, uGild, smoothstep(0.08, 0.7, key)) * coast * 0.16;
 
@@ -408,11 +408,11 @@ function rasteriseLand(polygons, width) {
  * Builds the sculpted globe inside an existing scene. The caller keeps the
  * renderer, camera, gestures and DOM; this only owns what is drawn.
  */
-export function createGlobeLook({ scene, earth, camera, places }) {
+export function createGlobeLook({ scene, earth, camera, places, palette = fallbackPalette }) {
   const owned = new Set();
   const own = resource => { owned.add(resource); return resource; };
-  const gold = glowColour('#e9d17e');
-  const violet = glowColour('#c9a5ff');
+  const accent = glowColour(palette.accent);
+  const highlight = glowColour(palette.text);
 
   // Until the land is baked: no cover, no shelf, level ground.
   const blank = own(new THREE.DataTexture(new Uint8Array([0, 0, 128, 128]), 1, 1, THREE.RGBAFormat));
@@ -420,10 +420,10 @@ export function createGlobeLook({ scene, earth, camera, places }) {
   const surfaceUniforms = {
     uCoast: { value: blank }, uRelief: { value: blank },
     uKey: { value: KEY_DIRECTION }, uRim: { value: RIM_DIRECTION },
-    uSea: { value: colour('#070c18') }, uSeaLit: { value: colour('#15213a') },
-    uLand: { value: colour('#3b465f') }, uGild: { value: colour('#f1dc9a') },
-    uKeyColor: { value: colour('#fff2d6') }, uRimColor: { value: colour('#c9a5ff') },
-    uAmbient: { value: colour('#3b3a52') }, uInk: { value: colour('#f5f2e9') },
+    uSea: { value: colour(palette.ground).multiplyScalar(0.62) }, uSeaLit: { value: colour(palette.surface) },
+    uLand: { value: colour(palette.light).lerp(colour(palette.secondary), 0.09) }, uGild: { value: colour(palette.accent) },
+    uKeyColor: { value: colour(palette.text) }, uRimColor: { value: colour(palette.accent) },
+    uAmbient: { value: colour(palette.light) }, uInk: { value: colour(palette.text) },
     uHasLand: { value: 0 }, uExposure: { value: 1 }, uDetail: { value: 1 },
   };
   const surface = new THREE.Mesh(own(new THREE.SphereGeometry(1, 96, 64)),
@@ -434,7 +434,7 @@ export function createGlobeLook({ scene, earth, camera, places }) {
   const haloUniforms = {
     uStrength: { value: 0 }, uStage: { value: new THREE.Vector2(3, 3) },
     uKey: { value: new THREE.Vector2(KEY_DIRECTION.x, KEY_DIRECTION.y).normalize() },
-    uWarm: { value: glowColour('#f4dfae') }, uCool: { value: violet },
+    uWarm: { value: highlight }, uCool: { value: accent },
   };
   // Only a band around the silhouette is rasterised. It starts a little inside the limb,
   // so the glow meets the sphere without a gap.
@@ -457,7 +457,7 @@ export function createGlobeLook({ scene, earth, camera, places }) {
   starGeometry.setAttribute('position', new THREE.BufferAttribute(starPosition, 3));
   starGeometry.setAttribute('aSize', new THREE.BufferAttribute(starSize, 1));
   starGeometry.setAttribute('aAlpha', new THREE.BufferAttribute(starAlpha, 1));
-  const starUniforms = { uPixelRatio: { value: 1 }, uStrength: { value: 0 }, uColor: { value: glowColour('#f1e6c8') } };
+  const starUniforms = { uPixelRatio: { value: 1 }, uStrength: { value: 0 }, uColor: { value: glowColour(palette.muted) } };
   const stars = new THREE.Points(starGeometry, own(new THREE.ShaderMaterial({ uniforms: starUniforms, vertexShader: STAR_VERTEX, fragmentShader: STAR_FRAGMENT, ...additive })));
   stars.frustumCulled = false; stars.renderOrder = -1; stars.visible = false;
   earth.add(stars);
@@ -490,7 +490,7 @@ export function createGlobeLook({ scene, earth, camera, places }) {
   lightGeometry.setAttribute('aTint', lightTint);
   const shared = { uPixelRatio: { value: 1 }, uScale: { value: 1 }, uTime: { value: 0 } };
   const lightUniforms = cores => ({
-    ...shared, uCores: { value: cores }, uGold: { value: gold }, uHot: { value: glowColour('#fff6d8') }, uChosen: { value: violet },
+    ...shared, uCores: { value: cores }, uGold: { value: accent }, uHot: { value: highlight }, uChosen: { value: highlight },
   });
   // Glow first, then every core on top, so crowded regions stay countable.
   const glows = new THREE.Points(lightGeometry, own(new THREE.ShaderMaterial({ uniforms: lightUniforms(0), vertexShader: LIGHT_VERTEX, fragmentShader: LIGHT_FRAGMENT, depthTest: false, ...additive })));
@@ -519,12 +519,12 @@ export function createGlobeLook({ scene, earth, camera, places }) {
   beamGeometry.setAttribute('aGlow', beamGlows);
   beamGeometry.setAttribute('aTint', beamTints);
   beamGeometry.setIndex(new THREE.BufferAttribute(beamIndex, 1));
-  const beamUniforms = { uResolution: { value: new THREE.Vector2(1, 1) }, uWidth: { value: 1.2 }, uGold: { value: gold }, uChosen: { value: violet } };
+  const beamUniforms = { uResolution: { value: new THREE.Vector2(1, 1) }, uWidth: { value: 1.2 }, uGold: { value: accent }, uChosen: { value: highlight } };
   const beams = new THREE.Mesh(beamGeometry, own(new THREE.ShaderMaterial({ uniforms: beamUniforms, vertexShader: BEAM_VERTEX, fragmentShader: BEAM_FRAGMENT, side: THREE.DoubleSide, ...additive })));
   beams.frustumCulled = false; beams.renderOrder = 3; beams.visible = false;
   earth.add(beams);
 
-  const ringUniforms = { uColor: { value: violet }, uTime: { value: 0 }, uPulse: { value: 0 }, uPresence: { value: 0 } };
+  const ringUniforms = { uColor: { value: highlight }, uTime: { value: 0 }, uPulse: { value: 0 }, uPresence: { value: 0 } };
   const ring = new THREE.Mesh(own(new THREE.PlaneGeometry(1, 1)),
     own(new THREE.ShaderMaterial({ uniforms: ringUniforms, vertexShader: RING_VERTEX, fragmentShader: RING_FRAGMENT, side: THREE.DoubleSide, ...additive })));
   ring.renderOrder = 2; ring.visible = false;
@@ -604,7 +604,7 @@ export function createGlobeLook({ scene, earth, camera, places }) {
       show();
     },
 
-    /** `countFor(id)` is the number of works; the chosen place turns violet and gains a ring. */
+    /** `countFor(id)` is the number of works. Highlight the chosen place with a ring. */
     setLights(countFor, selectedId) {
       const next = index.has(selectedId) ? index.get(selectedId) : -1;
       if (next !== chosen) {

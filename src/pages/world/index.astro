@@ -3,5 +3,108 @@ import V3Layout from '../../layouts/v3/V3Layout.astro';
 import WorldSignature from '../../components/WorldSignature.astro';
 ---
 <V3Layout title="World map" description="Explore sculpture through documented places and dates. Turn the globe, choose a place and discover works across time.">
-  <WorldSignature />
+  <WorldSignature>
+    <nav slot="navigation" class="world-shortcuts" aria-label="World map filters">
+      <button type="button" data-open-places>Choose a place <span aria-hidden="true">↓</span></button>
+      <button type="button" data-open-dates>Set dates <span aria-hidden="true">↓</span></button>
+    </nav>
+  </WorldSignature>
 </V3Layout>
+
+<script>
+  // Skip the individual map lights when navigating by keyboard.
+  const explorer = document.querySelector('[data-world-explorer]');
+  function openFilter(button: string, field: string) {
+    const target = explorer?.querySelector<HTMLElement>(field);
+    const disclosure = target?.closest('details');
+    if (!target || !disclosure) return;
+    explorer?.querySelector(button)?.addEventListener('click', () => {
+      disclosure.open = true;
+      disclosure.scrollIntoView({ block: 'center', behavior: 'instant' });
+      target.focus({ preventScroll: true });
+      if (target instanceof HTMLInputElement) target.select();
+    });
+  }
+  openFilter('[data-open-places]', 'select[data-world-place]');
+  openFilter('[data-open-dates]', '[data-world-date-from]');
+</script>
+
+<style>
+  .world-shortcuts { display: flex; gap: 8px; flex: none; }
+  :global(html:not(.v3-js)) .world-shortcuts { display: none; }
+  .world-shortcuts button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 12px;
+    min-height: 44px; padding: 8px 14px; color: var(--v3-ink); font: 500 13px/1.3 var(--v3-sans);
+    background: transparent; border: 1px solid var(--v3-line-strong); border-radius: 7px; cursor: pointer;
+  }
+  .world-shortcuts span { color: var(--v3-signal); }
+  .world-shortcuts button:hover { background: var(--v3-well); border-color: var(--v3-signal); }
+  @media (max-width: 760px) {
+    .world-shortcuts { margin-top: 12px; }
+    .world-shortcuts button { padding: 8px 12px; gap: 8px; }
+  }
+</style>
+
+<style is:global>
+  /* Only the full map has the filter shortcuts and extra room for the timeline. */
+  .world-page[data-world-signature]:not([data-world-compact]) {
+    /* The site already reserves the sticky header and a 22px gap when scrolling. */
+    &:not(:fullscreen) .world-observatory { scroll-margin-top: -14px; }
+    .world-selection { scroll-margin-top: 0; }
+    .world-map-caption { margin-bottom: 10px; }
+    .world-view-controls [data-world-zoom-in], .world-view-controls [data-world-zoom-out] { font-size: 18px; padding: 6px; }
+    .world-place-list button:focus-visible, .world-work-list a:focus-visible { outline-offset: -2px; }
+    .world-place-list button:is(:focus-visible, :hover, [aria-pressed="true"]) { background: var(--v3-well); border-radius: 5px; }
+    .world-time-range input:focus-visible { outline-offset: -2px; }
+    .world-time-range input:focus-visible::-webkit-slider-thumb { background: linear-gradient(var(--v3-signal) 0 0) center/22px 34px no-repeat; }
+    .world-time-range input:focus-visible::-moz-range-thumb { background: linear-gradient(var(--v3-signal) 0 0) center/22px 34px no-repeat; }
+    .world-time-ticks { margin-top: 5px; }
+    .world-time-foot { flex-wrap: wrap; gap: 8px 24px; }
+    .world-time-foot > p { max-width: 55ch; flex: 1 1 32ch; }
+    .world-exact summary { gap: 10px; color: var(--v3-signal); font-size: 14px; cursor: pointer; list-style: none; }
+    .world-exact summary::-webkit-details-marker { display: none; }
+    .world-exact summary::after { content: ''; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
+    .world-exact[open] summary::after { transform: translateY(2px) rotate(225deg); }
+    .world-exact[open] { width: 100%; }
+    .world-exact form { display: grid; grid-template-columns: repeat(2, minmax(0, 170px)) max-content; padding-block: 0 4px; }
+    .world-exact input { width: 100%; min-width: 0; }
+    .world-exact form > p { grid-column: 1 / -1; }
+    .world-time-heading [data-world-period] { text-wrap: balance; }
+    &[data-result-count="0"] .world-see-all { display: none; }
+    @media (max-width: 1023px) {
+      &[data-world-mode="map"] .world-viewport .world-map-toolbar { position: relative; }
+      &[data-world-selection-open="true"] .world-coverage { display: none; }
+      .world-selection { margin-top: 14px; padding-top: 18px; }
+      .world-selection-heading { margin-bottom: 12px; }
+      .world-place-select select, .world-exact input { font-size: 16px; }
+    }
+    @media (min-width: 761px) and (max-width: 1023px) {
+      &[data-world-mode="globe"][data-world-selection-open="false"] .world-viewport { padding-bottom: 22px; }
+    }
+    @media (max-width: 760px) {
+      &[data-world-mode="map"] .world-globe { min-height: 0; height: clamp(184px, 58vw, 416px); }
+      .world-coverage { margin-bottom: 14px; }
+      .world-exact { width: 100%; }
+      .world-selection-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; }
+      .world-selection-heading > div { display: contents; }
+      .world-selection-heading [data-world-result-count] { grid-area: 2 / 1 / 3 / -1; margin: 0; }
+      .world-work-list { gap: 14px; }
+      .world-work-list .world-work { flex-basis: clamp(120px, 38vw, 166px); gap: 10px; }
+      .world-work-list .world-work img { width: 100%; height: clamp(130px, 40vw, 160px); }
+    }
+    @media (max-width: 530px) {
+      .world-exact form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .world-exact button { grid-column: 1 / -1; }
+      .world-time-heading { align-items: start; gap: 6px; }
+      .world-time-heading [data-world-period] { font-size: 19px; }
+      .world-time-heading > span { min-height: 18px; flex: none; }
+    }
+    @media (max-width: 370px) {
+      #world-title { font-size: 30px; }
+      .world-time-ticks span:nth-child(2), .world-time-ticks span:nth-child(3) { display: none; }
+      .world-time-heading > div { display: contents; }
+      .world-time-heading { display: grid; grid-template-columns: 1fr auto; }
+      .world-time-heading [data-world-period] { grid-area: 2 / 1 / 3 / -1; }
+    }
+  }
+</style>

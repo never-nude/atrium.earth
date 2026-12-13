@@ -1,3 +1,4 @@
+import { artworkPreviewPath } from './artwork-preview.mjs';
 import rawCatalog from '../data/catalog.json';
 import rawPreviews from '../data/previews.json';
 import rawImagePreviews from '../data/image-previews.json' with { type: 'json' };
@@ -422,13 +423,13 @@ function parseYearRange(raw: RawWork): { start: number | null; end: number | nul
   const text = clean(raw.year);
   if (yearSort === null) return { start: null, end: null };
 
-  const bceRange = text.match(/(\d{1,4})\s*[-–]\s*(\d{1,4})\s*BCE/i);
+  const bceRange = text.match(/(\d{1,4})\s*[-–]\s*(\d{1,4})\s*BCE?\b/i);
   if (bceRange) {
     return { start: -Number(bceRange[1]), end: -Number(bceRange[2]) };
   }
 
   const ceRange = text.match(/(\d{3,4})\s*[-–]\s*(\d{2,4})/);
-  if (ceRange && !/BCE/i.test(text)) {
+  if (ceRange && !/BCE?\b/i.test(text)) {
     const start = Number(ceRange[1]);
     let end = Number(ceRange[2]);
     if (end < 100 && start >= 1000) end += Math.floor(start / 100) * 100;
@@ -723,7 +724,7 @@ function normalize(raw: RawWork, fallbackIndex: number): Work {
     tags: [...new Set(tags)],
     relatedWorks: [],
     posterImage: imagePreview?.url || `/previews/posters/${raw.slug}/poster.svg`,
-    thumbnailImage: renderSet.has(raw.slug) ? `/previews/renders/${raw.slug}/thumb.webp?preview=alpha2` : `/previews/posters/${raw.slug}/poster.svg`,
+    thumbnailImage: renderSet.has(raw.slug) ? artworkPreviewPath(raw.slug) : `/previews/posters/${raw.slug}/poster.svg`,
     modelGlb,
     modelBytes: inlinePreview?.bytes,
     interactiveModelGlb,

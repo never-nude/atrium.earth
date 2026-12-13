@@ -66,7 +66,7 @@ for (const mode of ['collection', 'ar-vr']) {
     const cards = (html.match(/\bdata-v3-card(?=[\s>])/g) || []).length;
     assert.equal(cards, Math.min(COLLECTION_PAGE_SIZE, count - (page - 1) * COLLECTION_PAGE_SIZE), `${path} bounded SSR`);
     const paths = [...html.matchAll(/<article\b[^>]*\bdata-v3-card(?=[\s>])[^>]*>\s*<a href="([^"]+)"/g)].map(([, href]) => href);
-    assert.deepEqual(paths, works.slice((page - 1) * COLLECTION_PAGE_SIZE, page * COLLECTION_PAGE_SIZE).map(work => `/works/${work.slug}/`), `${path} is in the default artwork date order`);
+    assert.deepEqual(paths, works.slice((page - 1) * COLLECTION_PAGE_SIZE, page * COLLECTION_PAGE_SIZE).map(work => `/works/${work.slug}/`), `${path} is in the default gallery order`);
     assert.equal(/rel="prev"/.test(html), page > 1, `${path} previous page`);
     assert.equal(/rel="next"/.test(html), page < pages, `${path} next page`);
     assert.match(html, new RegExp(`rel="canonical" href="https://atrium\\.earth/${mode}/"`));

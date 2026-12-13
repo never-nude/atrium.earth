@@ -1,33 +1,75 @@
 ---
 import V3Layout from '../../layouts/v3/V3Layout.astro';
+import './gallery.css';
 import { withBase } from '../../lib/urls';
 ---
 
 <V3Layout title="3D galleries" description="Explore sculpture at documented physical scale, on screen and in AR or VR." immersive mainElement="div">
   <link slot="head" rel="stylesheet" href={withBase('/spatial-museum/assets/index-CFkfrrIZ.css')} />
-  <div id="museum-root"></div>
+  <h1 class="v3-sr-only" id="gallery-heading">3D galleries</h1>
+  <div id="museum-root" data-works={withBase('/works/')}></div>
   <noscript><p>Enable JavaScript to explore the 3D galleries, or <a href={withBase('/collection/')}>browse the collection</a>.</p></noscript>
   <script is:inline type="module" crossorigin src="/spatial-museum/assets/index-Ctt1-TjS.js?gallery=8ff1fc51c241"></script>
-</V3Layout>
+  <script>
+    // The separate gallery runtime replaces its canvas and panels as rooms change.
+    const root = document.querySelector<HTMLElement>('#museum-root')!;
+    const heading = document.getElementById('gallery-heading')!;
+    let worksOpen = false;
+    const syncControls = () => {
+      if (root.querySelector('h1')) heading.remove();
+      else if (!heading.isConnected) root.before(heading);
+      // The drawer autofocuses search before the runtime saves its return target.
+      const dialog = root.querySelector('[role="dialog"]');
+      if (worksOpen && !dialog && document.activeElement === document.body) {
+        root.querySelector<HTMLElement>('.library-trigger')?.focus({ preventScroll: true });
+      }
+      worksOpen = !!dialog?.classList.contains('collection-drawer');
+      const stage = root.querySelector<HTMLElement>('.gallery-canvas');
+      const canvas = stage?.querySelector('canvas');
+      if (stage && canvas) {
+        stage.removeAttribute('tabindex');
+        stage.setAttribute('role', 'group');
+        canvas.tabIndex = stage.closest('.is-intro') ? -1 : 0;
+      }
+      const fullscreen = root.querySelector<HTMLButtonElement>('.fullscreen-button');
+      if (fullscreen) {
+        fullscreen.hidden = !document.fullscreenEnabled;
+        fullscreen.title = document.fullscreenElement ? 'Exit full screen' : 'Enter full screen';
+        fullscreen.setAttribute('aria-label', fullscreen.title);
+      }
+      // Use the controls' complete visible names, including the room and artist.
+      const current = root.querySelector<HTMLElement>('.route-current');
+      if (current) {
+        const room = current.querySelector('span')?.textContent;
+        const wing = current.querySelector('small')?.textContent;
+        current.setAttribute('aria-label', `${wing} ${room}. Open this wing in the map`);
+      }
+      for (const card of root.querySelectorAll('.wing-card[aria-label], .collection-card[aria-label], .room-card[aria-label]')) {
+        card.removeAttribute('aria-label');
+        card.querySelector('img')?.setAttribute('alt', '');
+      }
+      const panel = root.querySelector<HTMLElement>('.work-panel');
+      if (panel) panel.tabIndex = 0;
+      // Keep artwork records in the same local preview or staged version.
+      for (const link of root.querySelectorAll<HTMLAnchorElement>('a[href^="https://atrium.earth/works/"]')) {
+        link.href = link.href.replace('https://atrium.earth/works/', root.dataset.works!);
+      }
+    };
+    new MutationObserver(syncControls).observe(root, { childList: true, subtree: true });
+    document.addEventListener('fullscreenchange', syncControls);
+    syncControls();
 
-<style is:global>
-  body:has(#museum-root) { display:flex; flex-direction:column; height:100dvh; }
-  body:has(#museum-root) > [data-v3-header] { flex-shrink:0; }
-  body:has(#museum-root) > #main { flex:1; min-height:0; }
-  #museum-root, #museum-root .museum-shell { width:100%; height:100%; }
-  #museum-root .museum-shell { color:#292c28; }
-  #museum-root .museum-shell:fullscreen, #museum-root .museum-shell:xr-overlay { height:100dvh; }
-  #museum-root .museum-header { gap:12px; }
-  #museum-root .museum-header > .brand { display:none; }
-  #museum-root .header-actions { margin-left:auto; }
-  #museum-root :is(button,input,select,textarea) { font-family:var(--v3-sans); }
-  #museum-root :where(.room-selector,.library-trigger,.icon-button,.xr-trigger,.enter-button,.fullscreen-button,.next-work,.panel-close,.route-map,.xr-mode-button,.xr-copy-link,.retry-work,.load-warning,.scene-error button) {
-    min-height:44px; border:1px solid var(--v3-line-strong); border-radius:8px; color:var(--v3-ink);
-    background:var(--v3-void); font-size:12px; font-weight:600; letter-spacing:0;
-  }
-  #museum-root :is(.xr-trigger,.enter-button) { background:var(--v3-signal); border-color:var(--v3-signal); color:var(--v3-void); }
-  #museum-root :is(.xr-trigger,.enter-button):hover { background:var(--atrium-hover); }
-  #museum-root :is(.room-selector svg,.library-trigger small) { color:var(--v3-muted); }
-  #museum-root .museum-modal :is(.eyebrow,.directory-count,.wing-card-heading small,.wing-card-heading span,.wing-card-subtitle) { color:#475143; }
-  #museum-root .museum-modal > p { color:#475143; }
-</style>
+    root.addEventListener('keydown', event => {
+      if (!(event.target instanceof Element)) return;
+      // Scroll a focused label without moving the camera behind it.
+      if (event.target.closest('.work-panel') && event.key.startsWith('Arrow')) event.stopPropagation();
+      if (event.key !== 'Escape') return;
+      // Dismiss only the top layer, keeping the previous work selected.
+      const close = root.querySelector<HTMLButtonElement>('[role="dialog"] :is(.panel-close, .drawer-head .icon-button)');
+      if (close) {
+        event.stopPropagation();
+        close.click();
+      }
+    });
+  </script>
+</V3Layout>

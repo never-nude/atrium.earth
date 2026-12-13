@@ -7,7 +7,7 @@ import sharp from 'sharp';
 import { serveBrowserChecks } from './serve-browser-checks.mjs';
 import { readBrowserModel } from './lib/browser-model-relay.mjs';
 import { requestCdnResource } from './lib/cdn-http2-request.mjs';
-import { browserDeadline, runBoundedBrowserCase, BROWSER_CLEANUP_TIMEOUT_MS, BROWSER_SUITE_TIMEOUT_MS } from './lib/browser-check-runner.mjs';
+import { browserDeadline, runBoundedBrowserCase, BROWSER_CLEANUP_TIMEOUT_MS, WEBKIT_CLEANUP_TIMEOUT_MS, BROWSER_SUITE_TIMEOUT_MS } from './lib/browser-check-runner.mjs';
 import { INTERACTIVE_PREVIEW_LIMIT, MODEL_SIZE_DISCLOSURE_THRESHOLD, isWithinInitialPreviewBudget, isWithinInteractivePreviewBudget } from '../src/lib/viewer-preview.mjs';
 import { firstViewFor } from '../src/lib/first-view-models.mjs';
 import catalog from '../src/data/catalog.json' with { type: 'json' };
@@ -482,6 +482,14 @@ async function checkArtworkFullscreen(page, viewer, canvas) {
   if (await canvas.evaluate(element => getComputedStyle(element).touchAction) !== 'none') {
     throw new Error('Artwork full screen is missing free sculpture handling');
   }
+  if (!await viewer.evaluate(element => {
+    const stage = getComputedStyle(element.querySelector('[data-stage]'));
+    const backdrop = getComputedStyle(element);
+    const swatch = getComputedStyle(document.documentElement).getPropertyValue('--atrium-stage').trim();
+    const gallery = 'rgb(' + swatch.slice(1).match(/../g).map(hex => parseInt(hex, 16)).join(', ') + ')';
+    return stage.backgroundImage === 'none' && stage.backgroundColor === 'rgba(0, 0, 0, 0)'
+      && backdrop.backgroundImage === 'none' && backdrop.backgroundColor === gallery;
+  })) throw new Error('Full screen must retain the gallery palette behind the sculpture');
   if (phone && !await viewer.evaluate(element => {
     const background = [...document.querySelectorAll('[data-viewer-background]')];
     return element.hasAttribute('data-viewer-expanded') && background.some(node => node.matches('header'))
@@ -525,9 +533,7 @@ async function check(engine, viewport, route, motion = 'reduce') {
   };
   await runBoundedBrowserCase({
     id, result, checkpoint,
-    // Give WebKit's 30-second Playwright shutdown fallback time to finish
-    // before the case's separate force-kill reserve begins.
-    cleanupTimeout: engine.name() === 'webkit' ? 35_000 : BROWSER_CLEANUP_TIMEOUT_MS,
+    cleanupTimeout: engine.name() === 'webkit' ? WEBKIT_CLEANUP_TIMEOUT_MS : BROWSER_CLEANUP_TIMEOUT_MS,
     run: async (phase, isRunning) => {
       await phase('launch browser server', async () => {
         const launched = await engine.launchServer();

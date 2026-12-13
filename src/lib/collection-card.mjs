@@ -42,7 +42,7 @@ export function createCollectionCard(document, data, { spatial = false } = {}) {
     const spatialLink = document.createElement('a');
     spatialLink.className = 'v3-card__spatial-link';
     spatialLink.setAttribute('href', `${href}#ar-vr`);
-    spatialLink.setAttribute('aria-label', `View ${data.title} in AR or VR — ${data.spatialLabel}`);
+    spatialLink.setAttribute('aria-label', `View in AR / VR — ${data.title} — ${data.spatialLabel}`);
     spatialLink.append(document.createTextNode('View in AR / VR '));
     const arrow = document.createElement('span');
     arrow.setAttribute('aria-hidden', 'true');
