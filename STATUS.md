@@ -14,6 +14,12 @@ README describes the Astro sculpture museum. Inspect current source and deployme
 
 README.md was inspected for project context (observed blob `512ea6af19a98afa7d6e0b28e9ddf1dc7ce5f345`). Its existing statements are not new runtime verification.
 
+### 2026-12-13 — Figure studies, source review
+
+This Codex session on the owner's Mac is preparing 50 three-dimensional figure studies on `codex/figure-turns-20261213` from `1615f567`. The request covers 27 publishers. Twenty-five models have CC BY terms. The 12 CC BY-NC and 13 CC BY-NC-SA records need individual license review before any display. Treat the wing prefixes, captions and viewing suggestions as provisional until the source models have been inspected.
+
+The request validator, the existing catalog UID and slug checks, and seven local tests for the source batch and permission helpers passed. Next, verify the authenticated downloads and assess each model from multiple angles before any intake. No catalog, CDN, or production changes are part of this source review. Issue #109 continues to govern release coordination.
+
 ### 2026-12-13 — Museum collections, 150 works
 
 The owner assigned the Codex session on this Mac to coordinate this release under issue #109. Branch `codex/museum-4000-20261213` starts at `9912daa7`. Batch `museum-4000-20261213` takes the public collection from 3,853 to 4,003. Newest contains the full import. Three additions join The Other Kingdom. The existing 3,905 records, including 52 hidden records, and the rotating featured selection are unchanged.
