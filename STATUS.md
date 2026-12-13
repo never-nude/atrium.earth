@@ -14,6 +14,14 @@ README describes the Astro sculpture museum. Inspect current source and deployme
 
 README.md was inspected for project context (observed blob `512ea6af19a98afa7d6e0b28e9ddf1dc7ce5f345`). Its existing statements are not new runtime verification.
 
+### 2026-12-13 — Museum collections, 150 works
+
+The owner assigned the Codex session on this Mac to coordinate this release under issue #109. Branch `codex/museum-4000-20261213` starts at `9912daa7`. Batch `museum-4000-20261213` takes the public collection from 3,853 to 4,003. Newest contains the full import. Three additions join The Other Kingdom. The existing 3,905 records, including 52 hidden records, and the rotating featured selection are unchanged.
+
+All 150 self-contained GLBs retain the source bytes and materials. The 1,200 paired view comparisons matched. The private Drive archive verified 1,119,334,380 bytes of originals in 12 packages, plus the recovery map, signed receipt ledger and two review archives. No source files have been offloaded.
+
+Local checks passed for the test suite, production build, all 150 work pages, license links, both thumbnail formats, Newest order, desktop and mobile viewer samples, collection window, image delivery and gallery markup. The Pages build totaled 989,099,783 bytes. Next, verify the staged models against their production addresses, merge only the reviewed branch, and verify Pages before any local offload.
+
 ### 2026-12-10 — 100 works from Britain and Ireland
 
 The acquisition branch is `codex/britain-ireland-100-20261210`, based on `bfb2d7737`. The batch includes the Achavanich Beaker, Our Lady of Clonfert, the Beverley Crozier, the Llandaff War Memorial, and other works with documented connections to Britain and Ireland. All 100 are filed in the Europe wing, with five also added to existing exhibitions. Newest includes the full batch.
