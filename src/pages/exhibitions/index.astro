@@ -1,6 +1,7 @@
 ---
 import V3Layout from '../../layouts/v3/V3Layout.astro';
 import { exhibitionFeaturedWork, v3ExhibitionRoute } from '../../lib/v3';
+import { curatedVisitFor } from '../../lib/curated-visit.ts';
 import { currentProgramme } from '../../lib/programme';
 import { withBase } from '../../lib/urls';
 const { exhibitions, focus, focusIntro } = currentProgramme;
@@ -12,25 +13,62 @@ const { exhibitions, focus, focusIntro } = currentProgramme;
   image={exhibitionFeaturedWork(focus).thumbnailImage}
 >
   <header class="v3-page-hero">
-    <p class="v3-kicker">Curated exhibitions / {String(exhibitions.length).padStart(2, '0')}</p>
-    <h1 class="v3-display">Works in context.<br /><em>Questions to consider.</em></h1>
-    <p>Each exhibition brings a focused group of works together around a shared subject. Follow the sequence or open any work for its full record and 3D view.</p>
-    <p class="v3-weekly-focus" style={`--ex-accent:${focus.accent}`}><span>Featured exhibition · {focus.title}</span>{focusIntro}</p>
+    <p class="v3-kicker">Museum programme · {exhibitions.length} exhibitions</p>
+    <h1 class="v3-display">Exhibitions</h1>
+    <p>Follow a theme through the collection. Start at the beginning or jump to any work.</p>
   </header>
 
-  <section class="v3-exlist" style="margin: 0 var(--v3-pad) 140px;" aria-label="Current exhibitions">
-    {exhibitions.map((exhibition) => {
+  <section class="v3-exlist" aria-label="Current exhibitions">
+    {exhibitions.map((exhibition, index) => {
       const spotlight = exhibitionFeaturedWork(exhibition);
-      return <a class="v3-exrow" href={withBase(v3ExhibitionRoute(exhibition))} style={`--ex-accent:${exhibition.accent}`} data-exhibition={exhibition.slug} data-featured-work={spotlight.slug}>
-        <span class="v3-exrow__no">{exhibition.number}</span>
-        <div>
-          <p class="v3-exrow__kicker">{exhibition.slug === focus.slug && <span>Featured · </span>}{exhibition.kicker}</p>
-          <h3>{exhibition.title}</h3>
+      const featured = exhibition.slug === focus.slug;
+      const visit = curatedVisitFor(exhibition);
+      return <a class:list={['v3-exrow', { 'v3-exrow--featured': featured }]} href={withBase(v3ExhibitionRoute(exhibition))} style={`--ex-accent:${exhibition.accent}`} data-exhibition={exhibition.slug} data-featured-work={spotlight.slug}>
+        <span class="v3-exrow__img v3-float"><img src={withBase(spotlight.thumbnailImage)} alt="" width="240" height="300" loading={index < 2 ? 'eager' : 'lazy'} decoding="async" /></span>
+        <div class="v3-exrow__label">
+          <p class="v3-exrow__kicker">{featured ? 'Featured exhibition' : exhibition.kicker}</p>
+          <h2>{exhibition.title}</h2>
+          <span class="v3-exrow__count">{exhibition.works.length} works{exhibition.comparisons?.length ? ` · ${exhibition.comparisons.length} pairings` : ''}{visit && ` · ${visit.durationMinutes}-minute visit`}</span>
         </div>
-        <p class="v3-exrow__summary">{exhibition.summary}</p>
-        <span class="v3-exrow__img v3-float"><img src={withBase(spotlight.thumbnailImage)} alt="" width="240" height="300" loading="lazy" decoding="async" /></span>
-        <b aria-hidden="true">↗</b>
+        <p class="v3-exrow__summary">{featured ? focusIntro : exhibition.summary}</p>
+        <b aria-hidden="true">→</b>
       </a>;
     })}
   </section>
 </V3Layout>
+
+<style>
+  .v3-exlist { margin: 0 var(--v3-pad) 64px; }
+  .v3-exrow {
+    grid-template-columns: clamp(130px, 14vw, 216px) minmax(0, 1fr) minmax(0, 1fr) 24px;
+    min-height: 0;
+    gap: clamp(20px, 3vw, 44px);
+    padding: 12px 16px;
+  }
+  .v3-exrow--featured { background: var(--atrium-stage); }
+  .v3-exrow__img { display: block; width: 100%; aspect-ratio: 1.15; }
+  .v3-exrow__img img { padding: 0; transition: transform .3s ease-out; }
+  .v3-exrow__kicker { font-size: 12px; letter-spacing: .1em; line-height: 1.5; }
+  .v3-exrow h2 { margin: 7px 0; font-size: clamp(24px, 2.4vw, 38px); font-weight: 500; letter-spacing: -.04em; line-height: 1.1; text-wrap: balance; }
+  .v3-exrow__count { color: var(--v3-muted); font-size: 13px; }
+  .v3-exrow__summary { max-width: 51ch; font-size: 15px; line-height: 1.6; }
+  .v3-exrow:is(:hover,:focus-visible) h2 { color: var(--ex-accent); }
+  .v3-exrow:is(:hover,:focus-visible) img { transform: scale(1.04); }
+  @media (max-width: 900px) {
+    .v3-exrow { grid-template-columns: clamp(106px, 23vw, 182px) minmax(0, 1fr) 20px; gap: 8px 18px; padding: 18px 12px; }
+    .v3-exrow__img { grid-row: 1 / 3; aspect-ratio: 1; }
+    .v3-exrow__label { align-self: end; }
+    .v3-exrow__summary { grid-column: 2; align-self: start; display: block; font-size: 14px; }
+    .v3-exrow b { grid-area: 1 / 3 / 3 / 4; }
+  }
+  @media (max-width: 600px) {
+    .v3-exrow { grid-template-columns: 28% minmax(0, 1fr) 16px; gap: 12px; padding: 14px 4px; }
+    .v3-exrow__img { grid-row: auto; aspect-ratio: 4 / 5; }
+    .v3-exrow__label { align-self: center; }
+    .v3-exrow__kicker { letter-spacing: .06em; }
+    .v3-exrow h2 { font-size: clamp(20px, 5.6vw, 27px); }
+    .v3-exrow__summary { display: none; }
+    .v3-exrow--featured .v3-exrow__summary { display: block; grid-column: 1 / -1; padding: 0 12px 4px; }
+    .v3-exrow b { grid-row: 1; font-size: 16px; }
+  }
+</style>

@@ -2,7 +2,7 @@
 import V3CollectionExplorer from '../../components/v3/V3CollectionExplorer.astro';
 import V3Layout from '../../layouts/v3/V3Layout.astro';
 import { collectionCount, featuredWork } from '../../lib/v3';
-import { collectionWorksByDate as works } from '../../lib/collection-data';
+import { collectionOrder as works } from '../../lib/collection-data';
 ---
 
 <V3Layout
@@ -10,10 +10,8 @@ import { collectionWorksByDate as works } from '../../lib/collection-data';
   description={`Search ${collectionCount.toLocaleString('en-US')} sculptures by title, maker, place, period, and material.`}
   image={featuredWork.thumbnailImage}
 >
-  <header class="v3-page-hero v3-discovery-hero">
-    <p class="v3-kicker">The collection / {collectionCount.toLocaleString('en-US')} works</p>
-    <h1 class="v3-display">Explore the collection.</h1>
-    <p>Find a work by title, maker, place or material. Choose AR / VR to explore all compatible models, with reviewed references and unverified display sizes clearly labeled.</p>
+  <header class="v3-page-hero v3-discovery-hero collection-intro">
+    <h1 class="v3-display" data-collection-title>The collection</h1>
   </header>
 
   <section class="v3-collection" aria-label="All works">

@@ -1,25 +1,4 @@
-/* Atrium v3 — "Brighter Vitrine" refinement layer.
-   Loaded after v3.css. To undo everything in this file, delete its single
-   import line in src/layouts/v3/V3Layout.astro (and restore the theme-color meta).
-
-   Intent: keep the night-museum identity, but lift the hall from near-black to a
-   deep slate that sits just under the thumbnails' baked backdrop (#15243a), raise
-   text contrast one step, and strip the glassy pills back to quiet type. */
-
-:root {
-  --v3-void: #0e1626;            /* was #070a10 — page ground, just below the render bake */
-  --v3-well: #172438;            /* was #0c1424 — inputs and raised surfaces */
-  --v3-ink: #f7f5ef;
-  --v3-muted: #c9c6bd;           /* was #a9a79f */
-  --v3-faint: #a3a099;           /* was #83827b */
-  --v3-line: rgba(247, 245, 239, 0.16);
-  --v3-line-strong: rgba(247, 245, 239, 0.42);
-  --v3-signal: #eccf7a;          /* brass, a touch warmer against the lighter ground */
-  --v3-chrome: rgba(14, 22, 38, 0.72);      /* floating controls */
-  --v3-chrome-solid: rgba(17, 26, 44, 0.97); /* sheets and menus */
-  --v3-veil: 14, 22, 38;                     /* rgb triplet for hero/stage fades */
-}
-
+/* Shared layout and typography refinements. V3Layout provides the palette. */
 html { background: var(--v3-void); }
 body { background: var(--v3-void); }
 ::selection { background: var(--v3-signal); }
@@ -31,21 +10,11 @@ body { background: var(--v3-void); }
 .v3-manifesto .v3-editorial { color: #e4e1d8; }
 .v3-kicker { color: var(--v3-muted); }
 
-/* ——— Header: plain type, no glass pill ——— */
-.v3-header.is-compact,
-.v3-header.is-hidden:focus-within { background: rgba(var(--v3-veil), .82); backdrop-filter: blur(14px); }
-.v3-nav { gap: clamp(22px, 2.6vw, 40px); padding: 0; border: 0; border-radius: 0; background: transparent; backdrop-filter: none; }
-.v3-nav a { color: rgba(247, 245, 239, .78); font-size: max(var(--atrium-text-floor, 0px), .72rem); }
-.v3-nav a:hover, .v3-nav a[aria-current="page"] { color: var(--v3-ink); }
-.v3-nav a[aria-current="page"]::after { bottom: -7px; }
-.v3-brand em { color: var(--v3-faint); }
 
 /* ——— Hero: fewer layers, one title ——— */
-.v3-hero { background: radial-gradient(90% 70% at 62% 40%, var(--v3-glow) 0%, var(--v3-void) 78%); }
+.v3-hero { background: var(--v3-void); }
 .v3-hero__veil {
-  background:
-    linear-gradient(90deg, rgba(var(--v3-veil), .86) 0%, rgba(var(--v3-veil), .48) 32%, transparent 56%),
-    linear-gradient(0deg, rgba(var(--v3-veil), .7), transparent 36%);
+  background: none;
 }
 .v3-hero__lede { color: rgba(247, 245, 239, .8); }
 .v3-hero__object { color: rgba(247, 245, 239, .7); }
@@ -56,7 +25,7 @@ body { background: var(--v3-void); }
    no split: the object has the full width of the stage and the title, copy,
    and actions follow it in normal flow, as they do on phones. ——— */
 @media (min-width: 801px) {
-  .v3-hero { height: auto; min-height: 0; display: block; padding-bottom: clamp(56px, 7vh, 96px); background: radial-gradient(60% 55% at 50% 34%, var(--v3-glow) 0%, var(--v3-void) 72%); }
+  .v3-hero { height: auto; min-height: 0; display: block; padding-bottom: clamp(56px, 7vh, 96px); background: var(--v3-void); }
   .v3-hero__viewer { position: relative; inset: auto; height: clamp(460px, 66vh, 800px); }
   .v3-hero__veil { display: none; }
   .v3-hero__copy { position: relative; inset: auto; width: auto; max-width: var(--v3-max); margin: 24px auto 0; padding: 0 var(--v3-pad); }
@@ -88,7 +57,7 @@ body { background: var(--v3-void); }
 .v3-button { border-color: rgba(247, 245, 239, .3); }
 .v3-button--ghost { color: var(--v3-ink); background: rgba(var(--v3-veil), .4); backdrop-filter: blur(10px); }
 .v3-button--ghost:hover { border-color: var(--v3-ink); }
-.v3-button--light, .v3-random__button, .v3-empty button, .v3-exhero a { color: #0b1220; }
+.v3-button--light, .v3-random__button, .v3-empty button, .v3-exhero a { color: var(--v3-void); }
 
 /* ——— Rhythm: sections breathe without stranding the visitor in empty ground ——— */
 .v3-section { padding: clamp(80px, 9.5vw, 150px) var(--v3-pad); }
@@ -124,20 +93,18 @@ body { background: var(--v3-void); }
 .v3-filter-row label span, .v3-filter-row p { color: var(--v3-muted); }
 
 /* ——— Work page: the stage keeps its pool of light, the chrome quiets down ——— */
-.v3-object-stage { background: radial-gradient(85% 70% at 55% 42%, var(--v3-glow), #0b1220 82%); }
-.v3-object-stage::after { background: linear-gradient(0deg, rgba(var(--v3-veil), .78), transparent 34%); }
+.v3-object-stage { background: var(--v3-void); }
+.v3-object-stage::after { background: none; }
 .v3-object-title .v3-kicker { color: rgba(247, 245, 239, .68); }
 .v3-object-title p:last-child { color: rgba(247, 245, 239, .74); }
 .v3-object-about summary,
 .immersive-light summary,
 .stage-activate,
-.immersive-tools,
-.v3-menu summary { background: var(--v3-chrome); border-color: rgba(247, 245, 239, .26); }
+.immersive-tools { background: var(--v3-chrome); border-color: rgba(247, 245, 239, .26); }
 .v3-object-nav a { background: var(--v3-chrome); }
 .v3-object-nav span { border-color: rgba(247, 245, 239, .3); }
 .v3-object-about > div,
-.immersive-light__panel,
-.v3-menu nav { background: var(--v3-chrome-solid); }
+.immersive-light__panel { background: var(--v3-chrome-solid); }
 .v3-object-scroll { color: rgba(247, 245, 239, .58); }
 /* Read the complete record in the page instead of covering the sculpture. */
 .v3-object-record-link { position: absolute; z-index: 30; top: 98px; right: var(--v3-pad); display: flex; align-items: center; justify-content: space-between; gap: 32px; min-width: 110px; padding: 11px 15px; color: var(--v3-ink); background: var(--v3-chrome); border: 1px solid rgba(247, 245, 239, .26); border-radius: 999px; backdrop-filter: blur(14px); font-size: max(var(--atrium-text-floor, 0px), .64rem); font-weight: 600; letter-spacing: .1em; text-decoration: none; text-transform: uppercase; }
@@ -165,8 +132,8 @@ body { background: var(--v3-void); }
 .immersive-texture__label button:hover:not(:disabled) { color: var(--v3-ink); }
 .immersive-texture__label button:focus-visible { outline: 2px solid var(--v3-signal); outline-offset: 4px; }
 .immersive-texture__label button:disabled { opacity: .4; cursor: default; }
-.model-stage { background: radial-gradient(100% 70% at 50% 12%, var(--v3-glow), var(--v3-void) 80%); }
-.viewer--immersive:fullscreen, .viewer--immersive:fullscreen .model-stage { background: var(--v3-void); }
+.model-stage { background: transparent; }
+.viewer--immersive:fullscreen, .viewer--immersive:fullscreen .model-stage { background: transparent; }
 .v3-facts dd, .v3-object-about dd { color: var(--v3-ink); }
 .v3-object-rooms > a span, .v3-object-rooms > a i { color: var(--v3-muted); }
 
@@ -175,15 +142,13 @@ body { background: var(--v3-void); }
 .v3-footer nav a { color: var(--v3-muted); }
 
 @media (max-width: 800px) {
-  .v3-menu summary { background: var(--v3-chrome); border-color: rgba(247, 245, 239, .26); }
-  .v3-menu summary i, .v3-menu summary i::after { background: var(--v3-ink); }
   .v3-object-nav a { background: var(--v3-chrome); }
   .v3-object-record-link { top: 80px; }
 }
 
 /* Mobile work pages: sculpture, controls, then its label and navigation in flow. */
 @media (max-width: 800px) {
-  .v3-object-stage { height: auto; min-height: 0; padding: 72px 0 32px; overflow: visible; background: radial-gradient(110% 60% at 50% 24%, var(--v3-glow), var(--v3-void) 78%); }
+  .v3-object-stage { height: auto; min-height: 0; padding: 72px 0 32px; overflow: visible; background: var(--v3-void); }
   .v3-object-stage::after { display: none; }
   .v3-object-stage > .viewer:not(:fullscreen) { position: relative; inset: auto; display: grid; gap: 12px; height: auto; min-height: 0; }
   .v3-object-stage > .viewer:not(:fullscreen) .model-stage { height: clamp(320px, 54svh, 520px); min-height: 0; }
@@ -209,7 +174,7 @@ body { background: var(--v3-void); }
 @media (max-width: 800px) {
   /* Phones: stack the hero instead of layering it. The object gets the upper
      screen to itself; the title and actions follow in normal flow beneath it. */
-  .v3-hero { height: auto; min-height: 0; display: flex; flex-direction: column; background: radial-gradient(120% 60% at 50% 28%, var(--v3-glow) 0%, var(--v3-void) 72%); }
+  .v3-hero { height: auto; min-height: 0; display: flex; flex-direction: column; background: var(--v3-void); }
   .v3-hero__viewer { position: relative; inset: auto; height: 58svh; min-height: 380px; max-height: 560px; }
   .v3-hero__veil { display: none; }
   .v3-hero__copy { position: relative; inset: auto; width: auto; margin-top: 24px; padding: 0 var(--v3-pad); }
@@ -227,7 +192,7 @@ body { background: var(--v3-void); }
   min-height: 0;
   padding: 84px var(--v3-pad) clamp(56px, 7vw, 96px);
   overflow: visible;
-  background: radial-gradient(70% 55% at 50% 28%, var(--v3-glow), var(--v3-void) 78%);
+  background: var(--v3-void);
 }
 .v3-exhero__viewer {
   width: 100%;

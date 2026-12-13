@@ -1,0 +1,132 @@
+---
+type Props = {
+  kind: 'period' | 'work' | 'pairing' | 'tradition';
+  entries: { id: string; title: string; count?: number }[];
+};
+const { kind, entries } = Astro.props;
+const number = (n: number) => String(n).padStart(2, '0');
+---
+
+<details class="visit-index" data-visit-index>
+  <summary>
+    <span class="visit-index__location">
+      <span data-position>{entries.length} {kind}s</span>
+      <span data-name></span>
+    </span>
+    <span class="visit-index__prompt">Jump to a {kind}
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>
+    </span>
+  </summary>
+  <nav aria-label={`Choose a ${kind}`}>
+    {entries.map(({id, title, count}, index) => (
+      <a href={`#${id}`}>
+        <span>{number(index + 1)}</span>
+        <span>{title}</span>
+        {count !== undefined && <span>{count.toLocaleString('en-US')} {count === 1 ? 'work' : 'works'}</span>}
+      </a>
+    ))}
+  </nav>
+</details>
+
+<script>
+  for (const menu of document.querySelectorAll<HTMLDetailsElement>('[data-visit-index]')) {
+    const links = [...menu.querySelectorAll('a')];
+    const sections = links.map(link => document.getElementById(link.hash.slice(1)));
+    const trigger = menu.querySelector('summary')!;
+    const position = menu.querySelector('[data-position]')!;
+    const title = menu.querySelector('[data-name]')!;
+    let current = -1;
+
+    function indicate(index: number) {
+      if (index === current) return;
+      links[current]?.removeAttribute('aria-current');
+      current = index;
+      links[current].setAttribute('aria-current', 'location');
+      position.textContent = `${current + 1} / ${links.length}`;
+      title.textContent = links[current].children[1].textContent;
+    }
+
+    // The first section still visible below the two sticky headers is current.
+    if ('IntersectionObserver' in window) {
+      indicate(0);
+      const visible = new Set<Element>();
+      const observer = new IntersectionObserver(entries => {
+        for (const { target, isIntersecting } of entries) {
+          if (isIntersecting) visible.add(target);
+          else visible.delete(target);
+        }
+        const index = sections.findIndex(section => section && visible.has(section));
+        if (index >= 0) indicate(index);
+      }, { rootMargin: '-148px 0px 0px 0px' });
+      sections.forEach(section => section && observer.observe(section));
+    }
+    menu.addEventListener('toggle', () => {
+      if (!menu.open) return;
+      const panel = menu.querySelector('nav')!;
+      if (current >= 0) panel.scrollTop = links[current].offsetTop - panel.clientHeight / 2;
+      if (panel.getBoundingClientRect().bottom > window.innerHeight) {
+        menu.scrollIntoView({ block: 'start' });
+      }
+    });
+    menu.addEventListener('click', event => {
+      if (event.target instanceof Element && event.target.closest('a')) menu.open = false;
+    });
+    menu.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && menu.open) {
+        menu.open = false;
+        trigger.focus({preventScroll: true});
+      }
+    });
+    document.addEventListener('pointerdown', event => {
+      if (menu.open && !menu.contains(event.target as Node)) menu.open = false;
+    });
+    document.addEventListener('focusin', event => {
+      // WebKit can focus the ancestor <main> on pointer-down, before the link click.
+      const target = event.target;
+      if (menu.open && target instanceof Element && !menu.contains(target) && !target.contains(menu)) menu.open = false;
+    });
+  }
+</script>
+
+<style>
+  .visit-index {
+    position: relative;
+    z-index: 28;
+    margin-bottom: 24px;
+    color: var(--v3-ink);
+    background: var(--v3-void);
+    border-block: 1px solid var(--v3-line);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+  :global(.v3-js) .visit-index { position: sticky; top: var(--studio-header-height); }
+  summary, .visit-index__location, .visit-index__prompt { display: flex; align-items: center; gap: 12px; }
+  summary { min-height: 48px; justify-content: space-between; cursor: pointer; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  .visit-index__location { min-width: 0; color: var(--v3-muted); }
+  [data-position], .visit-index__prompt { flex: none; }
+  [data-position] { color: var(--visit-accent); }
+  [data-name] { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .visit-index__prompt { font-weight: 500; gap: 8px; }
+  summary:hover .visit-index__prompt, .visit-index[open] .visit-index__prompt { color: var(--visit-accent); }
+  .visit-index[open] svg { transform: rotate(180deg); }
+  nav {
+    max-height: min(45svh, 390px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 6px;
+    background: var(--studio-panel);
+    border: 1px solid var(--v3-line-strong);
+    border-radius: 8px;
+  }
+  :global(.v3-js) nav { position: absolute; right: 0; width: min(100%, 480px); box-shadow: 0 20px 50px #0005; }
+  a { display: flex; align-items: baseline; gap: 14px; padding: 12px; min-height: 44px; line-height: 1.5; text-decoration: none; border-radius: 5px; }
+  a span:first-child, a span:nth-child(3) { flex: none; color: var(--v3-muted); }
+  a span:nth-child(3) { margin-left: auto; }
+  a:hover, a:focus-visible { background: var(--v3-well); outline-offset: -2px; }
+  a[aria-current], a[aria-current] span:first-child { color: var(--visit-accent); }
+  @media (max-width: 480px) {
+    .visit-index { font-size: 12px; }
+    .visit-index__location { gap: 8px; }
+  }
+</style>

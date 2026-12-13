@@ -17,6 +17,14 @@ export function selectHomepageWorks({ programme, reviewed, previews, date, roomW
     reserve(pair.a);
     reserve(pair.b);
   }
+
+  // Pick the latest arrivals before reserving works for optional sections.
+  const newest = [];
+  for (const work of newestWorks) {
+    if (reserve(work)) newest.push(work);
+    if (newest.length === 4) break;
+  }
+
   const teasers = programme.exhibitions.filter(exhibition => exhibition.slug !== programme.focus.slug)
     .slice(0, 2)
     .map(exhibition => ({ exhibition, work: reserve(exhibitionLeadForDate(exhibition, reviewedSlugs, previews, date, used)) }));
@@ -31,10 +39,5 @@ export function selectHomepageWorks({ programme, reviewed, previews, date, roomW
       date, `wing:${wing.id}`,
     )),
   }));
-  const newest = [];
-  for (const work of newestWorks) {
-    if (reserve(work)) newest.push(work);
-    if (newest.length === 4) break;
-  }
   return { lead, pair, teasers, roomWork, spatialWork, wingCards, newest, usedSlugs: [...used] };
 }

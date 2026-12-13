@@ -1,0 +1,369 @@
+/* Artwork records and original scans. The picture stays in view as the label opens. */
+#sculpture { padding: 0; }
+#sculpture .viewer-start { justify-content: center; }
+#sculpture .model-stage:focus-visible { outline: 2px solid var(--v3-signal); }
+#sculpture .model-stage:focus-visible .viewer-gesture-hint { display: none; }
+#sculpture .model-stage:focus-visible ~ .viewer-keyboard-instructions {
+  z-index: 9;
+  inset: 12px 12px auto;
+  width: fit-content;
+  height: auto;
+  max-width: min(52ch, 90%);
+  margin: auto;
+  padding: 8px 12px;
+  border-radius: 6px;
+  clip-path: none;
+  white-space: normal;
+  background: var(--v3-chrome);
+  color: var(--v3-ink);
+  font-size: 13px;
+}
+@media (min-width: 900px) {
+  html:not(.studio-peek) .work-stage {
+    --viewer-backdrop: var(--atrium-stage);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(370px, 38vw, 620px);
+    background: var(--v3-void);
+  }
+  .work-journey:not([hidden]) ~ .work-stage { --journey-height: 57px; }
+  #sculpture.work-stage > .viewer:not(:fullscreen):not([data-viewer-expanded]) {
+    position: sticky;
+    top: var(--studio-header-height);
+    align-self: start;
+    height: clamp(500px, calc(100svh - var(--studio-header-height) - var(--journey-height, 0px)), 960px);
+    background: var(--viewer-backdrop);
+  }
+  .work-stage > .viewer:not([data-viewer-state]) .model-stage { margin-block: 32px; }
+  #sculpture .v3-object-title {
+    padding: clamp(32px, 9svh, 108px) var(--v3-pad) 40px clamp(28px, 3.2vw, 55px);
+    border-left: 1px solid var(--v3-line);
+  }
+}
+.work-stage .v3-object-title {
+  display: block;
+  min-width: 0;
+  margin: 0;
+  padding-block: 16px 30px;
+  overflow-wrap: anywhere;
+}
+.work-stage h1 {
+  max-width: 23ch;
+  font-size: clamp(28px, 3vw, 48px);
+  line-height: 1.11;
+  letter-spacing: -.04em;
+  text-wrap: pretty;
+}
+.work-title-line, .work-title-line nav, .detail-links, .work-journey {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 10px;
+}
+.work-title-line { margin-bottom: clamp(12px, 1.45vw, 24px); }
+.work-title-line .studio-save--object {
+  position: static;
+  width: auto;
+  min-height: 44px;
+  padding-inline: 12px;
+  font-size: 13px;
+}
+.work-title-line nav { flex-wrap: wrap; justify-content: start; }
+.work-title-line a, .detail-links a, .work-journey a {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+  color: var(--v3-signal);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.work-title-line a + a::before { content: '/'; color: var(--v3-faint); }
+.work-title-line a:hover, .detail-links a:hover, .work-journey a:hover,
+.work-disclosure a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.work-caption { margin-top: 18px; }
+#sculpture .work-caption p {
+  margin: 4px 0;
+  font-size: 14px;
+  color: var(--v3-muted);
+  line-height: 1.55;
+}
+#sculpture .work-caption .work-maker { color: var(--v3-ink); font-size: 16px; }
+.work-record-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+.work-record-actions a {
+  min-height: 44px;
+  min-width: 0;
+  gap: 12px;
+  border-radius: 7px;
+  font-size: 13px;
+}
+.work-record-actions [data-full-detail] {
+  color: var(--v3-void);
+  border-color: var(--v3-signal);
+  background: var(--v3-signal);
+}
+.work-record-actions [data-full-detail]:hover { background: var(--signal-hover); }
+.work-record-actions a:hover { border-color: var(--v3-signal); }
+
+.work-disclosure { margin-top: 24px; border-top: 1px solid var(--v3-line); }
+#sculpture .work-context > p { margin: 20px 0 0; font-size: 15px; line-height: 1.67; }
+#sculpture .work-context .work-context-sources { display: flex; flex-wrap: wrap; gap: 0 16px; margin-top: 8px; }
+.work-context-sources a { display: inline-flex; align-items: center; min-height: 44px; padding-block: 10px; color: var(--v3-muted); font-size: 13px; text-underline-offset: 4px; }
+.work-disclosure > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 56px;
+  list-style: none;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 500;
+}
+.work-disclosure > summary:hover { color: var(--v3-lavender); }
+.work-disclosure > summary::-webkit-details-marker { display: none; }
+.work-disclosure > summary::after { content: '+'; font-size: 22px; font-weight: 400; color: var(--v3-lavender); }
+.work-disclosure[open] > summary::after { content: '−'; }
+.work-disclosure:not([open]) > summary { border-bottom: 1px solid var(--v3-line); }
+.work-disclosure .v3-facts > div { grid-template-columns: 28% minmax(0, 1fr); gap: 16px; padding-block: 13px; }
+.work-disclosure dt { font-size: 12px; letter-spacing: 0; }
+.work-disclosure dd { font-size: 14px; line-height: 1.55; }
+.work-disclosure dd small, .work-disclosure dd .v3-estimate-evidence { display: block; margin-top: 7px; font-size: 13px; }
+.work-disclosure .v3-facts a { text-decoration: underline; text-underline-offset: 4px; }
+.work-disclosure .v3-facts a:hover { color: var(--v3-ink); }
+@media (pointer: coarse), (max-width: 739px) {
+  .work-disclosure .v3-facts a {
+    display: inline-flex; align-items: center; max-width: 100%; min-height: 44px;
+    overflow-wrap: anywhere;
+  }
+  .work-disclosure .v3-facts > div:has(a) { align-items: center; padding-block: 7px; }
+}
+
+/* Controls use the viewer's own bindings for rotation, zoom, mesh and lighting. */
+#sculpture .v3-object-viewer-controls {
+  gap: 4px 12px;
+  margin-inline: var(--v3-pad);
+  padding-block: 10px;
+  justify-content: center;
+}
+#sculpture .immersive-tools:not([hidden]) {
+  display: flex;
+  position: static;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  transform: none;
+  backdrop-filter: none;
+}
+#sculpture .immersive-tools button, #sculpture .work-viewer-settings summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  border-radius: 7px;
+  white-space: nowrap;
+}
+#sculpture .immersive-tools button:not([aria-pressed=true]),
+#sculpture .work-viewer-settings summary {
+  background: var(--v3-well);
+  border: 1px solid var(--v3-line);
+  color: var(--v3-ink);
+}
+#sculpture .immersive-tools button:disabled { color: var(--v3-faint); cursor: default; }
+#sculpture .immersive-tools button:enabled:hover,
+#sculpture .work-viewer-settings summary:hover,
+#sculpture .work-viewer-settings[open] summary { border-color: var(--v3-signal); }
+#sculpture .work-viewer-settings { position: relative; inset: auto; flex: none; }
+#sculpture .work-settings-panel {
+  position: absolute;
+  inset: auto auto calc(100% + 10px) 0;
+  width: min(270px, calc(100vw - 46px));
+  max-height: calc(100dvh - 200px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  gap: 12px;
+  margin: 0;
+  padding: 16px;
+  background: var(--v3-chrome-solid);
+  border: 1px solid var(--v3-line-strong);
+  border-radius: 8px;
+  box-shadow: 0 12px 40px #05091166;
+}
+#sculpture .work-zoom, #sculpture .work-settings-panel label {
+  font-size: 13px;
+  letter-spacing: 0;
+  line-height: 1.45;
+  text-transform: none;
+  font-weight: 500;
+  color: var(--v3-muted);
+}
+.work-zoom { display: flex; align-items: center; gap: 6px; }
+#sculpture .work-zoom button { width: 44px; font-size: 20px; }
+.work-zoom button:first-child { margin-left: auto; }
+#sculpture .work-settings-panel input { height: 28px; }
+#sculpture .work-settings-panel [data-texture-reset] { min-height: 32px; height: 32px; }
+#sculpture .spatial-open { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 500; color: var(--v3-signal); }
+#sculpture .spatial-open:hover { text-decoration: underline; text-underline-offset: 4px; }
+#sculpture .spatial-viewing { text-align: center; }
+#sculpture .spatial-dialog { text-align: left; }
+#sculpture.work-stage .spatial-dimension-badge,
+#sculpture .viewer:is(:fullscreen, [data-viewer-expanded]) .spatial-dimension-badge {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+/* Reserve space even when the controls wrap, so they never cross the canvas. */
+#sculpture .viewer:is(:fullscreen, [data-viewer-expanded]) { display: flex; flex-direction: column; }
+#sculpture .viewer:is(:fullscreen, [data-viewer-expanded]) > .model-stage { flex: 1 1 0; min-height: 0; }
+#sculpture .viewer:is(:fullscreen, [data-viewer-expanded]) > .v3-object-viewer-controls {
+  position: relative;
+  margin-inline: max(10px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-right));
+  padding: 6px 0 max(12px, env(safe-area-inset-bottom));
+  border: 0;
+}
+#sculpture .viewer:is(:fullscreen, [data-viewer-expanded]) .immersive-tools:not([hidden]) {
+  position: static !important;
+}
+#sculpture .viewer:is(:fullscreen, [data-viewer-expanded]) .work-settings-panel {
+  max-height: calc(100dvh - 144px - env(safe-area-inset-bottom));
+}
+@media (min-width: 900px) {
+  #sculpture.work-stage .v3-object-viewer-controls { margin-inline: 24px; border-bottom: 0; }
+}
+@media (max-width: 445px) {
+  #sculpture .immersive-tools button, #sculpture .work-viewer-settings summary {
+    padding-inline: 8px;
+    gap: 5px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 360px) {
+  #sculpture .immersive-tools:not([hidden]) { gap: 3px; }
+  #sculpture .immersive-tools button, #sculpture .work-viewer-settings summary { padding-inline: 5px; }
+  .work-record-actions a { padding-inline: 10px; gap: 8px; }
+}
+
+/* Source navigation and related records. */
+.work-journey {
+  flex-wrap: wrap;
+  padding: 4px var(--v3-pad);
+  background: var(--v3-well);
+  border-bottom: 1px solid var(--v3-line);
+}
+.work-journey p { margin: 0; color: var(--v3-muted); font-size: 13px; }
+.work-journey:not([hidden]) { padding-top: 8px; }
+.v3-object-rooms, .v3-object-related { padding-block: clamp(30px, 3.6vw, 56px); }
+.v3-object-rooms h2, .v3-object-related h2 { margin: 0; font-size: clamp(26px, 2.7vw, 40px); }
+.v3-object-rooms h2, .v3-object-related .v3-section-head { margin-bottom: 24px; }
+.v3-object-rooms > a span { color: var(--ex-accent); font-size: 13px; }
+.v3-object-rooms > a i { font-size: 13px; text-transform: none; letter-spacing: 0; font-weight: 500; }
+.v3-object-rooms > a:last-child { border-bottom: 0; padding-bottom: 0; }
+.work-bottom-nav.v3-object-nav {
+  position: static;
+  display: flex;
+  align-items: stretch;
+  padding: 22px var(--v3-pad) max(24px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--v3-line);
+  gap: 20px;
+  transition: none;
+}
+.work-bottom-nav.v3-object-nav a {
+  min-width: 0;
+  max-width: min(48%, 460px);
+  min-height: 56px;
+  border: 0;
+  padding: 0;
+  color: var(--v3-signal);
+  font-size: 13px;
+}
+.work-bottom-nav a div { min-width: 0; }
+.work-bottom-nav a:last-child { margin-left: auto; text-align: right; }
+.work-bottom-nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.work-bottom-nav.v3-object-nav a i {
+  display: block;
+  max-width: none;
+  margin-top: 3px;
+  opacity: 1;
+  color: var(--v3-ink);
+  font-size: 15px;
+  text-transform: none;
+  transition: none;
+}
+@media (min-width: 701px) and (max-width: 1100px) {
+  .v3-object-related .v3-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .work-bottom-nav.v3-object-nav a { gap: 7px; }
+  .work-bottom-nav.v3-object-nav a i { font-size: 13px; }
+  .work-bottom-nav.v3-object-nav span { width: auto; }
+}
+
+/* Original scan route. Keep the return and source links together on narrow screens. */
+.detail-heading { padding: 6px var(--v3-pad) 16px; border-bottom: 1px solid var(--v3-line); }
+.detail-heading .v3-kicker { color: var(--v3-muted); letter-spacing: .08em; }
+.detail-heading h1 {
+  margin: 5px 0 0;
+  font-size: clamp(20px, 2.1vw, 34px);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -.03em;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 900px) {
+  .detail-heading {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 32px;
+    padding-block: 20px;
+  }
+  .detail-links { display: contents; }
+  .detail-links a:last-child { grid-column: 3; grid-row: 1; }
+  #sculpture.detail-stage > .viewer:not(:fullscreen):not([data-viewer-expanded]) {
+    height: clamp(480px, calc(100svh - var(--studio-header-height) - 130px), 960px);
+  }
+}
+
+@media (min-width: 740px) {
+  #sculpture .v3-object-viewer-controls { justify-content: space-between; }
+}
+
+/* On phones, expand the controls below the picture so changes remain visible. */
+@media (max-width: 739px) {
+  #sculpture .viewer:not(:fullscreen):not([data-viewer-expanded]) .immersive-tools:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+    max-width: 420px;
+    align-items: start;
+  }
+  #sculpture .viewer:not(:fullscreen):not([data-viewer-expanded]) .work-viewer-settings { grid-area: 1 / 1 / 2 / -1; }
+  #sculpture .viewer:not(:fullscreen):not([data-viewer-expanded]) .work-viewer-settings summary {
+    width: calc((100% - 10px) / 3);
+    margin-left: 0;
+    padding: 0;
+  }
+  #sculpture .viewer:not(:fullscreen):not([data-viewer-expanded]) [data-tool-rotate] { grid-area: 1 / 2; z-index: 30; }
+  #sculpture .viewer:not(:fullscreen):not([data-viewer-expanded]) [data-tool-fullscreen] { grid-area: 1 / 3; z-index: 30; }
+  #sculpture .viewer:not(:fullscreen):not([data-viewer-expanded]) .work-settings-panel {
+    position: static;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    align-items: end;
+    width: 100%;
+    max-height: none;
+    padding: 10px 0;
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+  }
+  #sculpture .work-zoom { gap: 4px; }
+  #sculpture .work-zoom button { min-width: 40px; }
+}

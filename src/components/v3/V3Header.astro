@@ -3,49 +3,49 @@ import { withBase } from '../../lib/urls';
 
 type Props = { currentPath: string };
 const { currentPath } = Astro.props;
-const nav = [
-  ['Collection', '/collection/'],
-  ['3D galleries', '/spatial-museum/'],
-  ['Newest', '/newest/'],
-  ['Wings', '/wings/'],
-  ['World map', '/world/'],
-  ['Exhibitions', '/exhibitions/'],
-  ['AR / VR', '/ar-vr/'],
+const primary = [['Collection', '/collection/'], ['Exhibitions', '/exhibitions/']];
+const explore = [
+  ['Newest additions', '/newest/'], ['Museum wings', '/wings/'],
+  ['World map', '/world/'], ['Timeline', '/timeline/'], ['Traditions', '/movements/'],
+  ['3D galleries', '/spatial-museum/'], ['AR / VR', '/ar-vr/'], ['About Atrium', '/about/'],
 ];
-const current = (href: string) => currentPath === href || currentPath.startsWith(href);
+const current = (href: string) => currentPath.startsWith(href) ? 'page' : undefined;
 ---
 
 <header class="v3-header studio-header" data-v3-header>
-  <a class="v3-brand" href={withBase('/')}>
-    <span>Atrium</span><sup>Earth</sup>
-  </a>
-
+  <a class="v3-brand" href={withBase('/')}><span>Atrium</span> <sup>Earth</sup></a>
   <nav class="v3-nav" aria-label="Primary">
-    {nav.map(([label, href]) => (
-      <a href={withBase(href)} aria-current={current(href) ? 'page' : undefined}>{label}</a>
-    ))}
+    {primary.map(([label, href]) => <a href={withBase(href)} aria-current={current(href)}>{label}</a>)}
+    <details class="studio-menu">
+      <summary><span>Explore</span><span>Menu</span></summary>
+      <div>
+        {[...primary, ...explore].map(([label, href]) => <a href={withBase(href)} aria-current={current(href)}>{label}</a>)}
+      </div>
+    </details>
   </nav>
-
   <div class="studio-header__actions">
-    <button type="button" class="studio-search-trigger" data-studio-search aria-label="Search">
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
-      <span>Search</span><kbd aria-hidden="true"></kbd>
-    </button>
-    <a class="studio-saved" href={withBase('/collection/?saved=1')}>Saved <span data-studio-saved-count>0</span></a>
+    <a class="studio-search-trigger" data-studio-search href={withBase('/collection/')} aria-label="Search">
+      <span>Search</span><kbd aria-hidden="true">/</kbd>
+    </a>
+    <a class="studio-saved" href={withBase('/collection/?saved=1')}><span>Saved</span> <span data-studio-saved-count>0</span></a>
   </div>
-
-  <details class="v3-menu">
-    <summary aria-label="Open menu"><span>Menu</span><i aria-hidden="true"></i></summary>
-    <nav aria-label="Mobile primary">
-      {nav.map(([label, href]) => (
-        <a href={withBase(href)} aria-current={current(href) ? 'page' : undefined}>{label}</a>
-      ))}
-      <a href={withBase('/collection/?saved=1')}>Saved works</a>
-      <button type="button" data-studio-search>Search the collection</button>
-    </nav>
-  </details>
 </header>
 
-<style>
-  .studio-search-trigger kbd::before { content: "⌘ K"; }
-</style>
+<script>
+  const menu = document.querySelector<HTMLDetailsElement>('.studio-menu');
+  if (menu) {
+    const dismiss = (event: Event) => {
+      if (menu.open && event.target instanceof Node && !menu.contains(event.target)) menu.open = false;
+    };
+    menu.addEventListener('keydown', event => {
+      if (event.key !== 'Escape') return;
+      menu.open = false;
+      menu.querySelector('summary')?.focus();
+    });
+    document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('focusin', event => {
+      if (event.target instanceof Element && !event.target.contains(menu)) dismiss(event);
+    });
+    window.addEventListener('pagehide', () => { menu.open = false; });
+  }
+</script>

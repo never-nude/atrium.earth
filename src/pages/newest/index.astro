@@ -7,38 +7,42 @@ import { WORK_SORT_OPTIONS } from '../../lib/collection-window.mjs';
 
 const defaultSort = 'newest';
 const latestImport = sortWorks(newestWorks, defaultSort);
-const description = latestImport.length > 1
-  ? `Explore the ${latestImport.length} works in the latest import.`
-  : 'Explore the latest additions to Atrium.';
+const description = 'The latest works to join the Atrium collection.';
 ---
 <V3Layout title="Newest Additions" description={description} image={latestImport[0]?.thumbnailImage}>
-  <section class="v3-page-hero v3-additions-hero" aria-labelledby="additions-title">
+  <header class="v3-page-hero arrivals">
     <div>
-      <p class="v3-kicker">The collection, growing</p>
-      <h1 id="additions-title" class="v3-display">Newest<br />additions.</h1>
-      <p class="v3-editorial">{description}</p>
+      <p class="v3-kicker">{latestImport.length.toLocaleString('en-US')} {latestImport.length === 1 ? 'work' : 'works'}</p>
+      <h1 class="v3-display">Newest additions</h1>
     </div>
-  </section>
-  <div class="v3-additions-sort" hidden data-additions-sort>
-    <label class="studio-sort">
-      <span>Sort</span>
+    <label hidden data-additions-sort>
+      Sort by
       <select>
         {WORK_SORT_OPTIONS.map(([value, label]) => <option value={value} selected={value === defaultSort}>{label}</option>)}
       </select>
     </label>
-  </div>
-  {latestImport.length > 0 && (
-    <section class="v3-additions-works" aria-labelledby="recent-works-title">
-      <div class="v3-additions-count">
-        <h2 id="recent-works-title">Latest import</h2>
-      </div>
-      <div class="v3-grid" data-additions-grid>{latestImport.map((work, i) => <V3WorkCard work={work} eager={i < 4} />)}</div>
-    </section>
-  )}
+  </header>
+  <div class="v3-grid arrivals-grid" data-additions-grid>{latestImport.map((work, i) => <V3WorkCard work={work} eager={i < 4} />)}</div>
 </V3Layout>
 
+<style>
+  .arrivals { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 20px; }
+  .arrivals h1 { margin-bottom: 0; }
+  .arrivals label { position: relative; display: flex; align-items: center; gap: 14px; color: var(--v3-muted); font-size: 14px; }
+  .arrivals label::after {
+    content: ''; position: absolute; right: 14px; width: 7px; height: 7px; pointer-events: none;
+    border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg);
+  }
+  .arrivals select { appearance: none; -webkit-appearance: none; height: 44px; min-width: 0; padding: 0 32px 0 12px; border: 1px solid var(--v3-line-strong); border-radius: 7px; background: var(--v3-well); color: var(--v3-ink); cursor: pointer; font-size: 13px; }
+  .arrivals-grid { padding: 0 var(--v3-pad) 60px; }
+  @media (max-width: 480px) {
+    .arrivals label { width: 100%; white-space: nowrap; }
+    .arrivals select { flex: 1; }
+  }
+</style>
+
 <script>
-  import { resolveWorkSort, workCardSortValues, workComparator } from '../../lib/collection-window.mjs';
+  import { workCardSortValues, workComparator } from '../../lib/collection-window.mjs';
 
   const control = document.querySelector<HTMLElement>('[data-additions-sort]');
   const select = control?.querySelector('select');
@@ -47,7 +51,10 @@ const description = latestImport.length > 1
     const works = [...grid.querySelectorAll<HTMLElement>('[data-v3-card]')]
       .map(card => ({ card, ...workCardSortValues(card) }));
     const defaultSort = select.value;
-    const readSort = () => resolveWorkSort(new URLSearchParams(location.search).get('sort'), defaultSort);
+    const readSort = () => {
+      const requested = new URLSearchParams(location.search).get('sort');
+      return [...select.options].find(option => option.value === requested)?.value || defaultSort;
+    };
     const render = () => {
       const compare = workComparator(select.value);
       works.sort(compare).forEach(({ card }, index) => {

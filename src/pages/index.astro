@@ -1,20 +1,19 @@
 ---
 import Viewer from '../components/Viewer.astro';
 import V3WorkCard from '../components/v3/V3WorkCard.astro';
-import V3WingGrid from '../components/v3/V3WingGrid.astro';
+import '../styles/v3/artwork.css';
 import { newestWorks } from '../lib/additions';
 import FeaturedExhibition from '../components/home/FeaturedExhibition.astro';
 import LookingTogether from '../components/home/LookingTogether.astro';
-import SpatialInvitation from '../components/home/SpatialInvitation.astro';
 import WorldSignature from '../components/WorldSignature.astro';
 import V3Layout from '../layouts/v3/V3Layout.astro';
-import { collectionCount, v3ExhibitionRoute, v3WorkRoute } from '../lib/v3';
+import { collectionCount, v3WorkRoute } from '../lib/v3';
 import { currentProgramme, programmeDate } from '../lib/programme';
 import { selectHomepageWorks } from '../lib/homepage-selection.mjs';
 import spatialManifest from '../../public/spatial-museum/collection-manifest.json';
 import { inlinePreviewMap as previews, featuredWorks, workBySlug, type Work } from '../lib/catalog';
 import { withBase } from '../lib/urls';
-import { arVrCount, arVrFeatured } from '../lib/spatial-catalog';
+import { arVrFeatured } from '../lib/spatial-catalog';
 import { shortWorkTitle } from '../lib/work-titles';
 import { wingSummaries } from '../lib/wings';
 
@@ -31,10 +30,6 @@ const heroTransform = isDiscobolus
   : featuredWork.modelTransform;
 const heroAppearance = {
   ...featuredWork.materialAppearance,
-  backdropTop: '#1c2b41',
-  backdropBase: '#15243a',
-  backdropGlow: '#c9d2dc',
-  backdropGlowStrength: 0.08,
   // Camera-space X and Y place the key at two o'clock, with Z toward the viewer.
   ...(isDiscobolus && { keyLightCameraOffset: [4.330127, 2.5, 4], exposure: 0.23 }),
 };
@@ -58,7 +53,7 @@ const heroAlt = [
 >
   <div class="home-programme" data-programme data-programme-week={currentProgramme.weekKey} data-programme-day={currentProgramme.dayKey} data-programme-rotation={currentProgramme.rotationKey} data-programme-layout={currentProgramme.layout} data-programme-hero={featuredWork.slug} style={`--home-programme-accent:${currentProgramme.accent}`}>
   <section class="v3-hero home-programme-hero" aria-labelledby="v3-home-title" data-home-section="hero" data-featured-work={featuredWork.slug}>
-    <div class="v3-hero__viewer">
+    <div id="sculpture" class="v3-hero__viewer">
       <Viewer
         glb={withBase(featuredWork.interactiveModelGlb)}
         modelBytes={featuredWork.interactiveModelBytes}
@@ -78,82 +73,48 @@ const heroAlt = [
       />
     </div>
 
-    <div class="v3-hero__veil" aria-hidden="true"></div>
-    <div class="v3-hero__copy">
-      <p class="v3-kicker">A museum you can move through</p>
-      <h1 id="v3-home-title" class="v3-display">What hands<br />have made.</h1>
-      <p class="v3-hero__lede">Explore human ingenuity and craftsmanship, from antiquity to today. Turn objects in 3D and discover the stories behind them.</p>
-      <div class="v3-actions">
-        <a class="v3-button v3-button--light" href={withBase(v3ExhibitionRoute(currentProgramme.focus))}>Explore the featured exhibition <span aria-hidden="true">→</span></a>
-        <a class="v3-button v3-button--ghost" href={withBase('/collection/')}>Browse all works <span aria-hidden="true">↗</span></a>
+    <div class="home-label">
+      <div>
+        <p class="v3-kicker">Featured work</p>
+        <h1 id="v3-home-title" class="v3-display"><a href={withBase(v3WorkRoute(featuredWork))}>{shortWorkTitle(featuredWork.title)}</a></h1>
+        <p class="home-credit">{[heroMaker, heroDate, heroMedium].filter(Boolean).join(' · ')}</p>
+      </div>
+      <div class="home-actions">
+        <a class="v3-button v3-button--light" href={withBase(v3WorkRoute(featuredWork))}>View work <span aria-hidden="true">→</span></a>
+        <a class="home-shuffle" href={withBase('/collection/')} data-random-work={withBase('/collection/data/chance.json')}>
+          <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.7" aria-hidden="true"><path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3-1 5-3.5M14 9c1-2 2-3 4-3h3m-3-3 3 3-3 3"/></svg>
+          Surprise me
+        </a>
       </div>
     </div>
-
-    <div class="v3-hero__object">
-      <span>Featured work</span>
-      <strong>{shortWorkTitle(featuredWork.title)}</strong>
-      <span>{[heroMaker, heroDate || 'Date unrecorded'].filter(Boolean).join(' · ')}</span>
-      <p class="home-hero-prompt"><span>Look closely</span>{currentProgramme.heroPrompt}</p>
-      <a class="v3-hero__record-link" href={withBase(v3WorkRoute(featuredWork))}>View this work <span aria-hidden="true">↗</span></a>
-    </div>
-    <a class="v3-hero__continue" href="#v3-home-content">Explore more <span>↓</span></a>
   </section>
 
-  <div id="v3-home-content"></div>
-  <FeaturedExhibition focus={currentProgramme.focus} focusIntro={currentProgramme.focusIntro} lead={selection.lead} teasers={selection.teasers} />
+  <FeaturedExhibition focus={currentProgramme.focus} focusIntro={currentProgramme.focusIntro} lead={selection.lead} />
   <LookingTogether pair={selection.pair} />
-  <SpatialInvitation room={room} roomWork={selection.roomWork} spatialWork={selection.spatialWork} />
-
-  <section class="v3-section v3-section--line home-wings" aria-labelledby="wings-home-title" data-home-section="wings">
-    <WorldSignature compact />
-    <div class="v3-section-head v3-section-head--split">
-      <div><p class="v3-kicker">04 / Museum wings</p><h2 id="wings-home-title" class="v3-display">Follow your curiosity.</h2></div>
-      <a href={withBase('/wings/')}>Explore all {wingSummaries.length} wings <span aria-hidden="true">→</span></a>
-    </div>
-    <p class="home-section-intro">Explore by region, then by period. Each work has one primary home when its regional origin is known.</p>
-    <V3WingGrid compact={true} summaries={selection.wingCards} />
-  </section>
-
   {selection.newest.length > 0 && (
-    <section class="v3-section v3-section--line v3-additions-home home-newest" aria-labelledby="new-title" data-home-section="newest">
-      <div class="v3-section-head v3-section-head--split">
-        <div><p class="v3-kicker">05 / Recent additions</p><h2 id="new-title" class="v3-display">New to Atrium.</h2></div>
-        <a href={withBase('/newest/')}>View newest additions <span aria-hidden="true">→</span></a>
+    <section class="v3-section v3-section--line home-newest" aria-labelledby="new-title" data-home-section="newest">
+      <div class="home-new-heading">
+        <h2 id="new-title" class="v3-display">New to Atrium</h2>
+        <a href={withBase('/newest/')}>All additions <span aria-hidden="true">→</span></a>
       </div>
-      <p class="home-section-intro">Explore the latest additions to the 3D collection.</p>
       <div class="v3-grid">{selection.newest.map((work: Work) => <V3WorkCard work={work} />)}</div>
     </section>
   )}
-
-  <section class="v3-section v3-random home-random" aria-labelledby="random-title" data-home-section="discovery">
-    <p class="v3-kicker">06 / A different starting point</p>
-    <h2 id="random-title">Discover something unexpected.</h2>
-    <p>Let chance lead you to an object, a place, or a story you might have missed.</p>
-    <a class="v3-random__button" href={withBase(v3WorkRoute(featuredWork))} data-random-work={withBase('/collection/data/chance.json')}>Choose a work <span>↗</span></a>
-  </section>
-
+  <div class="home-map"><WorldSignature compact /></div>
   </div>
 
-  <script>
-    const featuredViewer = document.querySelector('.home-programme-hero [data-viewer]');
-    const featuredStart = featuredViewer?.querySelector('.viewer-start');
-    if (featuredViewer && featuredStart) {
-      const tools = featuredViewer.querySelectorAll('[data-immersive-tools], [data-display-controls]');
-      const row = document.createElement('div');
-      row.className = 'home-featured-controls v3-object-viewer-controls';
-      row.append(...tools);
-      featuredStart.after(row);
-    }
-  </script>
+  <script>import '../scripts/artwork-controls.js';</script>
 
   <script>
     const randomLink = document.querySelector<HTMLAnchorElement>('[data-random-work]');
     if (randomLink?.dataset.randomWork) {
       let ready = false;
+      const current = document.querySelector('#v3-home-title a')?.getAttribute('href');
       const chooseWork = fetch(randomLink.dataset.randomWork)
         .then(response => response.ok ? response.json() : [])
         .then((routes: string[]) => {
-          if (routes.length) randomLink.href = routes[Math.floor(Math.random() * routes.length)];
+          const other = routes.filter(route => route !== current);
+          if (other.length) randomLink.href = other[Math.floor(Math.random() * other.length)];
         })
         .catch(() => { /* The original artwork link is always available. */ })
         .finally(() => { ready = true; });
@@ -168,143 +129,77 @@ const heroAlt = [
 </V3Layout>
 
 <style>
-  /* Vitrine hero: the sculpture opens the page on a full-width stage, as it did on the
-     earlier site. The title wall sits beneath it, so copy never crosses the work. */
   .home-programme-hero {
-    --hero-gap: clamp(32px, 4.2vw, 72px);
-    /* Height the title wall needs inside the first screen; the stage takes the rest,
-       and never less than the 57svh it had beside the copy. */
-    --hero-band: 252px;
-    --hero-artwork-height: clamp(370px, max(57svh, calc(100svh - var(--studio-header-height) - 2px - var(--hero-band))), 780px);
-    display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr); grid-template-rows: auto auto; column-gap: var(--hero-gap);
-    height: auto; min-height: 0; padding: 0 var(--v3-pad) clamp(28px, 4.4svh, 44px);
-    border-top: 2px solid var(--home-programme-accent, var(--v3-signal));
-    background: radial-gradient(58% 70% at 50% 31%, #1b2d47 0%, var(--v3-void) 78%);
-  }
-  .home-programme-hero > .v3-hero__viewer { position: relative; inset: auto; grid-column: 1 / -1; grid-row: 1; width: auto; height: auto; margin: 0 calc(-1 * var(--v3-pad)); }
-  .home-programme-hero :global(.viewer:not(:fullscreen):not([data-viewer-expanded])) { display: grid; grid-template-columns: minmax(0, 1fr); height: auto; }
-  .home-programme-hero :global(.viewer:not(:fullscreen):not([data-viewer-expanded]) > .model-stage) { grid-area: 1 / 1; height: var(--hero-artwork-height); }
-  /* The recovery JPEG still has the original backdrop. */
-  .home-programme-hero :global(.model-stage:not([data-rendered-still]) [data-poster]:is([src*="/thumb.jpg"], [src*="/thumb-"][src$=".jpg"])) {
-    inset: 50% auto auto 50%;
-    width: min(100%, calc(var(--hero-artwork-height) * .8));
+    --art-height: clamp(370px, calc(100svh - var(--studio-header-height) - 246px), 820px);
+    position: relative;
+    display: block;
     height: auto;
     min-height: 0;
+    padding: 0;
+    overflow: visible;
+    border-bottom: 1px solid var(--v3-line);
+    --viewer-backdrop: var(--atrium-stage); background: var(--viewer-backdrop);
+  }
+  #sculpture.v3-hero__viewer { position: relative; inset: auto; height: auto; min-height: 0; max-height: none; }
+  #sculpture :global(.viewer:not(:fullscreen):not([data-viewer-expanded])) {
+    position: relative; height: auto; min-height: 0; display: grid; grid-template-columns: 1fr;
+    grid-template-rows: var(--art-height) minmax(58px, auto);
+  }
+  #sculpture :global(.viewer:not(:fullscreen):not([data-viewer-expanded]) > .model-stage) { grid-area: 1 / 1; height: 100%; min-height: 0; }
+  #sculpture :global(.viewer:not(:fullscreen):not([data-viewer-expanded]) > .viewer-start) {
+    grid-area: 2 / 1; align-self: center; justify-self: center; margin: 0 var(--v3-pad);
+  }
+  #sculpture :global(.viewer:not(:fullscreen):not([data-viewer-expanded]) > .v3-object-viewer-controls) {
+    grid-area: 2 / 1; justify-content: center; border: 0; padding: 6px 0 8px;
+  }
+  #sculpture :global(.viewer:not([data-viewer-state="ready"]) .v3-object-viewer-controls) { display: none; }
+  #sculpture :global(.viewer .immersive-tools:not([hidden])) { display: flex !important; }
+  #sculpture :global(.viewer:where(:not(:fullscreen):not([data-viewer-expanded])) .immersive-tools > button),
+  #sculpture :global(.work-viewer-settings > summary) {
+    background: transparent; border-color: transparent; color: var(--v3-muted);
+  }
+  #sculpture :global(.viewer .immersive-tools > button[aria-pressed="true"]) { background: var(--v3-well); color: var(--v3-ink); border-color: var(--v3-line); }
+  #sculpture :global(.viewer .immersive-tools > button:enabled:hover),
+  #sculpture :global(.work-viewer-settings > summary:hover) { background: var(--v3-well); color: var(--v3-ink); }
+  #sculpture :global(.viewer .viewer-gesture-hint) { background: transparent; color: var(--v3-muted); }
+  #sculpture :global(.model-stage:not([data-rendered-still]) [data-poster]:is([src*="/thumb.jpg"], [src*="/thumb-"][src$=".jpg"])) {
+    inset: 50% auto auto 50%; width: min(100%, calc(var(--art-height) * .8)); height: auto; min-height: 0;
     transform: translate(-50%, -50%);
-    mask-image: linear-gradient(to right, transparent, black 15% 85%, transparent),
-      linear-gradient(to bottom, transparent, black 12% 88%, transparent);
+    mask-image: linear-gradient(to right, transparent, black 15% 85%, transparent), linear-gradient(to bottom, transparent, black 12% 88%, transparent);
     mask-composite: intersect;
   }
-  /* Loading status and the viewing tools rest on the stage's lower edge instead of
-     taking rows of their own, so the title wall follows the sculpture directly. */
-  .home-programme-hero :global(.viewer:not(:fullscreen):not([data-viewer-expanded]) > .viewer-start) { grid-area: 1 / 1; align-self: end; justify-self: center; z-index: 6; justify-content: center; min-height: 0; margin: 0 12px 14px; pointer-events: none; }
-  .home-programme-hero :global(.viewer:not(:fullscreen):not([data-viewer-expanded]) > .viewer-start > *) { pointer-events: auto; }
-  .home-programme-hero :global(.viewer:not(:fullscreen):not([data-viewer-expanded]) .viewer-start__button) { background: var(--v3-chrome-solid); }
-  .home-programme-hero :global(.home-featured-controls) { margin: 0; border-top: 0; flex-wrap: wrap; }
-  .home-programme-hero :global(.home-featured-controls:not(:has([data-immersive-tools]:not([hidden])))) { display: none; }
-  .home-programme-hero :global(.viewer:not(:fullscreen):not([data-viewer-expanded]) > .home-featured-controls) { grid-area: 1 / 1; align-self: end; z-index: 7; justify-content: flex-end; gap: 2px 6px; margin: 0 calc(var(--v3-pad) - 12px) 10px; padding: 0; border: 0; pointer-events: none; }
-  .home-programme-hero :global(.viewer:not(:fullscreen):not([data-viewer-expanded]) > .home-featured-controls > *) { pointer-events: auto; }
-  .home-programme-hero :global(.viewer:not(:fullscreen):not([data-viewer-expanded]) .home-featured-controls .immersive-tools:not([hidden])) { display: flex !important; position: static; flex: 0 1 auto; justify-content: flex-start; gap: 2px; padding: 0; border: 0; border-radius: 0; background: transparent; backdrop-filter: none; transform: none; }
-  .home-programme-hero :global(.viewer:not(:fullscreen):not([data-viewer-expanded]) .home-featured-controls .immersive-light) { position: relative; }
-  .home-programme-hero :global(.viewer:is(:fullscreen, [data-viewer-expanded]) .home-featured-controls .immersive-tools:not([hidden])) { display: flex !important; position: absolute; inset: auto 12px max(28px, env(safe-area-inset-bottom)) 12px; transform: none; }
-  /* Title wall: headline, then the invitation, then the object's label. */
-  .home-programme-hero > .v3-hero__copy {
-    position: relative; inset: auto; grid-column: 1; grid-row: 2; align-self: start;
-    display: grid; grid-template-columns: minmax(0, 1fr) minmax(400px, 1fr); grid-template-rows: auto auto 1fr;
-    grid-template-areas: "kicker kicker" "title lede" "title actions"; column-gap: var(--hero-gap);
-    width: auto; max-width: none; margin: clamp(18px, 2.8svh, 30px) 0 0; padding: 0;
+  .home-label, .home-map { max-width: var(--v3-max); margin: auto; padding-inline: var(--v3-pad); }
+  .home-label {
+    display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 18px 40px;
+    margin-inline: max(var(--v3-pad), (100% - var(--v3-max)) / 2 + var(--v3-pad));
+    padding: clamp(22px, 3svh, 36px) 0 clamp(30px, 4svh, 48px); border-top: 1px solid var(--v3-line);
   }
-  .home-programme-hero .v3-hero__copy .v3-kicker { grid-area: kicker; margin: 0 0 14px; }
-  .home-programme-hero .v3-hero__copy h1 { grid-area: title; max-width: none; margin: 0; font-size: clamp(44px, 4.9vw, 78px); line-height: 1.04; }
-  .home-programme-hero .v3-hero__lede { grid-area: lede; max-width: 40ch; margin: 5px 0 0; }
-  .home-programme-hero .v3-actions { grid-area: actions; align-self: end; margin: 22px 0 5px; }
-  .home-programme-hero .v3-button { gap: 14px; padding-inline: 15px; }
-  .home-programme-hero > .v3-hero__object {
-    position: relative; inset: auto; grid-column: 2; grid-row: 2;
-    display: flex; flex-flow: column nowrap; align-items: flex-start; gap: 0;
-    max-width: none; margin: clamp(18px, 2.8svh, 30px) 0 0; padding: 0 0 0 clamp(20px, 1.9vw, 30px);
-    border-left: 1px solid var(--v3-line); text-align: left;
+  .home-label .v3-kicker { color: var(--v3-signal); font-size: 12px; }
+  .home-label h1 { font-size: clamp(34px, 3.75vw, 60px); margin-top: 10px; letter-spacing: -.042em; text-wrap: pretty; line-height: 1.09; overflow-wrap: anywhere; }
+  .home-label h1 a { text-decoration: none; }
+  .home-label h1 a:hover { color: var(--v3-signal); }
+  .home-credit { font-size: 15px; margin: 12px 0 0; color: var(--v3-muted); text-wrap: pretty; }
+  .home-actions, .home-shuffle { display: flex; align-items: center; gap: 22px; }
+  .home-actions .v3-button { min-height: 46px; gap: 24px; padding-inline: 20px; font-size: 14px; }
+  .home-shuffle { color: var(--v3-lavender); text-decoration: none; gap: 9px; min-height: 44px; font-size: 14px; }
+  .home-shuffle:hover { color: var(--v3-signal); }
+  .home-new-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 22px; }
+  .home-new-heading h2 { font-size: clamp(26px, 3.4vw, 48px); }
+  .home-new-heading a { display: flex; align-items: center; min-height: 44px; gap: 8px; font-size: 14px; color: var(--v3-signal); text-decoration: none; }
+  .home-new-heading a:hover { text-decoration: underline; }
+  .home-map { padding-top: 42px; border-top: 1px solid var(--v3-line); }
+  .home-map :global(.world-signature--compact) { border: 0; margin-bottom: 0; }
+  @media (max-width: 820px) {
+    .home-programme-hero { --art-height: clamp(300px, calc(100svh - var(--studio-header-height) - 319px), 620px); }
+    .home-label { grid-template-columns: minmax(0,1fr); padding-block: 20px 28px; gap: 18px; }
+    .home-label h1 { font-size: clamp(30px, 7.9vw, 46px); }
+    .home-actions { gap: 20px; }
+    .home-actions .v3-button { width: auto; padding-inline: 16px; gap: 16px; }
+    .home-credit { font-size: 14px; margin-top: 9px; }
+    .home-new-heading a { font-size: 13px; }
   }
-  .home-programme-hero .v3-hero__object > span:first-child { display: block; margin-bottom: 14px; font-size: max(var(--atrium-text-floor, 0px), 11px); }
-  .home-programme-hero .v3-hero__object strong { display: block; margin-bottom: 6px; font-size: 16px; line-height: 1.4; }
-  .home-programme-hero .v3-hero__object span + span::before { content: none; }
-  .home-programme-hero .v3-hero__record-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: auto; padding-top: 4px; color: var(--v3-signal); text-underline-offset: 4px; }
-  .home-programme-hero > .v3-hero__veil, .home-programme-hero > .v3-hero__continue { display: none; }
-  .home-hero-prompt { max-width: 44ch; margin: 14px 0 0; padding-left: 12px; border-left: 2px solid var(--home-programme-accent); color: var(--v3-muted); font-size: 12px; line-height: 1.6; letter-spacing: 0; text-transform: none; }
-  .home-hero-prompt > span { display: block; margin-bottom: 3px; color: var(--home-programme-accent); font-size: max(var(--atrium-text-floor, 0px), 11px); font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
-  .home-section-intro { max-width: 66ch; margin: -8px 0 30px; color: var(--v3-muted); font-size: 14px; line-height: 1.7; }
-  .home-wings :global(.v3-wing-card__image) { aspect-ratio: 3 / 2; }
-  .home-wings :global(.v3-wing-card__copy > strong) { font-size: clamp(23px, 2.25vw, 31px); }
-  .home-wings :global(.v3-wing-card__blurb) { font-size: 12px; }
-  .home-wings :global(.v3-wing-card__link) { margin-top: 20px; }
-  .home-random { min-height: 0; padding-block: 76px; }
-  /* Mid-width screens: the label becomes a strip under the title wall. */
-  @media (min-width: 801px) and (max-width: 1359px) {
-    .home-programme-hero { --hero-band: 240px; grid-template-columns: minmax(0, 1fr); }
-    .home-programme-hero > .v3-hero__copy { grid-template-columns: minmax(0, 1fr) minmax(0, 400px); }
-    .home-programme-hero > .v3-hero__object {
-      grid-column: 1; grid-row: 3; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 400px); grid-template-rows: auto auto 1fr; column-gap: var(--hero-gap);
-      margin-top: 26px; padding: 18px 0 0; border-left: 0; border-top: 1px solid var(--v3-line);
-    }
-    .home-programme-hero .v3-hero__object > :is(span, strong) { grid-column: 1; }
-    .home-programme-hero .v3-hero__object > .home-hero-prompt { grid-column: 2; grid-row: 1 / 3; margin: 0; }
-    .home-programme-hero .v3-hero__object > .v3-hero__record-link { grid-column: 2; grid-row: 3; align-self: end; }
-  }
-  /* Where the stage is too narrow for tools and the turn hint to share its lower edge,
-     one reserved row under it holds the loading status, then the tools. The row is
-     always there, so nothing below moves when the sculpture goes live. */
-  @media (max-width: 1129px) {
-    .home-programme-hero { --hero-band: 288px; }
-    .home-programme-hero :global(.viewer:not(:fullscreen):not([data-viewer-expanded])) { grid-template-rows: auto minmax(48px, auto); }
-    .home-programme-hero :global(.viewer:not(:fullscreen):not([data-viewer-expanded]) > .viewer-start) { grid-area: 2 / 1; align-self: center; justify-self: start; justify-content: flex-start; margin: 0 var(--v3-pad); }
-    .home-programme-hero :global(.viewer:not(:fullscreen):not([data-viewer-expanded]) > .home-featured-controls) { grid-area: 2 / 1; align-self: start; justify-content: flex-start; gap: 8px 16px; margin: 0 calc(var(--v3-pad) - 12px); padding: 2px 0; pointer-events: auto; }
-    .home-programme-hero :global(.viewer:not(:fullscreen):not([data-viewer-expanded]) .home-featured-controls .immersive-tools:not([hidden])) { flex: 1 1 auto; }
-  }
-  /* Phones and narrow windows: sculpture, then its tools, the title wall, the label. */
-  @media (max-width: 800px) {
-    .home-programme-hero { --hero-artwork-height: clamp(300px, 48svh, 520px); display: flex; flex-direction: column; padding: 0 0 30px; }
-    .home-programme-hero > .v3-hero__viewer { order: 0; width: 100%; margin: 0; }
-    .home-programme-hero :global(.viewer:not(:fullscreen):not([data-viewer-expanded]) > .home-featured-controls) { margin: 0 var(--v3-pad); }
-    .home-programme-hero :global(.viewer:not(:fullscreen):not([data-viewer-expanded]) .home-featured-controls .immersive-light[open]) { width: 100%; }
-    .home-programme-hero :global(.viewer:not(:fullscreen):not([data-viewer-expanded]) .home-featured-controls .immersive-light__panel) { position: static; width: 100%; margin-top: 8px; box-shadow: none; }
-    .home-programme-hero :global(.home-featured-controls .immersive-tools button),
-    .home-programme-hero :global(.home-featured-controls .immersive-light summary) { min-height: 44px; padding-inline: 9px; font-size: max(var(--atrium-text-floor, 0px), 11px); }
-    .home-programme-hero > .v3-hero__copy { order: 1; display: block; align-self: stretch; margin: 16px 0 0; padding: 0 var(--v3-pad); }
-    .home-programme-hero .v3-hero__copy .v3-kicker { margin: 0; font-size: max(var(--atrium-text-floor, 0px), 11px); }
-    .home-programme-hero .v3-hero__copy h1 { margin: 12px 0; font-size: clamp(37px, 9.6vw, 60px); line-height: 1.06; }
-    .home-programme-hero .v3-hero__lede { max-width: 48ch; margin: 0; font-size: 13px; line-height: 1.65; }
-    .home-programme-hero .v3-actions { flex-direction: row; align-items: stretch; margin: 18px 0 0; gap: 8px; }
-    .home-programme-hero .v3-button { flex: 1 1 140px; min-height: 46px; padding: 11px 13px; gap: 12px; font-size: 12px; }
-    .home-programme-hero > .v3-hero__object { order: 2; align-self: stretch; margin: 26px var(--v3-pad) 0; padding: 18px 0 0; border-left: 0; border-top: 1px solid var(--v3-line); }
-    .home-programme-hero .v3-hero__record-link { margin-top: 6px; }
-  }
-  @media (max-width: 600px) {
-    .home-programme-hero { --hero-artwork-height: clamp(280px, 44svh, 460px); }
-  }
-  /* Small phones: keep the tools on the one reserved line; below 350px they take two. */
-  @media (max-width: 389px) {
-    .home-programme-hero :global(.viewer:not(:fullscreen):not([data-viewer-expanded]) > .home-featured-controls) { gap: 8px 4px; }
-    .home-programme-hero :global(.home-featured-controls .immersive-tools button),
-    .home-programme-hero :global(.home-featured-controls .immersive-light summary) { padding-inline: 6px; }
-  }
-  @media (max-width: 349px) {
-    .home-programme-hero :global(.viewer:not(:fullscreen):not([data-viewer-expanded])) { grid-template-rows: auto minmax(100px, auto); }
-    .home-programme-hero :global(.viewer:not(:fullscreen):not([data-viewer-expanded]) > .viewer-start) { align-self: start; min-height: 48px; }
-  }
-  @media (max-width: 700px) {
-    .home-wings :global(.v3-wings-grid) { gap: 28px; }
-    .home-wings :global(.v3-wing-card) { grid-template-columns: 112px minmax(0, 1fr); grid-template-rows: 1fr; column-gap: 14px; padding-top: 14px; }
-    .home-wings :global(.v3-wing-card__image) { aspect-ratio: 4 / 5; align-self: start; }
-    .home-wings :global(.v3-wing-card__number) { top: 18px; left: 5px; font-size: max(var(--atrium-text-floor, 0px), 11px); }
-    .home-wings :global(.v3-wing-card__copy) { padding: 0 0 0 2px; }
-    .home-wings :global(.v3-wing-card__copy > strong) { margin-top: 8px; font-size: 22px; }
-    .home-wings :global(.v3-wing-card__blurb) { margin-top: 9px; font-size: max(var(--atrium-text-floor, 0px), 11px); }
-    .home-wings :global(.v3-wing-card__link) { margin-top: 12px; padding-top: 10px; font-size: max(var(--atrium-text-floor, 0px), 11px); }
-    .home-section-intro { font-size: 13px; }
-    .home-random { padding-block: 52px; }
-  }
-  @media (max-width: 360px) {
-    .home-wings :global(.v3-wing-card) { grid-template-columns: 88px minmax(0, 1fr); column-gap: 12px; }
-    .home-wings :global(.v3-wing-card__copy > strong) { font-size: 20px; }
+  @media (max-width: 739px) {
+    #sculpture :global(.viewer:not(:fullscreen):not([data-viewer-expanded]) .immersive-tools:not([hidden])) { display: grid !important; }
+    #sculpture :global(.viewer:not(:fullscreen):not([data-viewer-expanded]) .work-settings-panel) { grid-template-columns: 1fr 1fr; }
   }
 </style>

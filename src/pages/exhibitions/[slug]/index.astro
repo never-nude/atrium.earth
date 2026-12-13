@@ -1,6 +1,8 @@
 ---
 import V3Layout from '../../../layouts/v3/V3Layout.astro';
 import Viewer from '../../../components/Viewer.astro';
+import VisitIndex from '../../../components/v3/VisitIndex.astro';
+import '../../../styles/v3/visit.css';
 import ExhibitionComparisons from '../../../components/ExhibitionComparisons.astro';
 import CuratedVisit from '../../../components/CuratedVisit.astro';
 import { exhibitions, exhibitionSpotlight, nextExhibition, type V3Exhibition, v3ExhibitionRoute, v3WorkRoute } from '../../../lib/v3';
@@ -18,6 +20,9 @@ const { lead, comparison: heroComparison } = exhibitionSpotlight(exhibition);
 const next = nextExhibition(exhibition);
 const visit = curatedVisitFor(exhibition);
 const comparisons = exhibition.comparisons ?? [];
+const indexEntries = comparisons.length
+  ? comparisons.map((pair, index) => ({ id: `pair-${index + 1}`, title: pair.title }))
+  : exhibition.works.map((work, index) => ({ id: `stop-${index + 1}`, title: shortWorkTitle(work.title) }));
 const firstStop = comparisons.length ? '#pair-1' : '#stop-1';
 const stops = exhibition.works.map((work, index) => ({
   work,
@@ -28,7 +33,7 @@ const stops = exhibition.works.map((work, index) => ({
 ---
 
 <V3Layout title={exhibition.title} description={exhibition.summary} image={lead.thumbnailImage}>
-  <header class="v3-exhero v3-exhero--interactive" style={`--ex-accent:${exhibition.accent}`}>
+  <section aria-labelledby="exhibition-title" class:list={['v3-exhero v3-exhero--interactive visit-entrance', { 'visit-entrance--paired': heroComparison }]} style={`--ex-accent:${exhibition.accent};--visit-accent:var(--ex-accent)`}>
     {heroComparison ? (
       <div class="exhibition-duet" aria-label="Featured works, side by side">
         {heroComparison.works.map((work) => (
@@ -42,7 +47,7 @@ const stops = exhibition.works.map((work, index) => ({
           </figure>
         ))}
       </div>
-    ) : <div class="v3-exhero__viewer v3-exhibition-viewer v3-float v3-float--soft" data-featured-work={lead.slug}>
+    ) : <div class="v3-exhero__viewer visit-entrance__viewer v3-exhibition-viewer v3-float v3-float--soft" data-featured-work={lead.slug}>
       <Viewer
         glb={withBase(lead.interactiveModelGlb)}
         modelBytes={lead.interactiveModelBytes}
@@ -56,81 +61,103 @@ const stops = exhibition.works.map((work, index) => ({
         materialAppearance={lead.materialAppearance}
       />
     </div>}
-    <div class="v3-exhero__copy">
+    <div class="v3-exhero__copy visit-entrance__copy">
       <p class="v3-kicker">Exhibition {exhibition.number} · {exhibition.kicker}</p>
-      <h1 class="v3-display">{exhibition.title}</h1>
-      <p class="v3-exhero__summary">{exhibition.summary}</p>
-      <p class="v3-exhero__meta"><span>{stops.length} works{comparisons.length ? ` · ${comparisons.length} pairings` : ''}</span><span>Allow 15–30 minutes</span><span>3D views and records</span></p>
-      {visit ? <div class="exhibition-entrance-actions"><a class="exhibition-entrance-actions__guided" href="#curated-visit" data-curated-launch>Take a 5-minute visit <span aria-hidden="true">→</span></a><a href="#all-exhibition-works" data-visit-all>Explore all {stops.length} works <span aria-hidden="true">↓</span></a></div> : <a class="v3-exhero__begin" href={firstStop}>Begin exhibition <span aria-hidden="true">↓</span></a>}
+      <h1 id="exhibition-title" class="v3-display">{exhibition.title}</h1>
+      <p class="v3-exhero__summary visit-entrance__description">{exhibition.summary}</p>
+      <p class="v3-exhero__meta"><span>{stops.length} works{comparisons.length ? ` · ${comparisons.length} pairings` : ''}</span><span>15–30 minutes</span></p>
+      <div class="v3-actions">
+        {visit ? (
+          <>
+            <a class="v3-button v3-button--light" href="#curated-visit" data-curated-launch>Take a {visit.durationMinutes}-minute visit <span aria-hidden="true">→</span></a>
+            <a class="v3-button v3-button--ghost" href="#all-exhibition-works" data-visit-all>Explore all {stops.length} works <span aria-hidden="true">↓</span></a>
+          </>
+        ) : (
+          <a class="v3-button v3-button--light v3-exhero__begin" href={firstStop}>Begin exhibition <span aria-hidden="true">↓</span></a>
+        )}
+      </div>
     </div>
-  </header>
+  </section>
 
   <section class="v3-exintro">
     <p class="v3-kicker">About this exhibition</p>
     <div>
       <p class="v3-editorial">{exhibition.invitation}</p>
       {exhibition.viewingNote && <p class="exhibition-viewing-note">{exhibition.viewingNote}</p>}
-      {comparisons.length > 0 && (
-        <nav class="exhibition-pair-index" aria-label="Exhibition pairings">
-          {comparisons.map((pair, index) => <a href={`#pair-${index + 1}`}><span>{String(index + 1).padStart(2, '0')}</span>{pair.title}</a>)}
-        </nav>
-      )}
     </div>
   </section>
 
   {visit && <CuratedVisit visit={visit} accent={exhibition.accent} />}
 
-  <div id="all-exhibition-works" data-exhibition-full>
-  {visit && <header class="exhibition-full-heading"><p class="v3-kicker">The complete exhibition</p><h2 tabindex="-1" data-exhibition-full-title>Explore all {stops.length} works.</h2><a href="#curated-visit" data-curated-launch>Take the six-work visit <span aria-hidden="true">↑</span></a></header>}
-  {comparisons.length ? <ExhibitionComparisons exhibition={exhibition} /> : <div class="v3-walk" style={`--ex-accent:${exhibition.accent}`}>
-    {stops.map((stop) => (
-      <article class="v3-stop v3-reveal" id={`stop-${stop.index}`} data-v3-stop={stop.index} data-exhibition-work={stop.work.slug} aria-label={`Stop ${stop.index}: ${stop.work.title}`}>
-        <div class="v3-stop__viewer v3-exhibition-viewer v3-float" style={`view-transition-name: w-${stop.work.id};`}>
-          <Viewer
-            glb={withBase(stop.work.interactiveModelGlb)}
-            modelBytes={stop.work.interactiveModelBytes}
-            poster={withBase(stop.work.thumbnailImage)}
-            title={stop.work.title}
-            hud={false}
-            immersive={true}
-            posterLoading="lazy"
-            upAxis={stop.work.modelUpAxis}
-            modelTransform={stop.work.modelTransform}
-            materialAppearance={stop.work.materialAppearance}
-          />
-        </div>
-        <div class="v3-stop__copy">
-          <span class="v3-stop__no" aria-hidden="true">{String(stop.index).padStart(2, '0')}</span>
-          <h2>{stop.work.title}</h2>
-          {stop.meta && <p class="v3-stop__meta">{stop.meta}</p>}
-          {stop.text && <p class="v3-wall">{stop.text}</p>}
-          <a class="v3-stop__open" href={`${withBase(v3WorkRoute(stop.work))}?${new URLSearchParams({ exhibition: exhibition.slug })}`}>Details &amp; sources <span>↗</span></a>
-        </div>
-      </article>
-    ))}
-  </div>}
+  <div id="all-exhibition-works" data-exhibition-full style={`--visit-accent:${exhibition.accent}`}>
+    {visit && <header class="exhibition-full-heading"><p class="v3-kicker">The complete exhibition</p><h2 tabindex="-1" data-exhibition-full-title>Explore all {stops.length} works.</h2><a href="#curated-visit" data-curated-launch>Take the six-work visit <span aria-hidden="true">↑</span></a></header>}
+    <div class="exhibition-walk">
+      <VisitIndex kind={comparisons.length ? 'pairing' : 'work'} entries={indexEntries} />
+      {comparisons.length ? <ExhibitionComparisons exhibition={exhibition} /> : <div class="v3-walk" style={`--ex-accent:${exhibition.accent}`}>
+        {stops.map((stop) => (
+          <article class="v3-stop v3-reveal" id={`stop-${stop.index}`} tabindex="-1" data-v3-stop={stop.index} data-exhibition-work={stop.work.slug} aria-label={`Stop ${stop.index}: ${stop.work.title}`}>
+            <div class="v3-stop__viewer v3-exhibition-viewer v3-float" style={`view-transition-name: w-${stop.work.id};`}>
+              <Viewer
+                glb={withBase(stop.work.interactiveModelGlb)}
+                modelBytes={stop.work.interactiveModelBytes}
+                poster={withBase(stop.work.thumbnailImage)}
+                title={stop.work.title}
+                hud={false}
+                immersive={true}
+                posterLoading="lazy"
+                upAxis={stop.work.modelUpAxis}
+                modelTransform={stop.work.modelTransform}
+                materialAppearance={stop.work.materialAppearance}
+              />
+            </div>
+            <div class="v3-stop__copy">
+              <span class="v3-stop__no" aria-hidden="true">{String(stop.index).padStart(2, '0')}</span>
+              <h2>{stop.work.title}</h2>
+              {stop.meta && <p class="v3-stop__meta">{stop.meta}</p>}
+              {stop.text && <p class="v3-wall">{stop.text}</p>}
+              <a class="v3-stop__open" href={`${withBase(v3WorkRoute(stop.work))}?${new URLSearchParams({ exhibition: exhibition.slug })}`}>Details &amp; sources <span aria-hidden="true">↗</span></a>
+            </div>
+          </article>
+        ))}
+      </div>}
+    </div>
 
-  <footer class="v3-coda" style={`--ex-accent:${exhibition.accent}`}>
-    <p class="v3-kicker">Further consideration</p>
-    {exhibition.coda && <p class="v3-wall">{exhibition.coda}</p>}
-    <a class="v3-coda__next" href={withBase(v3ExhibitionRoute(next))}>
-      <span>Next exhibition · {next.number}</span>
-      <strong>{next.title} →</strong>
-    </a>
-  </footer>
+    <footer class="v3-coda" style={`--ex-accent:${exhibition.accent}`}>
+      <p class="v3-kicker">Further consideration</p>
+      {exhibition.coda && <p class="v3-wall">{exhibition.coda}</p>}
+      <a class="v3-coda__next" href={withBase(v3ExhibitionRoute(next))}>
+        <span>Next exhibition · {next.number}</span>
+        <strong>{next.title} →</strong>
+      </a>
+    </footer>
   </div>
 
 </V3Layout>
 
 <style>
-  .exhibition-entrance-actions { display:flex; flex-wrap:wrap; gap:12px 24px; align-items:center; margin-top:24px; }
-  .exhibition-entrance-actions a:not(.exhibition-entrance-actions__guided) { background: transparent; }
-  .exhibition-entrance-actions a { display:inline-flex; align-items:center; justify-content:center; gap:14px; min-height:44px; margin:0; padding:10px 15px; border:1px solid var(--v3-line-strong); border-radius:7px; color:var(--v3-ink); font-size:12px; line-height:1.5; text-decoration:none; }
-  .exhibition-entrance-actions .exhibition-entrance-actions__guided { background:var(--ex-accent); border-color:var(--ex-accent); color:#152239; }
+  .v3-exhero .v3-exhero__meta { margin: 20px 0 0; gap: 8px 16px; font-size: 14px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+  .v3-exhero__meta span + span { padding-left: 16px; border-left: 1px solid var(--v3-line-strong); }
+  .v3-exhero.visit-entrance--paired { grid-template-columns: minmax(0, 1fr); gap: 28px; padding-top: 36px; }
+  .visit-entrance--paired .visit-entrance__copy { grid-area: 1 / 1; max-width: none; }
+  .visit-entrance--paired .visit-entrance__copy h1 { max-width: none; }
+  .visit-entrance--paired .v3-exhero__copy > p.visit-entrance__description { max-width: 64ch; }
+  .v3-exintro { gap: 24px; padding-block: clamp(32px, 4vw, 64px); grid-template-columns: minmax(160px, .3fr) minmax(0, 1fr); }
+  .v3-exintro .v3-editorial { max-width: 58ch; font-size: clamp(18px, 1.7vw, 24px); font-weight: 400; letter-spacing: -.015em; line-height: 1.5; }
+  .exhibition-walk { padding-inline: var(--v3-pad); }
+  .exhibition-walk :global(.v3-walk) { gap: clamp(48px, 6vw, 92px); padding: 0; }
+  .exhibition-walk :global(.comparison__heading h2) { font-size: clamp(28px, 3.6vw, 52px); line-height: 1.07; margin: 12px 0 16px; }
+  .exhibition-walk :global(.comparison__summary) { font-size: clamp(16px, 1.4vw, 20px); }
+  .v3-stop__copy { gap: 14px; }
+  .v3-stop__copy h2 { font-size: clamp(26px, 3vw, 44px); line-height: 1.1; overflow-wrap: anywhere; }
+  .v3-stop__meta { font-size: 14px; line-height: 1.55; letter-spacing: 0; }
+  .v3-stop__copy .v3-wall { max-width: 54ch; font-size: clamp(16px, 1.3vw, 19px); }
+  .exhibition-walk :global(.v3-stop__open) { min-height: 44px; font-size: 13px; text-transform: none; letter-spacing: 0; border-radius: 7px; }
+  .v3-coda { margin-top: 56px; padding-block: clamp(52px, 7vw, 100px); border-top: 1px solid var(--v3-line); }
+  .v3-coda__next strong { font-size: clamp(26px, 3vw, 42px); }
   #all-exhibition-works { scroll-margin-top:0; }
-  .exhibition-full-heading { max-width:var(--v3-max); margin:0 auto 38px; padding:30px var(--v3-pad) 0; border-top:1px solid var(--v3-line); }
+  .exhibition-full-heading { max-width:var(--v3-max); margin:0 auto 20px; padding:30px var(--v3-pad) 0; border-top:1px solid var(--v3-line); }
   .exhibition-full-heading h2 { margin:0 0 14px; color:var(--v3-ink); font-size:clamp(26px,3vw,40px); font-weight:500; letter-spacing:-.03em; }
-  .exhibition-full-heading a { display:inline-flex; align-items:center; gap:12px; min-height:44px; color:var(--v3-signal); font-size:12px; text-underline-offset:4px; }
+  .exhibition-full-heading a { display:inline-flex; align-items:center; gap:12px; min-height:44px; color:var(--v3-signal); font-size:14px; text-underline-offset:4px; }
   .exhibition-duet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(16px, 4vw, 60px); width: min(100%, 1100px); margin: 0 auto; }
   .exhibition-duet figure { min-width: 0; margin: 0; }
   .exhibition-duet__viewer { height: clamp(318px, calc(52svh + 78px), 698px); }
@@ -138,14 +165,14 @@ const stops = exhibition.works.map((work, index) => ({
   .exhibition-duet__viewer :global(.viewer:not(:fullscreen):not([data-viewer-expanded]) > .viewer-start) { position: absolute; inset: auto 0 0; justify-content: center; }
   .exhibition-duet figcaption { margin-top: 12px; color: var(--v3-muted); font-size: max(var(--atrium-text-floor, 0px), .7rem); line-height: 1.5; text-align: center; }
   .exhibition-viewing-note { max-width: 64ch; margin: 28px 0 0; color: var(--v3-muted); font-size: .92rem; line-height: 1.6; }
-  .exhibition-pair-index { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; max-width: 800px; margin-top: 36px; }
-  .exhibition-pair-index a { display: flex; gap: 16px; align-items: baseline; min-height: 44px; padding: 14px 0; border-top: 1px solid var(--v3-line); color: var(--v3-ink); font-size: .85rem; line-height: 1.4; text-decoration: none; }
-  .exhibition-pair-index a:hover { color: var(--v3-signal); }
-  .exhibition-pair-index span { color: var(--v3-muted); font-size: max(var(--atrium-text-floor, 0px), .67rem); }
+  @media (max-width: 800px) {
+    .v3-exintro { gap: 12px; grid-template-columns: minmax(0, 1fr); }
+    .v3-stop__viewer { height: clamp(292px, 46svh, 540px); }
+    .v3-exhero .v3-exhero__meta { margin-top: 14px; }
+  }
   @media (max-width: 650px) {
     .exhibition-duet { grid-template-columns: 1fr; gap: 24px; }
     .exhibition-duet__viewer { height: clamp(293px, calc(72vw + 78px), 468px); }
     .exhibition-duet figcaption { font-size: max(var(--atrium-text-floor, 0px), .62rem); }
-    .exhibition-pair-index { grid-template-columns: 1fr; }
   }
 </style>

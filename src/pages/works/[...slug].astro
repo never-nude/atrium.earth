@@ -3,9 +3,12 @@ import Viewer from '../../components/Viewer.astro';
 import DimensionValue from '../../components/DimensionValue.astro';
 import V3WorkCard from '../../components/v3/V3WorkCard.astro';
 import V3Layout from '../../layouts/v3/V3Layout.astro';
+import { distinctObjects, relatedRecord } from '../../lib/related-records.mjs';
 import { workBySlug, works, type Work } from '../../lib/catalog';
 import { exhibitions, neighborsFor, v3ExhibitionRoute, v3WorkRoute } from '../../lib/v3';
 import { withBase } from '../../lib/urls';
+import { wingById, wingRoute } from '../../lib/wings';
+import '../../styles/v3/artwork.css';
 import { museumLabelFor } from '../../lib/museum-label.mjs';
 import visitsData from '../../data/curated-visits.json';
 import { worldPayloadUrl } from '../../lib/world-payload';
@@ -17,11 +20,17 @@ export function getStaticPaths() {
 
 type Props = { work: Work };
 const { work } = Astro.props;
+const wing = wingById(work.wing);
 const fullDetailPath = work.hasFirstView ? withBase(`/detail/${work.slug}/`) : '';
 const inlineSpatialViewing = !work.hasFirstView && work.spatialAccess.enabled;
 const socialImage = `/previews/renders/${work.slug}/thumb.jpg`;
 const { previous, next } = neighborsFor(work);
-const related = work.relatedWorks.map((slug) => workBySlug(slug)).filter((candidate): candidate is Work => Boolean(candidate)).slice(0, 6);
+const otherSlug = relatedRecord(work.slug);
+const otherRecord = otherSlug ? workBySlug(otherSlug) : undefined;
+const related = distinctObjects(work.relatedWorks
+  .filter(slug => slug !== otherSlug && slug !== work.slug)
+  .map(slug => workBySlug(slug))
+  .filter((candidate): candidate is Work => Boolean(candidate))).slice(0, 6);
 const rooms = exhibitions.filter((exhibition) => exhibition.works.some((candidate) => candidate.slug === work.slug));
 const journeyData = {
   slug:work.slug, base:withBase('/'), worldDataUrl:worldPayloadUrl,
@@ -42,6 +51,7 @@ const facts = ([
   ['Department', work.department],
   ['Accession / inventory', work.accession],
 ] as Array<[string, string]>).filter(([, value]) => Boolean(value && !/not yet recorded|unassigned/i.test(value)));
+const labelFacts = facts.filter(([name]) => ['Maker', 'Date', 'Material'].includes(name));
 const sourceLabel = work.sourceMuseum || (work.sourceUrl ? new URL(work.sourceUrl).hostname.replace(/^www\./, '') : '');
 ---
 
@@ -55,8 +65,19 @@ const sourceLabel = work.sourceMuseum || (work.sourceUrl ? new URL(work.sourceUr
     <p data-journey-label></p><a data-journey-return href={withBase('/exhibitions/')}>Return to exhibition →</a>
   </nav>
   <script type="application/json" data-work-journey-data set:html={JSON.stringify(journeyData).replace(/</g,'\\u003c')} />
-  <script>import '../../scripts/work-journey.js';</script>
-  <section id="sculpture" class="v3-object-stage" aria-labelledby="v3-object-title" tabindex="-1" style={`view-transition-name: w-${work.id};`}>
+  <script>
+    import '../../scripts/work-journey.js';
+    import '../../scripts/artwork-controls.js';
+
+    const revealRecord = () => {
+      if (!['#object-record', '#size-verification'].includes(location.hash)) return;
+      const record = document.querySelector<HTMLDetailsElement>('#object-record');
+      if (record) record.open = true;
+    };
+    revealRecord();
+    window.addEventListener('hashchange', revealRecord);
+  </script>
+  <section id="sculpture" class="v3-object-stage work-stage" aria-labelledby="v3-object-title" tabindex="-1" style={`view-transition-name: w-${work.id};`}>
     <Viewer artworkPage
       glb={withBase(work.modelGlb)}
       modelBytes={work.modelBytes}
@@ -88,122 +109,64 @@ const sourceLabel = work.sourceMuseum || (work.sourceUrl ? new URL(work.sourceUr
 
     <div class="v3-object-title">
       <div class="work-title-line">
-        <h1 id="v3-object-title">{work.title}</h1>
+        <nav aria-label="Collection path">
+          <a href={withBase('/collection/')}>Collection</a>
+          {wing && <a href={withBase(wingRoute(wing.id))}>{wing.name}</a>}
+        </nav>
         <div data-work-save-slot></div>
       </div>
-      <p>{[work.maker, work.displayDate].filter(Boolean).join(' · ')}</p>
-    </div>
+      <h1 id="v3-object-title">{work.title}</h1>
+      {labelFacts.length > 0 && (
+        <div class="work-caption">
+          {labelFacts.map(([name, value]) => <p class:list={{ 'work-maker': name === 'Maker' }}>{value}</p>)}
+        </div>
+      )}
 
-    {fullDetailPath && <div class="v3-object-actions">
-      <div class="work-record-actions">
+      {fullDetailPath && <div class="work-record-actions">
         <a class="v3-object-record-link" data-full-detail href={fullDetailPath}>Full detail · {modelSizeLabel(work.originalBytes)} <span aria-hidden="true">↗</span></a>
         {work.spatialAccess.enabled && (
           <a id="ar-vr" class="v3-object-record-link" href={`${fullDetailPath}#ar-vr`}>AR / VR <span aria-hidden="true">↗</span></a>
         )}
-      </div>
-    </div>}
+      </div>}
+
+      {work.context && <section class="work-disclosure work-context" aria-label="About this work">
+        <p>{work.context}</p>
+        {work.contextSources.length > 0 && <p class="work-context-sources">
+          {work.contextSources.map((source, index) => <a href={source.url}>{source.label}{work.contextSources.length > 1 && ` ${index + 1}`} ↗</a>)}
+        </p>}
+      </section>}
+
+      <details id="object-record" class="work-disclosure">
+        <summary>Details &amp; sources</summary>
+        <dl class="v3-facts">
+          {work.hasPreview && <div id="size-verification" tabindex="-1"><dt>AR / VR</dt><dd><strong class="v3-dimension-status" data-dimension-status={work.spatialAccess.status}>{work.spatialAccess.label}{work.spatialAccess.enabled && ` · ${work.spatialAccess.sizeLabel}`}</strong>. {work.spatialAccess.note}{work.spatialAccess.status === 'approximate' && work.spatialAccess.sourceText && <small class="v3-estimate-evidence">Listed dimensions / description: {work.spatialAccess.sourceText}{work.spatialAccess.sourceUrl && <> <a href={work.spatialAccess.sourceUrl}>Source ↗</a></>}</small>}</dd></div>}
+          {facts.map(([label, value]) => <div><dt>{label}</dt><dd>{label === 'Dimensions'
+            ? <DimensionValue value={work.dimensions} note={work.dimensionsNote} sourceUrl={work.dimensionsSourceUrl} />
+            : value}</dd></div>)}
+          {otherRecord && <div><dt>Related record</dt><dd><a href={withBase(v3WorkRoute(otherRecord))}>{otherRecord.title} ↗</a></dd></div>}
+          {work.sourceRecordUrl && <div><dt>Museum record</dt><dd><a href={work.sourceRecordUrl}>Collection record ↗</a></dd></div>}
+          {work.relatedSourceRecordUrls.filter((url) => url !== work.sourceRecordUrl).map((url, index) => (
+            <div><dt>Additional record</dt><dd><a href={url}>Collection record {index + 2} ↗</a></dd></div>
+          ))}
+          {work.sourceUrl && <div><dt>{work.hasPreview ? '3D source' : 'Image source'}</dt><dd><a href={work.sourceUrl}>{sourceLabel} ↗</a></dd></div>}
+          {work.scanSource && <div><dt>{work.hasPreview ? 'Model / capture' : 'Image'}</dt><dd>{work.scanSource}</dd></div>}
+          {work.scanAuthor && <div><dt>{work.hasPreview ? 'Captured by' : 'Image by'}</dt><dd>{work.scanAuthor}</dd></div>}
+          {work.creditLine && <div><dt>Credit</dt><dd>{work.creditLine}</dd></div>}
+          {work.rights && !/review pending/i.test(work.rights) && (
+            <div>
+              <dt>Rights</dt>
+              <dd>{work.licenseUrl ? <a href={work.licenseUrl} rel="license">{work.hasPreview ? '3D scan' : 'Image'}: {work.rights} ↗</a> : work.rights}</dd>
+            </div>
+          )}
+          {work.aiTrainingRestricted && <div><dt>AI use</dt><dd>Source marked NoAI</dd></div>}
+        </dl>
+      </details>
+    </div>
   </section>
-
-  <script>
-    // The interface recedes while the visitor handles the sculpture (see .is-engaged in v3.css).
-    const stageSection = document.querySelector('.v3-object-stage');
-    const canvasHost = stageSection?.querySelector('.model-stage');
-    const viewerRoot = stageSection?.querySelector('.viewer');
-    if (viewerRoot && canvasHost) {
-      const controls = viewerRoot.querySelectorAll('[data-immersive-tools], [data-display-controls], [data-spatial], [data-spatial-unavailable]');
-      if (controls.length) {
-        const controlsRow = document.createElement('div');
-        controlsRow.className = 'v3-object-viewer-controls';
-        const start = viewerRoot.querySelector('.viewer-start');
-        (start ?? canvasHost).after(controlsRow);
-        controlsRow.append(...controls);
-        const tools = viewerRoot.querySelector('[data-immersive-tools]');
-        const display = viewerRoot.querySelector('[data-display-controls]');
-        const fullscreen = tools?.querySelector('[data-tool-fullscreen]');
-        if (tools && fullscreen) {
-          const settings = document.createElement('details');
-          settings.className = 'work-viewer-settings';
-          const summary = document.createElement('summary');
-          summary.textContent = '3D settings';
-          const panel = document.createElement('div');
-          panel.className = 'work-settings-panel';
-          panel.append(...Array.from(tools.children).filter(control => control !== fullscreen));
-          if (display) panel.append(display);
-          settings.append(summary, panel);
-          tools.append(settings);
-        }
-      }
-    }
-    const revealRecord = () => {
-      if (!['#object-record', '#size-verification'].includes(location.hash)) return;
-      const record = document.querySelector<HTMLDetailsElement>('#object-record');
-      if (record) record.open = true;
-    };
-    revealRecord();
-    window.addEventListener('hashchange', revealRecord);
-    let quietTimer = 0;
-    if (stageSection && canvasHost) {
-      // Track live pointers by id so a pinch (two fingers) stays engaged until the
-      // LAST finger lifts, and so toolbar taps (whose downs we never counted) are ignored.
-      const activePointers = new Set<number>();
-      const scheduleRelease = () => {
-        window.clearTimeout(quietTimer);
-        quietTimer = window.setTimeout(() => stageSection.classList.remove('is-engaged'), 900);
-      };
-      canvasHost.addEventListener('pointerdown', (event) => {
-        // Only handling the sculpture engages: the WebGL canvas itself, not the
-        // toolbar/activate buttons that also live inside .model-stage.
-        if (!(event.target instanceof Element) || !event.target.classList.contains('viewer-canvas')) return;
-        activePointers.add(event.pointerId);
-        window.clearTimeout(quietTimer);
-        stageSection.classList.add('is-engaged');
-      });
-      const releasePointer = (event: PointerEvent) => {
-        if (!activePointers.delete(event.pointerId)) return;
-        if (activePointers.size === 0) scheduleRelease();
-      };
-      // pointercancel (interrupted touch) and blur (focus lost mid-drag) can eat the
-      // pointerup; treat all of them as "the visitor let go" so the title always returns.
-      window.addEventListener('pointerup', releasePointer);
-      window.addEventListener('pointercancel', releasePointer);
-      window.addEventListener('blur', () => { activePointers.clear(); scheduleRelease(); });
-    }
-  </script>
-
-  {work.context && <section class="work-disclosure work-context" aria-label="About this work">
-    <p>{work.context}</p>
-    <p class="work-context-sources">Sources: {work.contextSources.map((source, index) => <>{index > 0 && ' · '}<a href={source.url}>{source.label} ↗</a></>)}</p>
-  </section>}
-
-  <details id="object-record" class="work-disclosure">
-    <summary>Details &amp; sources</summary>
-    <dl class="v3-facts">
-      {work.hasPreview && <div id="size-verification" tabindex="-1"><dt>AR / VR</dt><dd><strong class="v3-dimension-status" data-dimension-status={work.spatialAccess.status}>{work.spatialAccess.label}{work.spatialAccess.enabled && ` · ${work.spatialAccess.sizeLabel}`}</strong>. {work.spatialAccess.note}{work.spatialAccess.status === 'approximate' && work.spatialAccess.sourceText && <small class="v3-estimate-evidence">Listed dimensions / description: {work.spatialAccess.sourceText}{work.spatialAccess.sourceUrl && <> <a href={work.spatialAccess.sourceUrl}>Source ↗</a></>}</small>}</dd></div>}
-      {facts.map(([label, value]) => <div><dt>{label}</dt><dd>{label === 'Dimensions'
-        ? <DimensionValue value={work.dimensions} note={work.dimensionsNote} sourceUrl={work.dimensionsSourceUrl} />
-        : value}</dd></div>)}
-      {work.sourceRecordUrl && <div><dt>Museum record</dt><dd><a href={work.sourceRecordUrl}>Collection record ↗</a></dd></div>}
-      {work.relatedSourceRecordUrls.filter((url) => url !== work.sourceRecordUrl).map((url, index) => (
-        <div><dt>Additional record</dt><dd><a href={url}>Collection record {index + 2} ↗</a></dd></div>
-      ))}
-      {work.sourceUrl && <div><dt>{work.hasPreview ? '3D source' : 'Image source'}</dt><dd><a href={work.sourceUrl}>{sourceLabel} ↗</a></dd></div>}
-      {work.scanSource && <div><dt>{work.hasPreview ? 'Model / capture' : 'Image'}</dt><dd>{work.scanSource}</dd></div>}
-      {work.scanAuthor && <div><dt>{work.hasPreview ? 'Captured by' : 'Image by'}</dt><dd>{work.scanAuthor}</dd></div>}
-      {work.creditLine && <div><dt>Credit</dt><dd>{work.creditLine}</dd></div>}
-      {work.rights && !/review pending/i.test(work.rights) && (
-        <div>
-          <dt>Rights</dt>
-          <dd>{work.licenseUrl ? <a href={work.licenseUrl} rel="license">{work.hasPreview ? '3D scan' : 'Image'}: {work.rights} ↗</a> : work.rights}</dd>
-        </div>
-      )}
-      {work.aiTrainingRestricted && <div><dt>AI use</dt><dd>Source marked NoAI</dd></div>}
-    </dl>
-  </details>
 
   {rooms.length > 0 && (
     <section class="v3-object-rooms" aria-labelledby="rooms-title">
-      <p class="v3-kicker">Related exhibitions</p>
-      <h2 id="rooms-title" class="v3-display">This work appears in</h2>
+      <h2 id="rooms-title" class="v3-display">{rooms.length === 1 ? 'In this exhibition' : 'In these exhibitions'}</h2>
       {rooms.map((room) => <a href={withBase(v3ExhibitionRoute(room))} style={`--ex-accent:${room.accent}`}><span>{room.number}</span><strong>{room.title}</strong><i>View exhibition ↗</i></a>)}
     </section>
   )}
@@ -211,53 +174,14 @@ const sourceLabel = work.sourceMuseum || (work.sourceUrl ? new URL(work.sourceUr
   {related.length > 0 && (
     <section class="v3-object-related" aria-labelledby="related-title">
       <div class="v3-section-head v3-section-head--split">
-        <div><p class="v3-kicker">Related works</p><h2 id="related-title" class="v3-display">Continue exploring the collection.</h2></div>
+        <h2 id="related-title" class="v3-display">Related works</h2>
+        <a href={withBase('/collection/')}>Browse the collection <span aria-hidden="true">→</span></a>
       </div>
-      <div class="v3-rail">{related.map((candidate) => <V3WorkCard work={candidate} />)}</div>
+      <div class="v3-grid">{related.map((candidate) => <V3WorkCard work={candidate} />)}</div>
     </section>
   )}
-  <nav class="v3-object-nav work-bottom-nav" aria-label="Previous and next sculptures">
-    <a data-work-previous href={withBase(v3WorkRoute(previous))} aria-label={`Previous work: ${previous.title}`}><span>←</span><i>{previous.title}</i></a>
-    <a data-work-next href={withBase(v3WorkRoute(next))} aria-label={`Next work: ${next.title}`}><i>{next.title}</i><span>→</span></a>
+  <nav class="v3-object-nav work-bottom-nav" aria-label="Previous and next works">
+    <a data-work-previous href={withBase(v3WorkRoute(previous))}><span aria-hidden="true">←</span><div>Previous work<i>{previous.title}</i></div></a>
+    <a data-work-next href={withBase(v3WorkRoute(next))}><div>Next work<i>{next.title}</i></div><span aria-hidden="true">→</span></a>
   </nav>
 </V3Layout>
-
-<style>
-  .work-title-line { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
-  .work-title-line h1 { min-width: 0; overflow-wrap: anywhere; }
-  .work-title-line [data-work-save-slot] { flex: none; }
-  .work-title-line :global(.studio-save--object) { position: static; margin: 0; }
-  .work-disclosure { margin: 0 var(--v3-pad); border-top: 1px solid var(--v3-line); scroll-margin-top: 88px; }
-  .work-context { padding: 24px 0; }
-  .work-context p { max-width: 75ch; font-size: 16px; line-height: 1.7; }
-  .work-context .work-context-sources { margin-top: 12px; font-size: 12px; color: var(--v3-muted); }
-  .work-context a { display: inline-block; min-height: 44px; padding: 12px 0; text-underline-offset: 4px; }
-  .work-disclosure > summary { display: flex; align-items: center; justify-content: space-between; min-height: 56px; cursor: pointer; font-weight: 600; list-style: none; }
-  .work-disclosure > summary::-webkit-details-marker { display: none; }
-  .work-disclosure > summary::after { content: '+'; }
-  .work-disclosure[open] > summary::after { content: '−'; }
-  .v3-object-nav.work-bottom-nav { position: static; margin: 24px var(--v3-pad); gap: 12px; transition: none; }
-  .work-bottom-nav a { min-width: 0; min-height: 44px; }
-  .work-bottom-nav i, .work-bottom-nav a:hover i { display: block; max-width: 22ch; opacity: 1; transition: none; }
-  .v3-object-stage :global(.work-viewer-settings) { position: relative; }
-  .v3-object-stage :global(.work-viewer-settings > summary) { display: flex; align-items: center; min-height: 44px; padding: 0 10px; cursor: pointer; color: var(--v3-muted); font-size: 12px; }
-  .v3-object-stage :global(.work-settings-panel) { position: absolute; z-index: 35; bottom: calc(100% + 6px); left: 0; min-width: 164px; display: grid; padding: 6px; border: 1px solid var(--v3-line); border-radius: 8px; background: var(--v3-void); }
-  .v3-object-stage :global(.work-settings-panel .immersive-light__panel) { position: static; width: min(235px, 52vw); }
-  .v3-object-stage :global(.spatial-dimension-badge) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-
-  .work-record-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-  .work-record-actions #ar-vr { scroll-margin-top: 88px; }
-  .work-journey { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 24px; padding: 12px var(--v3-pad); border-bottom: 1px solid var(--v3-line); background: var(--v3-well); }
-  .work-journey[hidden], .v3-object-nav a[hidden] { display: none; }
-  .work-journey p { margin: 0; color: var(--v3-muted); font-size: 12px; }
-  .work-journey a { display: inline-flex; align-items: center; min-height: 44px; color: var(--v3-signal); font-size: 12px; text-underline-offset: 4px; }
-  .v3-estimate-evidence { display: block; margin-top: 8px; font-size: 12px; line-height: 1.6; color: var(--v3-muted); }
-  .v3-object-stage :global(.viewer:is(:fullscreen, [data-viewer-expanded]) > .v3-object-viewer-controls) { position: fixed; inset: auto 12px max(36px, env(safe-area-inset-bottom)) 12px; z-index: 20; flex-wrap: wrap; justify-content: center; gap: 0 12px; margin: 0; border: 0; padding: 0; }
-  .v3-object-stage :global(.viewer:is(:fullscreen, [data-viewer-expanded]) .v3-object-viewer-controls .immersive-tools:not([hidden])) { position: static !important; flex: 0 0 auto; }
-  @media (max-width: 700px) {
-    .v3-object-stage :global(.stage-hint) { display: none; }
-    .v3-object-stage :global(.immersive-tools button), .v3-object-stage :global(.immersive-light summary) { min-height: 44px; }
-    .v3-object-stage :global(.viewer:is(:fullscreen, [data-viewer-expanded]) .work-viewer-settings) { position: static; }
-    .v3-object-stage :global(.viewer:is(:fullscreen, [data-viewer-expanded]) .work-settings-panel) { right: 0; left: auto; }
-  }
-</style>

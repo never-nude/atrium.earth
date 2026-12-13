@@ -1,12 +1,15 @@
-import { works, publicDataset, type Work } from './catalog';
+import { works, featuredWorks, publicDataset, type Work } from './catalog';
 import { createHash } from 'node:crypto';
 import { shortWorkTitle } from './work-titles';
 import { withBase } from './urls';
 import { COLLECTION_CHUNK_SIZE, DEFAULT_COLLECTION_SORT, packCollectionIndex, workComparator } from './collection-window.mjs';
 
+const highlights = new Map(featuredWorks.map((work, rank) => [work.slug, rank + 1]));
+
 export function workSortValues(work: Work) {
   return {
     slug: work.slug,
+    highlight: highlights.get(work.slug),
     title: shortWorkTitle(work.title),
     makerLabel: work.maker || 'Maker not yet recorded',
     year: work.yearStart,
@@ -38,8 +41,8 @@ export function sortWorks(works: Work[], sort = DEFAULT_COLLECTION_SORT) {
   return works.map(work => ({ work, ...workSortValues(work) })).sort(compare).map(({ work }) => work);
 }
 
-export const collectionWorksByDate = sortWorks(works);
-export const spatialCollectionWorksByDate = collectionWorksByDate.filter(work => work.spatialAccess.enabled);
+export const collectionOrder = sortWorks(works);
+export const spatialCollectionOrder = collectionOrder.filter(work => work.spatialAccess.enabled);
 
 export const collectionDataVersion = createHash('sha256').update(JSON.stringify(entries)).digest('hex').slice(0,16);
 export const collectionIndex = { ...packCollectionIndex(entries.map(entry => entry.metadata)), revision:collectionDataVersion };

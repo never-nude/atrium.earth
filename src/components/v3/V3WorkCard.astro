@@ -50,7 +50,7 @@ const previewBytes = work.interactiveModelBytes;
     </div>
   </a>
   {spatial && spatialAccess && (
-    <a class="v3-card__spatial-link" href={withBase(`${v3WorkRoute(work)}#ar-vr`)} aria-label={`View ${work.title} in AR or VR — ${spatialAccess.label}`}>
+    <a class="v3-card__spatial-link" href={withBase(`${v3WorkRoute(work)}#ar-vr`)} aria-label={`View in AR / VR — ${work.title} — ${spatialAccess.label}`}>
       View in AR / VR <span aria-hidden="true">↗</span>
     </a>
   )}

@@ -5,6 +5,7 @@ import path from 'node:path';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { firstViewFor } from '../../src/lib/first-view-models.mjs';
+import { artworkPreviewPath, previewVersion } from '../../src/lib/artwork-preview.mjs';
 import { prepareArtworkPreview } from './prepare-artwork-preview.mjs';
 
 const modelPrefix = '/__atrium-model/';
@@ -34,6 +35,24 @@ async function existingFile(root, pathname) {
 function validHeader(header, bytes) {
   return header.length >= 12 && header.toString('ascii', 0, 4) === 'glTF'
     && header.readUInt32LE(4) === 2 && header.readUInt32LE(8) === bytes;
+}
+
+// The separately built gallery embeds the CDN address in both the scene and
+// its AR binding. Keep those copies identical and use the same preview relay as
+// individual works. The CDN only accepts the published site's browser origin.
+async function galleryPreview(file, previews, base) {
+  const source = await readFile(file, 'utf8');
+  const binding = /("modelUrl"\s*:\s*")(https:\/\/(?:models\.)?atrium\.earth\/models\/previews\/([a-z0-9_/-]+)\/preview(?:-[a-f0-9]+)?\.glb)"/g;
+  const models = source.replace(binding, (match, key, url, slug) => {
+    if (previews[slug]?.url !== url) return match;
+    return key + base + modelPrefix + encodeURIComponent(slug) + '"';
+  });
+  // The room drawer embeds absolute production thumbnails. Keep those on
+  // this preview too so it shows the same cutouts as the rest of the site.
+  const thumbnail = /("thumbnail"\s*:\s*")https:\/\/atrium\.earth\/previews\/renders\/([a-z0-9_/-]+)\/thumb\.webp"/g;
+  const body = models.replace(thumbnail, (match, key, slug) =>
+    Object.hasOwn(previews, slug) ? key + base + artworkPreviewPath(slug) + '"' : match);
+  return { body: Buffer.from(body) };
 }
 
 async function validLocalModel(candidate, record, hashPrefix) {
@@ -91,7 +110,7 @@ export function previewAssets({ firstViewPublicDir } = {}) {
 
           if (!model) {
             const rendered = /^\/previews\/renders\/(.+)\/thumb\.webp$/.exec(assetPath);
-            const wantsTransparent = rendered && /^alpha[12]$/.test(requestUrl.searchParams.get('preview'));
+            const wantsTransparent = rendered && ['alpha1', previewVersion].includes(requestUrl.searchParams.get('preview'));
             const imageRoots = artworkPreviews && rendered
               ? [artworkPreviews, ...roots] : roots;
             for (const root of imageRoots) {
@@ -99,9 +118,12 @@ export function previewAssets({ firstViewPublicDir } = {}) {
               if (!candidate) continue;
               // The raw files under public/ still have their studio backdrop.
               // Match the build when serving the on-page version from source.
-              const prepared = wantsTransparent && root !== artworkPreviews
-                ? await prepareArtworkPreview(candidate.file, rendered[1], viewerStillsDirectory)
-                : undefined;
+              let prepared;
+              if (wantsTransparent && root !== artworkPreviews) {
+                prepared = await prepareArtworkPreview(candidate.file, rendered[1], viewerStillsDirectory);
+              } else if (/^\/spatial-museum\/assets\/index-[\w-]+\.js$/.test(assetPath)) {
+                prepared = await galleryPreview(candidate.file, previews, base);
+              }
               res.setHeader('Content-Type', contentTypes[path.extname(candidate.file)] || 'application/octet-stream');
               res.setHeader('Content-Length', prepared?.body?.length ?? candidate.info.size);
               res.setHeader('Cache-Control', 'private, max-age=300');

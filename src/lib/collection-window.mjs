@@ -5,8 +5,8 @@ export const COLLECTION_PAGE_SIZE = 60;
 export const COLLECTION_CHUNK_SIZE = 120;
 export const COLLECTION_FILTER_KEYS = ['wing', 'era', 'place', 'material', 'size'];
 export const COLLECTION_STATE_KEYS = ['q', 'maker', ...COLLECTION_FILTER_KEYS, 'sort', 'saved', 'density'];
-export const COLLECTION_INDEX_FIELDS = ['slug', 'title', 'search', 'year', 'wing', 'era', 'place', 'material', 'maker', 'makerLabel', 'catalogIndex', 'ingested', 'size'];
-export const DEFAULT_COLLECTION_SORT = 'date-latest';
+export const COLLECTION_INDEX_FIELDS = ['slug', 'title', 'search', 'year', 'wing', 'era', 'place', 'material', 'maker', 'makerLabel', 'catalogIndex', 'ingested', 'size', 'highlight'];
+export const DEFAULT_COLLECTION_SORT = 'highlights';
 export const WORK_SORT_OPTIONS = [
   ['date-latest', 'Artwork date, newest first'],
   ['date', 'Artwork date, earliest first'],
@@ -17,7 +17,7 @@ export const WORK_SORT_OPTIONS = [
   ['maker', 'Maker A–Z'],
   ['maker-desc', 'Maker Z–A'],
 ];
-const sorts = new Set(WORK_SORT_OPTIONS.map(([value]) => value));
+const sorts = new Set([DEFAULT_COLLECTION_SORT, ...WORK_SORT_OPTIONS.map(([value]) => value)]);
 const collator = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
 
 export function resolveWorkSort(value, fallback = DEFAULT_COLLECTION_SORT) {
@@ -32,6 +32,7 @@ function compareKnown(a, b, compare) {
 
 const makerName = record => record.makerLabel === 'Maker not yet recorded' ? '' : record.makerLabel;
 const compareWorks = {
+  highlights: (a, b) => compareKnown(a.highlight, b.highlight, (x, y) => x - y) || compareWorks['date-latest'](a, b),
   'date-latest': (a, b) => compareKnown(a.year, b.year, (x, y) => y - x),
   date: (a, b) => compareKnown(a.year, b.year, (x, y) => x - y),
   newest: (a, b) => compareKnown(a.ingested, b.ingested, (x, y) => y.localeCompare(x)) || b.catalogIndex - a.catalogIndex,

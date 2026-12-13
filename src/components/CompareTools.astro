@@ -1,0 +1,52 @@
+<div class="compare-tools">
+  <button type="button" aria-pressed="false" disabled data-link-views>
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 15l6-6m-4-3 2-2a5 5 0 0 1 7 7l-3 3M6 10l-2 2a5 5 0 0 0 7 7l2-2"/></svg>
+    Link views
+  </button>
+  <button type="button" disabled data-reset-views>Reset both</button>
+  <span role="status" data-link-note>Each work moves independently.</span>
+</div>
+
+<style>
+  .compare-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin: 0 0 14px; }
+  .compare-tools button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px;
+    padding: 0 14px; border: 1px solid var(--v3-line-strong); border-radius: 7px;
+    color: var(--v3-ink); background: transparent; font: 500 13px var(--v3-sans); cursor: pointer;
+  }
+  .compare-tools button[disabled] { color: var(--v3-faint); border-color: var(--v3-line); cursor: default; }
+  .compare-tools button:hover:enabled { border-color: var(--v3-signal); }
+  .compare-tools button[aria-pressed="true"] { color: var(--v3-void); background: var(--v3-signal); }
+  .compare-tools span { color: var(--v3-muted); font-size: 13px; margin-inline-start: 6px; }
+  @media (max-width: 650px) {
+    .compare-tools span { flex-basis: 100%; margin: 4px 0; }
+  }
+</style>
+
+<style is:global>
+  /* Pause individual rotation while both cameras are under manual control. */
+  [data-compare][data-linked] .immersive-tools [data-tool-rotate] { display: none; }
+  [data-compare] .viewer .immersive-tools button {
+    min-height: 44px; font-size: 13px; font-weight: 500; text-transform: none; letter-spacing: 0;
+  }
+  [data-compare] .viewer .immersive-tools button:hover { color: var(--v3-void); }
+  @media (max-width: 790px) {
+    [data-compare] .viewer:not(:fullscreen):not([data-viewer-expanded]) .immersive-tools:not([hidden]) {
+      display: flex; align-items: center; justify-content: center;
+      left: 0; right: 0; gap: 0; width: 100%; padding: 0; border: 0; transform: none;
+    }
+    [data-compare] .viewer:not(:fullscreen):not([data-viewer-expanded]) .immersive-tools button:not([data-zoom-in], [data-zoom-out]) {
+      display: inline-flex; justify-content: center; align-items: center;
+      flex: 0 0 44px; min-width: 44px; height: 44px; padding: 0; border-radius: 7px;
+      font-size: 0; letter-spacing: 0;
+    }
+    [data-compare][data-linked] .viewer .immersive-tools button[data-tool-rotate] { display: none !important; }
+    [data-compare] [data-tool-rotate] { --tool: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M21 11a9 9 0 1 0-2 7M21 4v7h-7'/%3E%3C/svg%3E"); }
+    [data-compare] [data-tool-wire] { --tool: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linejoin='round'%3E%3Cpath d='M12 2 3 7v10l9 5 9-5V7L12 2ZM3 7l9 5 9-5m-9 5v10'/%3E%3C/svg%3E"); }
+    [data-compare] [data-tool-fullscreen] { --tool: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5'/%3E%3C/svg%3E"); }
+    [data-compare] .viewer:not(:fullscreen):not([data-viewer-expanded]) [data-immersive-tools] button::before {
+      content: ''; width: 18px; height: 18px; background: currentColor;
+      mask: center / contain no-repeat var(--tool);
+    }
+  }
+</style>
