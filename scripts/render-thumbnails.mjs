@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { createReadStream, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createReadStream, existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -299,10 +299,8 @@ async function render(page, slug, index, total) {
   const transformParam = typeof transform === 'string' ? transform : JSON.stringify(transform);
   const appearance = JSON.stringify(appearanceForSlug(slug));
   const outDir = join(outRoot, slug);
-  const png = join(outDir, 'thumb.png');
   const webp = join(outDir, 'thumb.webp');
   mkdirSync(outDir, { recursive: true });
-  try { rmSync(png, { force: true }); } catch { /* see removeDir() note above */ }
 
   const configuredModel = previews[slug]?.url;
   const model = typeof configuredModel === 'string' && configuredModel.startsWith(`/models/previews/${slug}/`)
@@ -311,15 +309,21 @@ async function render(page, slug, index, total) {
   const url = `http://127.0.0.1:${serverPort}/public/__render.html?model=${encodeURIComponent(model)}&up=${encodeURIComponent(legacyUp)}&transform=${encodeURIComponent(transformParam)}&appearance=${encodeURIComponent(appearance)}`;
   await page.send('Page.navigate', { url });
   await waitForRender(page, slug);
-  const { data } = await page.send('Page.captureScreenshot', {
-    format: 'png',
-    fromSurface: true,
-    captureBeyondViewport: false,
+  const { result, exceptionDetails } = await page.send('Runtime.evaluate', {
+    expression: 'window.captureThumbnail()',
+    returnByValue: true,
   });
-  writeFileSync(png, Buffer.from(data, 'base64'));
-
-  await sharp(png).webp({ quality: 90 }).toFile(webp);
-  try { rmSync(png, { force: true }); } catch { /* see removeDir() note above */ }
+  const prefix = 'data:image/png;base64,';
+  if (!result.value?.startsWith(prefix)) {
+    throw new Error(exceptionDetails?.exception?.description || 'Missing WebGL thumbnail');
+  }
+  const image = sharp(Buffer.from(result.value.slice(prefix.length), 'base64'));
+  // Reject an empty frame or an opaque screenshot before replacing a good thumbnail.
+  const alpha = await image.clone().extractChannel('alpha').raw().toBuffer();
+  if (!alpha.includes(0) || !alpha.some(value => value > 0)) {
+    throw new Error('Expected both artwork and transparent background pixels');
+  }
+  await image.webp({ quality: 90, alphaQuality: 100 }).toFile(webp);
   console.log(`[${index + 1}/${total}] ${slug}`);
 }
 

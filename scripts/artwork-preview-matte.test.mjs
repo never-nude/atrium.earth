@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import sharp from 'sharp';
+import { fileURLToPath } from 'node:url';
+import { prepareArtworkPreview } from './lib/prepare-artwork-preview.mjs';
 import { removeStudioMatte } from './lib/artwork-preview-matte.mjs';
 
 // The authored backdrop in public/__render.html, before thumbnail compression.
@@ -36,7 +39,7 @@ test('erases connected studio background while preserving artwork colour and sou
   assert.deepEqual(image.rgb, before);
 });
 
-test('preserves enclosed background-coloured regions and dark marks inside the artwork', () => {
+test('clears enclosed studio openings but protects isolated matches and dark pigments', () => {
   const image = fixture();
   const untouched = image.rgb.slice();
   paint(image, 14, 16, 36, 38, [220, 200, 170]);
@@ -46,10 +49,13 @@ test('preserves enclosed background-coloured regions and dark marks inside the a
     image.rgb.set(untouched.subarray(offset, offset + 3), offset);
   }
   paint(image, 18, 23, 4, 6, [1, 2, 3]);
+  paint(image, 19, 43, 1, 1, [21, 36, 58]);
+  paint(image, 30, 41, 10, 6, [10, 41, 78]);
   const result = remove(image);
   assert(result);
-  const offset = (32 * image.width + 31) * 3;
-  assert.deepEqual(pixel(result, image.width, 31, 32), [...untouched.subarray(offset, offset + 3), 255]);
+  assert.deepEqual(pixel(result, image.width, 31, 32), [0, 0, 0, 0]);
+  assert.deepEqual(pixel(result, image.width, 19, 43), [21, 36, 58, 255]);
+  assert.deepEqual(pixel(result, image.width, 35, 44), [10, 41, 78, 255]);
   assert.deepEqual(pixel(result, image.width, 19, 25), [1, 2, 3, 255]);
   assert.equal(pixel(result, image.width, 3, 32)[3], 0);
 });
@@ -91,4 +97,51 @@ test('keeps the existing four-level colour tolerance and independent calls at ca
   assert(second);
   assert.deepEqual(pixel(second, 64, 15, 30), [60, 95, 160, 255]);
   assert.equal(pixel(second, 64, 32, 45)[3], 0);
+});
+
+test('restores antialiasing at a light silhouette without retaining the navy rim', () => {
+  const image = fixture();
+  paint(image, 18, 38, 28, 14, [201, 176, 138]);
+  paint(image, 17, 38, 1, 14, [111, 106, 98]);
+  const result = remove(image);
+  const edge = pixel(result, image.width, 17, 45);
+  assert.deepEqual(edge.slice(0, 3), [201, 176, 138]);
+  assert(Math.abs(edge[3] - 128) <= 1);
+  assert.deepEqual(pixel(result, image.width, 18, 45), [201, 176, 138, 255]);
+});
+
+test('repairs holes in legacy binary masks but never keys fractional alpha', () => {
+  const { width, height, rgb } = fixture();
+  const pixels = new Uint8Array(width * height * 4);
+  for (let y = 12; y < 52; y++) for (let x = 12; x < 52; x++) {
+    const i = y * width + x;
+    const hole = x >= 25 && x < 38 && y >= 25 && y < 38;
+    pixels.set(hole ? [...rgb.slice(3 * i, 3 * i + 3), 255] : [180, 185, 170, 255], i * 4);
+  }
+  const result = removeStudioMatte(pixels, width, height, { binaryAlpha: true });
+  assert.deepEqual(pixel(result, width, 31, 31), [0, 0, 0, 0]);
+  assert.equal(pixel(result, width, 14, 14)[3], 255);
+  pixels[3] = 128;
+  assert.equal(removeStudioMatte(pixels, width, height, { binaryAlpha: true }), null);
+});
+
+test('the Laocoön preview keeps the gaps between figures clear at both delivery sizes', async () => {
+  const { kind, body } = await prepareArtworkPreview(
+    fileURLToPath(new URL('../public/previews/renders/laocoon/thumb.webp', import.meta.url)),
+    'laocoon', fileURLToPath(new URL('../public/images/viewer-stills/', import.meta.url)),
+  );
+  assert.equal(kind, 'exact');
+  for (const width of [720, 320]) {
+    const coverage = await sharp(body).resize({ width }).extractChannel('alpha').raw().toBuffer();
+    const alpha = (x, y) => coverage[width * Math.round(y * width / 720) + Math.round(x * width / 720)];
+    assert(alpha(270, 420) < 5 && alpha(450, 490) < 5, 'Both openings show the gallery');
+    assert.equal(alpha(320, 420), 255, 'Central figure is opaque');
+  }
+});
+
+test('native transparent thumbnails skip legacy colour removal even with navy pigment', async () => {
+  const source = await sharp({ create: {
+    width: 48, height: 60, channels: 4, background: { r: 21, g: 36, b: 58, alpha: .5 },
+  } }).webp({ lossless: true }).toBuffer();
+  assert.deepEqual(await prepareArtworkPreview(source, 'fixture/blue', ''), { kind: 'original' });
 });

@@ -71,6 +71,12 @@ const finalSource = lazy.src;
 await onError({ target: lazy });
 assert.equal(lazy.src, finalSource);
 
+const current = new Image(`/review${playDoh}?preview=alpha2`);
+await onError({ target: current });
+assert.equal(current.src, 'https://atrium.earth/review/world/stills/americas-oceania/jeff-koons-play-doh.webp?preview=alpha2');
+await onError({ target: current });
+assert.equal(current.src, cdn + '/' + pagesAssets[playDoh.replace('.webp', '.jpg')].key);
+
 const unmigrated = new Image('/review/previews/renders/future-work/thumb.webp');
 await onError({ target: unmigrated });
 assert.equal(unmigrated.src, `${origin}/review/previews/renders/future-work/thumb.jpg?artwork-recovery=1`);

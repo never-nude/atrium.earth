@@ -13,6 +13,7 @@ import '../../styles/v3/additions.css';
 import '../../styles/v3/studio.css';
 import '../../styles/v3/curatorial-colors.css';
 import '../../styles/phone-type.css';
+import MuseumPalette from '../../components/MuseumPalette.astro';
 
 type Props = {
   title?: string;
@@ -50,6 +51,7 @@ const pageTitle = title === 'Atrium.Earth' ? 'Atrium.Earth — Museum for the Ar
     <meta name="generator" content={Astro.generator} />
     <meta name="description" content={description} />
     <meta name="theme-color" content="#0e1626" />
+    <MuseumPalette />
     <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

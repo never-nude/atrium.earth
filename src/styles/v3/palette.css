@@ -1,0 +1,68 @@
+/* Only the museum surfaces change. The artwork, exhibition and wing colors
+   stay independent of the monthly palette. */
+html[data-atrium-palette] {
+  --v3-glow: var(--atrium-gallery);
+  --v3-well: color-mix(in srgb, var(--v3-void) 55%, var(--atrium-gallery));
+  --v3-faint: color-mix(in srgb, var(--v3-muted) 83%, var(--v3-void));
+  --v3-line: color-mix(in srgb, var(--v3-ink) 15%, transparent);
+  --v3-line-strong: color-mix(in srgb, var(--v3-ink) 32%, transparent);
+  --v3-chrome: rgba(var(--v3-veil), .94);
+  --v3-chrome-solid: var(--v3-well);
+  --studio-panel: var(--v3-well);
+  /* The timeline and movement pages still use the original layout. */
+  --bg-void: var(--v3-void);
+  --bg-plinth: var(--v3-void);
+  --bg-panel: var(--v3-well);
+  --bg-panel-2: var(--atrium-gallery);
+  --ink-chalk: var(--v3-ink);
+  --ink-mist: var(--v3-muted);
+  --ink-faint: var(--v3-faint);
+  --accent: var(--v3-signal);
+  --accent-glow: color-mix(in srgb, var(--v3-signal) 10%, transparent);
+  --rule: var(--v3-line);
+  --rule-strong: var(--v3-line-strong);
+  --focus-ring: var(--v3-signal);
+  --atrium-stage: linear-gradient(180deg, var(--v3-void) 0%, var(--atrium-gallery) 45%, var(--v3-void) 100%);
+  --atrium-hover: color-mix(in srgb, var(--v3-signal) 82%, white);
+  --v3-lavender: var(--v3-signal);
+}
+
+/* End the gallery gradient at the controls, before the title wall. */
+html[data-atrium-palette] .home-programme-hero {
+  background: var(--v3-void);
+  border-top-color: var(--v3-signal);
+}
+html[data-atrium-palette] :is(.home-programme-hero > .v3-hero__viewer, .v3-object-stage, .v3-card__image, .studio-peek-frame) {
+  background: var(--atrium-stage);
+}
+html[data-atrium-palette] :is(.featured-exhibition__viewer, .looking-together__stage, .v3-stop__viewer) {
+  background: radial-gradient(ellipse closest-side, var(--atrium-gallery), transparent);
+}
+
+/* Navigation, search, and collection controls. */
+html[data-atrium-palette] :is(.v3-header, .v3-header.is-hidden:focus-within) { background: rgba(var(--v3-veil), .97); }
+html[data-atrium-palette] :is(.v3-explorer__tools, .v3-explorer:has(.v3-collection-switch) .v3-explorer__tools, .studio-search-dialog) {
+  background: var(--studio-panel);
+}
+html[data-atrium-palette] :is(.v3-search input, .studio-density-controls, .studio-search-form input[type="search"]) {
+  background: var(--v3-void);
+}
+html[data-atrium-palette] .studio-search-dialog::backdrop { background: rgba(var(--v3-veil), .72); }
+html[data-atrium-palette] .v3-search input:focus { outline-color: color-mix(in srgb, var(--v3-signal) 20%, transparent); }
+html[data-atrium-palette] :is(.studio-save:not(.studio-save--object), .studio-peek-trigger, .studio-peek-label, .looking-together__stage .stage-loading) {
+  background: var(--v3-chrome);
+  border-color: var(--v3-line-strong);
+}
+html[data-atrium-palette] :is(.studio-view-button[aria-pressed="true"], .studio-save:hover, .studio-peek-trigger:hover, .v3-object-viewer-controls .immersive-tools button:hover) {
+  background: var(--v3-well);
+}
+html[data-atrium-palette] :is(.studio-save[aria-pressed="true"], .v3-card.is-studio-live) { border-color: var(--v3-signal); }
+html[data-atrium-palette] .studio-save[aria-pressed="true"] { background: var(--v3-chrome-solid); }
+html[data-atrium-palette] :is(.home-programme-hero .v3-button--light, .v3-random__button, .v3-empty button, .studio-search-form button[type="submit"], .studio-peek-trigger[aria-pressed="true"]) {
+  background: var(--v3-signal);
+  color: var(--v3-void);
+}
+html[data-atrium-palette] :is(.home-programme-hero .v3-button--light, .v3-random__button):hover {
+  background: var(--atrium-hover);
+  border-color: var(--atrium-hover);
+}

@@ -15,7 +15,7 @@ export const artworkJpegHashes = Object.fromEntries(Object.entries(pagesAssets).
 }));
 
 export function socialArtworkImage(image: string): string {
-  const jpeg = image.replace(/(\/previews\/renders\/.+\/thumb)\.webp(?:\?preview=alpha1)?$/, '$1.jpg');
+  const jpeg = image.replace(/(\/previews\/renders\/.+\/thumb)\.webp(?:\?preview=alpha[12])?$/, '$1.jpg');
   const slug = withoutBase(jpeg).match(localJpeg)?.[1];
   if (!slug || !Object.hasOwn(artworkJpegHashes, slug)) return jpeg;
   return `${cdn}/previews/renders/${slug}/thumb-${artworkJpegHashes[slug]}.jpg`;

@@ -221,7 +221,7 @@ async function initialise(root, { compact, signal, register }) {
     card.style.setProperty('--world-card-delay', `${index * 60}ms`);
     card.dataset.worldWorkUrl = work.url;
     const image = document.createElement('img');
-    image.src = `${root.dataset.worldStillsBase}${work.slug}.webp`;
+    image.src = `${root.dataset.worldStillsBase}${work.slug}.webp?preview=alpha2`;
     image.alt = ''; image.width = 160; image.height = 190; image.loading = 'lazy'; image.decoding = 'async';
     const copy = document.createElement('div');
     const title = document.createElement(compact ? 'h4' : 'h3'); title.dataset.worldWorkTitle = ''; title.textContent = work.title;
