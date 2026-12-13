@@ -299,7 +299,8 @@ em, i { font-style: normal; }
 .v3-object-scroll { position: absolute; z-index: 10; right: var(--v3-pad); bottom: 24px; margin: 0; color: rgba(244,242,236,.5); font-size: max(var(--atrium-text-floor, 0px), .58rem); font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
 
 /* While the visitor handles the sculpture, the interface recedes. */
-.v3-object-title, .v3-object-nav, .v3-object-scroll { transition: opacity .45s ease; }
+/* The label must return at full contrast as soon as the fullscreen overlay closes. */
+.v3-object-nav, .v3-object-scroll { transition: opacity .45s ease; }
 .v3-object-stage.is-engaged .v3-object-title,
 .v3-object-stage.is-engaged .v3-object-nav,
 .v3-object-stage.is-engaged .v3-object-scroll { opacity: 0; }
