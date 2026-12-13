@@ -2841,3 +2841,9 @@ The same branch and draft PR #152 now use twelve distinct monthly studies. This 
 Local checks passed for `npm test` with 156 experience cases. The palette tests verify twelve unique settings and at least 4.5 to 1 contrast for text and accent on both surfaces. The local browser audit checked 14 routes in Chromium and WebKit, including the spatial museum, timeline, collection, exhibitions and wing pages.
 
 The 10,660-page static output passed the 991,302,150-byte package, published image and collection checks. The final colour adjustment reused the prepared images after confirming 3,905 identical source thumbnails. No visible UI background gradients were found in the 28 browser cases. One concurrent local WebGL test timed out. With a dedicated local test server the same test passed in both engines, including the miniature and midnight rollover. Review the proposed palettes with the #109 coordinator before release. No merge, deploy or live CDN check was started.
+
+### 2026-12-12 — Owner selected Carbon for release
+
+On `codex/clear-artwork-previews-20261212`, PR #152 now uses study 10 only. This supersedes the proposed calendar and the earlier palette choices. Carbon is set in the layouts and CSS with #070708, #1B1C20 and #D5FA51. There is no palette timer or preview override. The three-day artwork programme and native materials are unchanged.
+
+Local checks passed for `npm test`, 28 Chromium and WebKit page cases, a local GLB miniature, the AR dialog background, button hover, and the same Carbon values across a simulated month boundary. The owner requested deployment of this revision. Confirm the Pages run and the deployed palette on the homepage, collection and work pages, and report back to #109.

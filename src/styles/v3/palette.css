@@ -1,6 +1,11 @@
-/* Only the museum surfaces change. The artwork, exhibition and wing colors
-   stay independent of the monthly palette. */
-html[data-atrium-palette] {
+/* Carbon (study 10). Keep the artwork and curatorial colours independent. */
+html[data-atrium-palette="carbon"] {
+  --v3-void: #070708;
+  --atrium-gallery: #1B1C20;
+  --v3-signal: #D5FA51;
+  --v3-ink: #F7F8F3;
+  --v3-muted: #BCBFC2;
+  --v3-veil: 7, 7, 8;
   --v3-glow: var(--atrium-gallery);
   --v3-well: color-mix(in srgb, var(--v3-void) 55%, var(--atrium-gallery));
   --v3-faint: color-mix(in srgb, var(--v3-muted) 83%, var(--v3-void));

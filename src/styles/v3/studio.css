@@ -95,7 +95,7 @@ a, button, input, select, summary { touch-action: manipulation; }
 .v3-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
 .v3-button { display: inline-flex; align-items: center; justify-content: center; gap: 18px; min-height: 44px; padding: 11px 17px; border: 1px solid var(--v3-line-strong); border-radius: 8px; font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; line-height: 1.5; text-decoration: none; }
 .v3-button--light { color: #172234; background: var(--v3-signal); border-color: var(--v3-signal); }
-.v3-button--light:hover { background: #f4df9b; border-color: #f4df9b; }
+.v3-button--light:hover { background: var(--atrium-hover); border-color: var(--atrium-hover); }
 .v3-button--ghost { color: var(--v3-ink); background: transparent; backdrop-filter: none; }
 .v3-button--ghost:hover { background: rgba(245, 242, 233, .05); border-color: var(--v3-muted); }
 .v3-hero__object {

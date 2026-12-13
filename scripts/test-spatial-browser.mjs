@@ -51,7 +51,7 @@ try {
   const theme = await page.locator('[data-spatial-dialog]').evaluate(el => ({
     background: getComputedStyle(el).backgroundColor, font: getComputedStyle(el).fontFamily,
   }));
-  assert.equal(theme.background, 'rgb(14, 22, 38)');
+  assert.equal(theme.background, 'rgb(7, 7, 8)');
   assert.match(theme.font, /Inter/);
   await page.locator('.spatial-display > summary').click();
   await page.locator('[data-spatial-handoff] > summary').click();
