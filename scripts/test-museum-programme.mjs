@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { buildFeaturedSelection, FEATURED_WORK_COUNT, HOMEPAGE_PREVIEW_LIMIT } from '../src/lib/featured-selection.mjs';
+import { buildFeaturedSelection, FEATURED_WORK_COUNT, HOMEPAGE_HERO_COUNT, HOMEPAGE_PREVIEW_LIMIT } from '../src/lib/featured-selection.mjs';
 import { selectHomepageWorks } from '../src/lib/homepage-selection.mjs';
 import {
   buildMuseumProgramme, exhibitionLeadForDate, exhibitionSpotlightForDate, isPreviewBudgetEligible, parseProgrammeDate, programmeCalendar, rotateContextWork,
@@ -45,7 +45,9 @@ const rejectedPair = pairings.find(pair => pair.a.slug === 'egyptian/portrait-of
 const homepagePairings = pairings.filter(pair => pair !== rejectedPair
   && [pair.a, pair.b].every(work => eligible.includes(work)));
 const rooms = read('../public/spatial-museum/collection-manifest.json').rooms;
-const inputs = { programmes, exhibitions, homepageWorks, reviewedWorks: reviewed, previews, pairings, rooms };
+const heroWorks = read('../src/data/homepage-heroes.json').works.map(({ slug }) => bySlug.get(slug));
+const heroPool = new Set(heroWorks.map(work => work.slug));
+const inputs = { programmes, exhibitions, homepageWorks, heroWorks, previews, pairings, rooms };
 const day = value => new Date(value);
 const forDate = value => buildMuseumProgramme({ ...inputs, date: day(value) });
 const DAY = 86_400_000;
@@ -106,7 +108,7 @@ for (let slot = 0; slot < FEATURED_WORK_COUNT; slot++) {
   assert.equal(programme.focus.slug, programmes.focuses[slot % programmes.focuses.length].exhibitionId);
   assert.notEqual(programme.focus.slug, previousFocus);
   assert.notEqual(programme.hero.slug, previousHero);
-  assert.ok(reviewedSlugs.has(programme.hero.slug));
+  assert.ok(heroPool.has(programme.hero.slug));
   heroSlugs.add(programme.hero.slug);
   previousHero = programme.hero.slug;
   previousFocus = programme.focus.slug;
@@ -142,14 +144,17 @@ for (let slot = 0; slot < FEATURED_WORK_COUNT; slot++) {
     previousLeads.set(exhibition.slug, lead.slug);
   }
 }
-assert.equal(heroSlugs.size, FEATURED_WORK_COUNT);
+assert.equal(heroSlugs.size, HOMEPAGE_HERO_COUNT);
+assert.deepEqual(heroSlugs, heroPool);
+assert.equal(after.hero, heroWorks[0]);
+assert.throws(() => buildMuseumProgramme({ ...inputs, date: day('2026-12-13'), heroWorks: undefined }), /hero sequence/);
 assert.equal(forDate('2026-12-09T23:59:59.999Z').focus.slug, programmes.focuses.at(-1).exhibitionId);
 assert.equal(forDate('2026-12-10').focus.slug, 'the-work-of-the-surface');
 
 const sample = Array.from({ length: 12 }, (_, index) => ({ slug: `sample-${index}`, hasPreview: true, wing: 'europe' }));
 const samplePreviews = Object.fromEntries(sample.map(work => [work.slug, { bytes: HOMEPAGE_PREVIEW_LIMIT }]));
 const sampleFocus = { slug: 'single', works: [sample[0]], invitation: 'Look closely.' };
-const single = buildMuseumProgramme({ date: '2026-11-02', exhibitions: [sampleFocus], homepageWorks: [sample[0]], previews: samplePreviews });
+const single = buildMuseumProgramme({ date: '2026-11-02', exhibitions: [sampleFocus], homepageWorks: [sample[0]], heroWorks: [sample[0]], previews: samplePreviews });
 assert.equal(single.hero, sample[0]);
 assert.deepEqual(single.pairings, []);
 assert.equal(single.room, null);
@@ -166,7 +171,7 @@ const comparisonConfig = {
   comparisonExclusions: [[sample[8].slug, sample[9].slug]],
 };
 const comparisonInputs = {
-  date: '2026-11-02', programmes: comparisonConfig, exhibitions: [sampleFocus], homepageWorks: sample,
+  date: '2026-11-02', programmes: comparisonConfig, exhibitions: [sampleFocus], homepageWorks: sample, heroWorks: sample,
   previews: { ...samplePreviews, 'outside-review': { bytes: 100 }, [sample[2].slug]: { bytes: HOMEPAGE_PREVIEW_LIMIT + 1 } },
   pairings: [contextualPair, chosenPair, reversedExcluded, unapprovedPair, largePair],
 };
@@ -174,14 +179,14 @@ assert.deepEqual(buildMuseumProgramme(comparisonInputs).pairings, [chosenPair, c
 assert.deepEqual(buildMuseumProgramme({ ...comparisonInputs, pairings: [contextualPair, reversedExcluded] }).pairings, [contextualPair], 'A missing spotlight safely falls back without admitting the excluded pair.');
 assert.deepEqual(buildMuseumProgramme({ ...comparisonInputs, programmes: { ...comparisonConfig, comparisonExclusions: [...comparisonConfig.comparisonExclusions, [sample[6].slug, sample[7].slug]] } }).pairings, [contextualPair], 'An explicit exclusion wins over an editorial spotlight.');
 assert.deepEqual(buildMuseumProgramme({ ...comparisonInputs, pairings: [reversedExcluded, unapprovedPair, largePair] }).pairings, [], 'An empty eligible comparison pool is not filled with excluded, unapproved or oversized works.');
-const broaderHero = buildMuseumProgramme({ date: '2026-11-03', exhibitions: [sampleFocus], homepageWorks: sample.slice(1), previews: samplePreviews });
+const broaderHero = buildMuseumProgramme({ date: '2026-11-03', exhibitions: [sampleFocus], homepageWorks: sample, heroWorks: sample.slice(1), previews: samplePreviews });
 assert.equal(broaderHero.heroPrompt, GENERAL_HERO_PROMPT);
-const noReshuffle = buildMuseumProgramme({ date: '2026-11-09', programmes: { layouts: [{ key: 'exhibition-first', sectionOrder: [...PROGRAMME_SECTIONS].reverse() }] }, exhibitions: [sampleFocus], homepageWorks: sample, previews: samplePreviews });
+const noReshuffle = buildMuseumProgramme({ date: '2026-11-09', programmes: { layouts: [{ key: 'exhibition-first', sectionOrder: [...PROGRAMME_SECTIONS].reverse() }] }, exhibitions: [sampleFocus], homepageWorks: sample, heroWorks: sample, previews: samplePreviews });
 assert.deepEqual(noReshuffle.sectionOrder, PROGRAMME_SECTIONS, 'Configuration cannot opt a week back into section reshuffling.');
 const accentConfig = { focuses: [{ exhibitionId: 'single', accent: '#c0d0e0' }] };
-const canonicalAccent = buildMuseumProgramme({ date: '2026-11-02', programmes: accentConfig, exhibitions: [{ ...sampleFocus, accent: '#a0b0c0' }], homepageWorks: sample, previews: samplePreviews });
+const canonicalAccent = buildMuseumProgramme({ date: '2026-11-02', programmes: accentConfig, exhibitions: [{ ...sampleFocus, accent: '#a0b0c0' }], homepageWorks: sample, heroWorks: sample, previews: samplePreviews });
 assert.equal(canonicalAccent.accent, '#a0b0c0');
-const fallbackAccent = buildMuseumProgramme({ date: '2026-11-02', programmes: accentConfig, exhibitions: [{ ...sampleFocus, accent: 'invalid' }], homepageWorks: sample, previews: samplePreviews });
+const fallbackAccent = buildMuseumProgramme({ date: '2026-11-02', programmes: accentConfig, exhibitions: [{ ...sampleFocus, accent: 'invalid' }], homepageWorks: sample, heroWorks: sample, previews: samplePreviews });
 assert.equal(fallbackAccent.accent, '#c0d0e0');
 assert.equal(isPreviewBudgetEligible(sample[0], samplePreviews), true, 'The exact 15 MiB boundary is eligible.');
 assert.equal(isPreviewBudgetEligible({ ...sample[0], hidden: true }, samplePreviews), false);
@@ -192,12 +197,12 @@ for (const bytes of [0, -1, Number.NaN, Number.POSITIVE_INFINITY, HOMEPAGE_PREVI
   assert.equal(isPreviewBudgetEligible(sample[0], { [sample[0].slug]: { bytes } }), false);
 }
 const largeHero = buildMuseumProgramme({
-  date: '2026-11-02', exhibitions: [sampleFocus], homepageWorks: [sample[0]],
+  date: '2026-11-02', exhibitions: [sampleFocus], homepageWorks: [sample[0]], heroWorks: [sample[0]],
   previews: { 'sample-0': { bytes: HOMEPAGE_PREVIEW_LIMIT + 1 } },
 });
-assert.equal(largeHero.hero, sample[0], 'A large model can supply a rotating still and wait for activation.');
-assert.throws(() => buildMuseumProgramme({ date: '2026-11-02', exhibitions: [sampleFocus], homepageWorks: sample, previews: {} }));
-assert.throws(() => buildMuseumProgramme({ date: '2026-11-02', exhibitions: [], homepageWorks: sample, previews: samplePreviews }));
+assert.equal(largeHero.hero, sample[0], 'The original model size does not override a reviewed interactive preview.');
+assert.throws(() => buildMuseumProgramme({ date: '2026-11-02', exhibitions: [sampleFocus], homepageWorks: sample, heroWorks: sample, previews: {} }));
+assert.throws(() => buildMuseumProgramme({ date: '2026-11-02', exhibitions: [], homepageWorks: sample, heroWorks: sample, previews: samplePreviews }));
 const contextMonday = rotateContextWork(sample, '2026-11-02', 'a-wing');
 assert.equal(contextMonday, rotateContextWork(sample, '2026-11-08', 'a-wing'));
 assert.notEqual(contextMonday, rotateContextWork(sample, '2026-11-09', 'a-wing'));
@@ -272,4 +277,4 @@ assert.notEqual(invalidDateCheck.status, 0);
 assert.match(invalidDateCheck.stderr, /Invalid programme date/u);
 
 assert.equal(JSON.stringify(programmes), programmesBefore, 'Programme comparison decisions remain immutable.');
-console.log(`Museum programme passed: 365 heroes, eight featured exhibitions and all exhibition covers across three-day UTC slots. Comparison safeguards, stable layout and immutable inputs passed.`);
+console.log(`Museum programme passed: 250 index heroes, 365 editorial selections, eight featured exhibitions and all exhibition covers across three-day UTC slots. Comparison safeguards, stable layout and immutable inputs passed.`);

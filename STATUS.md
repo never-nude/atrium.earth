@@ -14,6 +14,14 @@ README describes the Astro sculpture museum. Inspect current source and deployme
 
 README.md was inspected for project context (observed blob `512ea6af19a98afa7d6e0b28e9ddf1dc7ce5f345`). Its existing statements are not new runtime verification.
 
+### 2026-12-13 — Independent homepage rotation
+
+Codex on this Mac, branch `codex/index-heroes-250-20261213`, based on #156 at `b5d8531b1`. Production run 49181590715 passed for #156. The live site showed 4,027 works. Newest matched its 174 planned routes in order, and every new work passed its canonical, license and two thumbnail checks.
+
+The homepage opening viewer now has its own ordered selection from a review of 3,165 interactive candidates. Of the 250 choices, 165 come from outside the existing 365-work editorial list. The sequence starts December 13 UTC with Ram Mask (Bolo), Winged Victory of Samothrace and The Nightingale. Each work gets three days, with one full pass in 750 days. Keep the existing review for exhibitions and other placements. See INGEST.md for replacement rules.
+
+Local checks passed for `npm test`, the 11,078-page build, the 990,803,979-byte Pages package, 4,346 model stages, all 250 scheduled records and their previews, and unchanged Newest markup. Chromium and WebKit passed offline desktop and phone checks for the opening poster, title, model binding and work link. External transfers were blocked for those checks. The next step is release coordination through #109 and live model verification after approval. This change has no deployment or CDN sweep of its own.
+
 ### 2026-12-13 — Joint Newest release, 24 figure studies
 
 The owner assigned this Codex session on the Mac to deploy the cleared works with the preceding 150 under issue #109. PR #156 on `codex/figure-turns-20261213` adds 24 records to `1615f567` for 4,027 public works. The prior 4,055 catalog records, including 52 hidden records, are unchanged. No change to the featured pool or exhibitions. Only this release combines two batches in a stable shuffle of 174 works at Newest. The homepage draws from that same order. The next import replaces the selection.
