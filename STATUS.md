@@ -14,6 +14,12 @@ README describes the Astro sculpture museum. Inspect current source and deployme
 
 README.md was inspected for project context (observed blob `512ea6af19a98afa7d6e0b28e9ddf1dc7ce5f345`). Its existing statements are not new runtime verification.
 
+### 2026-12-13 — Rest the Ram Mask on its back rim
+
+Codex on this Mac, branch `codex/ram-seat-20261213`, following the verified homepage rotation in #157. The mask previously balanced on the muzzle. Its new pose has three rear contact points through a 360° turn. The same 45 cm measurement now spans Z. Both thumbnails were rendered again. The JPEG uses its local Pages sibling instead of the previous immutable image.
+
+Local checks passed for the full npm suite, model normalization, the build, package size, model markup, 8,054 artwork images, desktop Chromium and phone WebKit on the homepage and work page. All existing spatial decisions and 732 public reference scales are preserved. The separate legacy physical-dimensions and spatial-eligibility tests fail on both this branch and its base because they require complete catalogue coverage. After the first owner-requested release, verify the live mask before auditing the remaining sculptures under #109.
+
 ### 2026-12-13 — Independent homepage rotation
 
 Codex on this Mac, branch `codex/index-heroes-250-20261213`, based on #156 at `b5d8531b1`. Production run 49181590715 passed for #156. The live site showed 4,027 works. Newest matched its 174 planned routes in order, and every new work passed its canonical, license and two thumbnail checks.
