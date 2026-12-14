@@ -14,6 +14,16 @@ README describes the Astro sculpture museum. Inspect current source and deployme
 
 README.md was inspected for project context (observed blob `512ea6af19a98afa7d6e0b28e9ddf1dc7ce5f345`). Its existing statements are not new runtime verification.
 
+### 2026-12-14 — Review ground contact across the collection
+
+Codex on this Mac, branch `codex/collection-support-20261214`. The first release, #158 at `b0121b27e`, passed production run 49216010823. The Ram Mask and its two thumbnails were verified live before the collection review.
+
+The audit measured all 4,019 published 3D works and 113 additional preview models. Eight entries have only images. Front, side and contact views informed 969 more adjustments, including 525 under three degrees. All 969 gained surface contact and improved the projected position of the surface centroid relative to that contact. The centroid estimates visual balance only. Preserve hanging poses, incomplete surfaces and mounts wherever a more stable plane would misrepresent the work.
+
+The viewer handles 16 isolated scan artifacts and two separate scale markers on display copies only. Recheck the vertex counts, separation and ground level before carrying a `scanFloor` review to any replacement model. Original assets, all 732 reference scales and all 308 enabled spatial decisions are preserved. All 31 alternate models of the changed works passed the follow-up geometry check.
+
+Local npm tests, normalization, matte tests and the 11,078-page build passed. Verified all 969 changed page transforms, 1,938 image hashes, 4,346 model stages and all 8,054 artwork image paths. The Pages package measured 992,138,343 bytes. Chromium desktop and phone-sized WebKit loaded the Nigerian bird, the mihrab and the slippers with the new poses. Two separate completeness checks fail identically here and on #158. The four-headed sphinx lacks a dimension review status and 2,844 of 4,027 works have explicit spatial decisions. Use #109 to coordinate the second release and verify the published transforms and viewer afterwards.
+
 ### 2026-12-13 — Rest the Ram Mask on its back rim
 
 Codex on this Mac, branch `codex/ram-seat-20261213`, following the verified homepage rotation in #157. The mask previously balanced on the muzzle. Its new pose has three rear contact points through a 360° turn. The same 45 cm measurement now spans Z. Both thumbnails were rendered again. The JPEG uses its local Pages sibling instead of the previous immutable image.

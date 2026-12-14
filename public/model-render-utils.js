@@ -61,6 +61,80 @@ export function parseModelTransform(value, fallback = 'auto') {
   };
 }
 
+// A few reviewed scans contain tiny, isolated patches or reference markers below
+// their actual feet. Use the recorded counts and separation in the posed
+// mesh as guards. A different LOD or a connected surface must stay intact.
+function alignScanFloor(THREE, model, review) {
+  const { vertices, excluded, threshold } = review;
+  if (!(threshold > 0 && threshold < 0.5 && excluded > 0 && Array.isArray(vertices))) return;
+  model.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(model, true);
+  const cut = box.min.y + threshold * (box.max.y - box.min.y);
+  const point = new THREE.Vector3();
+  const patches = [];
+  let seen = 0, below = 0, valid = true, bottom = Infinity;
+  model.traverse(object => {
+    if (!valid || !object.geometry) return;
+    const { index, attributes: { position } } = object.geometry;
+    if (!object.isMesh || object.isSkinnedMesh || object.isInstancedMesh || object.morphTargetInfluences || !position) {
+      valid = false;
+      return;
+    }
+    seen += position.count;
+    const mask = new Uint8Array(position.count);
+    let anchor = -1, count = 0;
+    for (let i = 0; i < position.count; i++) {
+      if (point.fromBufferAttribute(position, i).applyMatrix4(object.matrixWorld).y < cut) {
+        mask[i] = 1;
+        count++;
+      } else {
+        anchor = i;
+        bottom = Math.min(bottom, point.y);
+      }
+    }
+    if (!count) return;
+    below += count;
+    if ((anchor < 0) !== Boolean(review.markers) || below > excluded || (review.markers && object.children.length)) {
+      valid = false;
+      return;
+    }
+    const length = index ? index.count : position.count;
+    for (let i = 0; i < length; i += 3) {
+      const a = mask[index ? index.getX(i) : i];
+      if (a !== mask[index ? index.getX(i + 1) : i + 1] || a !== mask[index ? index.getX(i + 2) : i + 2]) {
+        valid = false;
+        return;
+      }
+    }
+    patches.push({ object, mask, anchor });
+  });
+  if (!valid || !vertices.includes(seen) || below !== excluded || below > seen * 0.005) return;
+
+  // Keep separate reference markers visible at the new ground level.
+  // Only disconnected scan noise collapses in the private display copy.
+  // Retain material groups, UVs, indices and any shared source geometry.
+  for (const { object, mask, anchor } of patches) {
+    if (review.markers) {
+      // Move the node itself. Editing quantized positions can overflow their
+      // local range, even when the shift in world space is very small.
+      const inverse = new THREE.Matrix4().copy(object.parent.matrixWorld).invert();
+      const delta = new THREE.Vector3(0, bottom - box.min.y, 0).applyMatrix4(inverse)
+        .sub(new THREE.Vector3().applyMatrix4(inverse));
+      object.applyMatrix4(new THREE.Matrix4().makeTranslation(delta.x, delta.y, delta.z));
+      continue;
+    }
+    const copy = object.geometry.clone();
+    const position = copy.attributes.position;
+    point.fromBufferAttribute(position, anchor);
+    for (let i = 0; i < mask.length; i++) {
+      if (mask[i]) position.setXYZ(i, point.x, point.y, point.z);
+    }
+    copy.computeBoundingBox();
+    copy.computeBoundingSphere();
+    object.geometry = copy;
+  }
+}
+
 export function applyModelTransform(THREE, model, rawTransform = 'auto') {
   const transform = parseModelTransform(rawTransform);
   let box = new THREE.Box3().setFromObject(model);
@@ -79,6 +153,7 @@ export function applyModelTransform(THREE, model, rawTransform = 'auto') {
   if (rz) model.rotation.z += THREE.MathUtils.degToRad(rz);
   if (transform.yaw) model.rotation.y += THREE.MathUtils.degToRad(transform.yaw);
 
+  if (transform.scanFloor) alignScanFloor(THREE, model, transform.scanFloor);
   box = new THREE.Box3().setFromObject(model);
   size = box.getSize(new THREE.Vector3());
   return { box, size, transform };
