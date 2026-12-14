@@ -86,6 +86,8 @@ type FirstViewBinding = {
   firstView: Preview & { sha256: string; triangles: number; largestTexture: { width: number; height: number } | null };
 };
 
+type ScanFloor = { vertices: number[]; excluded: number; threshold: number; markers?: boolean };
+
 type OrientationEntry = string | {
   upAxis?: string;
   axis?: string;
@@ -95,6 +97,7 @@ type OrientationEntry = string | {
   rotation?: number[];
   viewDirection?: number[];
   cameraDirection?: number[];
+  scanFloor?: ScanFloor;
   status?: string;
   note?: string;
 };
@@ -105,6 +108,7 @@ export type ModelTransform = {
   yaw: number;
   modelRotation: [number, number, number];
   viewDirection?: [number, number, number];
+  scanFloor?: ScanFloor;
   status?: string;
   note?: string;
 };
@@ -385,6 +389,7 @@ function modelTransformFor(entry: OrientationEntry | undefined): ModelTransform 
     yaw: finiteNumber(entry.yaw, fallback.yaw),
     modelRotation: rotationArray(entry.modelRotation || entry.rotation),
     ...(viewDirection ? { viewDirection } : {}),
+    ...(entry.scanFloor ? { scanFloor: entry.scanFloor } : {}),
   };
 }
 
