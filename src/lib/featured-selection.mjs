@@ -1,10 +1,15 @@
+import { interactivePreviewFor } from './first-view-models.mjs';
+
 // Curatorial membership is explicit: new imports never enter a featured pool
 // until this review is updated. Keep selection and rotation shared by all pages.
 export const FEATURED_WORK_COUNT = 365;
+export const HOMEPAGE_HERO_COUNT = 250;
 export const HOMEPAGE_PREVIEW_LIMIT = 15 * 1024 * 1024;
 
 const ROTATION_EPOCH = Date.UTC(2026, 11, 10);
 const ROTATION_INTERVAL = 3 * 86_400_000;
+// The index has its own sequence but shares the existing UTC changeover days.
+const HERO_START_SLOT = featuredRotation(new Date(Date.UTC(2026, 11, 13))).slot;
 
 export function featuredRotation(date) {
   const slot = Math.floor((date.getTime() - ROTATION_EPOCH) / ROTATION_INTERVAL);
@@ -55,10 +60,39 @@ export function featuredForDate(pool, date = new Date()) {
   return shuffled[positiveMod(anchorIndex + utcWeekIndex(date) - anchorWeek, shuffled.length)];
 }
 
-export function homepageHeroForDate(featured, previews, date = new Date()) {
-  const pool = featured.filter(work => hasFeaturedPreview(work, previews));
-  if (!pool.length) throw new Error('No reviewed featured model has a registered preview size.');
-  return rotateFeaturedWork(pool, date, 'atrium-homepage-featured/1');
+export function homepageHeroSlugs({ review, featuredReview, catalog, renders, previews, firstViews }) {
+  if (review.schema !== 'atrium-homepage-heroes/1' || review.works?.length !== HOMEPAGE_HERO_COUNT) {
+    throw new Error(`Homepage review must contain exactly ${HOMEPAGE_HERO_COUNT} works.`);
+  }
+  const bySlug = new Map(catalog.map(work => [work.slug, work]));
+  const held = new Set(featuredReview.promotionExclusions);
+  for (const entry of featuredReview.works) if (!entry.homepage) held.add(entry.slug);
+  const seen = new Set();
+  const models = new Set();
+  return review.works.map(({ slug, reason }) => {
+    const work = bySlug.get(slug);
+    if (seen.has(slug)) throw new Error(`Duplicate homepage hero: ${slug}`);
+    if (!work || work.hidden || !renders.has(slug)) throw new Error(`Homepage hero needs a public render: ${slug}`);
+    if (held.has(slug) || work.review_hold || work.unfeatured || work.featured === false) {
+      throw new Error(`Homepage hero is excluded from promotion: ${slug}`);
+    }
+    if (!reason?.trim()) throw new Error(`Homepage hero has no curatorial reason: ${slug}`);
+    const model = interactivePreviewFor(slug, previews[slug], firstViews[slug]);
+    if (!model) throw new Error(`Homepage hero needs a size-eligible interactive preview: ${slug}`);
+    if (models.has(model.url)) throw new Error(`Duplicate homepage model: ${slug}`);
+    seen.add(slug);
+    models.add(model.url);
+    return slug;
+  });
+}
+
+export function homepageHeroForDate(heroes, previews, date = new Date()) {
+  if (!heroes?.length) throw new Error('A reviewed homepage hero sequence is required.');
+  // Do not filter or reshuffle this sequence. A missing asset must not shift future dates.
+  const index = positiveMod(featuredRotation(date).slot - HERO_START_SLOT, heroes.length);
+  const hero = heroes[index];
+  if (!hasFeaturedPreview(hero, previews)) throw new Error('The scheduled homepage hero needs a registered preview size.');
+  return hero;
 }
 
 function utcWeekIndex(date) {

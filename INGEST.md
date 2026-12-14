@@ -269,20 +269,22 @@ repairing metadata, rerendering thumbnails, or replacing a model derivative.
 
 ## Standing featured collection
 
-Editorial features are limited to the 250 works in `src/data/featured-works.json`.
-Acquisition does not add a work to this list automatically. After reviewing a new
-batch, replace a weaker entry only when the new work earns its place through
-artistic strength, model presentation, material fidelity and reliable identity.
-Preserve breadth across regions, periods and makers, and record the specific
-curatorial reason. Keep exactly 250 unique public works with delivered models
-and rendered thumbnails.
+The homepage opening viewer rotates through the 250 entries in
+`src/data/homepage-heroes.json` in file order. The first three-day UTC slot
+starts on December 13, 2026. A complete cycle lasts 750 days. To change one
+future slot, replace its entry in place and record a visual reason. Review
+silhouette, surface, motion, attribution and breadth across the public catalog.
+Each entry needs a distinct delivered model, a rendered thumbnail and an
+interactive preview of at most 10,000,000 bytes. The existing 3,000,000-byte
+auto-start limit and full work-page models remain unchanged.
 
-Homepage approval is a separate decision about the opening view. The live hero
-also retains its 15 MiB preview budget. Wing heroes, exhibition covers and lead
-comparisons, museum and AR highlights, homepage pairings and random discovery
-must stay within the reviewed collection; full catalog, exhibition body and
-newest-import listings remain independent. Run `npm run test:featured` after
-changing the selection or any editorial selector.
+The 365 works in `src/data/featured-works.json` still govern wing highlights,
+exhibitions, homepage pairings and other editorial placements. The opening
+viewer may draw from outside this list. Honor promotion exclusions, explicit
+homepage refusals and catalog holds in both reviews. Imports enter neither
+list automatically. Keep the full catalog, exhibition contents and Newest
+independent. Run `npm run test:featured` and `npm run test:programme` after
+changing either review or an editorial selector.
 
 
 ### Reviewed native-model upload exception

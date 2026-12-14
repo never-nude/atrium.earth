@@ -14,7 +14,8 @@ import rawSpatialDisplayDefaults from '../data/spatial-display-defaults.json';
 import rawDisplayRecommendations from '../data/display-recommendations.json';
 import rawIdentityCorrections from '../data/identity-corrections.json';
 import featuredReview from '../data/featured-works.json';
-import { buildFeaturedSelection, featuredForDate, homepageHeroForDate } from './featured-selection.mjs';
+import heroReview from '../data/homepage-heroes.json';
+import { buildFeaturedSelection, featuredForDate, homepageHeroForDate, homepageHeroSlugs } from './featured-selection.mjs';
 import { physicalDimensionsFor } from './physical-dimensions.mjs';
 import { spatialEligibilityFor } from './spatial-eligibility.mjs';
 import { spatialAccessFor } from './spatial-access.mjs';
@@ -828,6 +829,10 @@ export function featuredWorkForDate(date = new Date()): Work {
 }
 
 export const featuredWorks: Work[] = buildFeaturedSelection(featuredReview, works, renderSet);
+export const homepageHeroes: Work[] = homepageHeroSlugs({
+  review: heroReview, featuredReview, catalog: rawWorks, renders: renderSet,
+  previews: previewMap, firstViews: firstViewBindings,
+}).map((slug: string) => worksBySlug.get(slug)!);
 const featuredSlugs = new Set(featuredWorks.map((work) => work.slug));
 const homepageSlugs = new Set(featuredReview.works.filter((entry) => entry.homepage).map((entry) => entry.slug));
 export const homepageFeaturedWorks = featuredWorks.filter((work) => homepageSlugs.has(work.slug));
@@ -841,7 +846,7 @@ export function featuredWorkIn(candidates: Work[]): Work | undefined {
 }
 
 export function homepageHeroWorkForDate(date = new Date()): Work {
-  return homepageHeroForDate(featuredWorks, inlinePreviewMap, date);
+  return homepageHeroForDate(homepageHeroes, inlinePreviewMap, date);
 }
 
 export function collectionHighlights(): Work[] {

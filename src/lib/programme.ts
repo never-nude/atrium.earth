@@ -1,6 +1,6 @@
 import programmes from '../data/museum-programmes.json';
 import spatialManifest from '../../public/spatial-museum/collection-manifest.json';
-import { featuredWorks, inlinePreviewMap as previews, homepageFeaturedWorks, type Work } from './catalog';
+import { homepageHeroes, inlinePreviewMap as previews, homepageFeaturedWorks, type Work } from './catalog';
 import { exhibitions, pairings, type V3Exhibition, type V3Pairing } from './v3';
 import { buildMuseumProgramme } from './museum-programme.mjs';
 import { programmeDate } from './museum-date.mjs';
@@ -29,7 +29,7 @@ export const currentProgramme = buildMuseumProgramme({
   programmes,
   exhibitions,
   homepageWorks: homepageFeaturedWorks,
-  reviewedWorks: featuredWorks,
+  heroWorks: homepageHeroes,
   previews,
   pairings,
   rooms: spatialManifest.rooms,
