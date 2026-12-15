@@ -14,6 +14,14 @@ README describes the Astro sculpture museum. Inspect current source and deployme
 
 README.md was inspected for project context (observed blob `512ea6af19a98afa7d6e0b28e9ddf1dc7ce5f345`). Its existing statements are not new runtime verification.
 
+### 2026-12-14 — 100 museum works across ten wings
+
+Codex on this Mac, branch `codex/world100-20261214`, release coordination via #109 on `767093fdc` (#159). The `world100` intake adds 100 public works for 4,127 in total. All 4,079 previous records stay intact, including the 52 hidden ones. Newest returns to the single latest batch. Three works join The Other Kingdom. The hero pool stays unchanged.
+
+Private archive readbacks authenticated the 100 source files (348,411,272 bytes), recovery map, source ledger and review ZIP. All serving models match source hashes. Reviewed eight directions per work. Of 800 comparison frames, 799 were identical and the Pataikos amulet overhead view differed by at most two levels per channel. One already represented cross was held.
+
+Local tests and the 11,303-page build passed. Checked Newest membership and order, the 100 canonical pages, licensing, both thumbnail formats, collection window, published artwork images, browser markup and six 3D viewers each at 1365 and 390 pixels. The package measured 999,170,420 bytes. Further intake needs more Pages headroom. Next verify the staged models, production checks and public routes before removing eligible private staging files. Follow #109 for release evidence.
+
 ### 2026-12-14 — Review ground contact across the collection
 
 Codex on this Mac, branch `codex/collection-support-20261214`. The first release, #158 at `b0121b27e`, passed production run 49216010823. The Ram Mask and its two thumbnails were verified live before the collection review.
