@@ -14,6 +14,16 @@ README describes the Astro sculpture museum. Inspect current source and deployme
 
 README.md was inspected for project context (observed blob `512ea6af19a98afa7d6e0b28e9ddf1dc7ce5f345`). Its existing statements are not new runtime verification.
 
+### 2026-12-15 — 200 works across twelve collections
+
+Codex on this Mac, branch `codex/open200-20261215`, coordinating in #109. Intake `open200` is based on `7952a0878` (#161). All 4,179 prior records remain unchanged. The build contains 4,327 public works. Newest contains the 200 additions alone. Three works join The Other Kingdom. The existing homepage and exhibition rotation pools are unchanged.
+
+Reviewed eight pairs of views per work. All 200 serving GLBs match the provider originals (701,439,772 bytes). 1,595 of 1,600 comparison frames matched exactly. The remaining five were from Perfume Bottle with a Chain, with mean absolute differences below 0.001 per channel and a maximum of seven levels. The manifest records the underlying licences for 52 CC0, 122 CC BY and 26 CC BY-SA models. Private archive readback verified eight source packs, the recovery map, the frozen ledger and two review image archives.
+
+Local tests, 11,757-page build, 32,529-asset Workers validation, all new work pages, images, licences, collection pagination, browser markup and globe tests passed. Checked Newest and six 3D viewers at 1365 and 390 pixels. Next verify the hosting release before this merge, upload and verify the models, publish the checked build, and complete the receipt-based cleanup. See #109 for release status.
+
+The owner has authorized future releases of 50 works every six hours. Aim for two thirds showing people or a documented human theme and stop at 10,000 public works. Use one release at a time and the same provenance, private archive and live verification rules. The local Codex schedule depends on the coordinator Mac.
+
 ### 2026-12-15 — Cloudflare hosting
 
 Codex on this Mac, branch `codex/cloudflare-hosting-20261215`, coordinating in #109 on `5eec2da4f`. The catalogue remains at 4,127 public works. Workers Static Assets staging served 31,273 assets. Checked 6,895 legacy HTML routes locally. All 20 staging checks passed, including the full catalogue count and revision, Newest membership, JPEG, WebP, two GLBs, decoder and 404. Verified all 8,254 artwork image paths. Source remains in GitHub. Model CDN, DNS and private backups stay in place.
