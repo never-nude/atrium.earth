@@ -1,0 +1,10 @@
+{
+  "name": "atrium-earth-www",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "main": "www.mjs",
+  "routes": [
+    { "pattern": "www.atrium.earth/*", "zone_name": "atrium.earth" }
+  ]
+}

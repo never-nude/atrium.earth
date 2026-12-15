@@ -68,8 +68,8 @@ jobs:
       - name: Report homepage performance
         if: ${{ !cancelled() }}
         run: npm run test:performance
-      - name: Verify hosting budget
-        run: node scripts/verify-pages-budget.mjs
+      - name: Verify Cloudflare package
+        run: node scripts/prepare-cloudflare.mjs
       - name: Verify bounded collection delivery
         run: node scripts/check-collection-window.mjs --dist
       - name: Verify published artwork images

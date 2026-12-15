@@ -14,6 +14,12 @@ README describes the Astro sculpture museum. Inspect current source and deployme
 
 README.md was inspected for project context (observed blob `512ea6af19a98afa7d6e0b28e9ddf1dc7ce5f345`). Its existing statements are not new runtime verification.
 
+### 2026-12-15 — Cloudflare hosting
+
+Codex on this Mac, branch `codex/cloudflare-hosting-20261215`, coordinating in #109 on `5eec2da4f`. The catalogue remains at 4,127 public works. Workers Static Assets staging served 31,273 assets. Checked 6,895 legacy HTML routes locally. All 20 staging checks passed, including the full catalogue count and revision, Newest membership, JPEG, WebP, two GLBs, decoder and 404. Verified all 8,254 artwork image paths. Source remains in GitHub. Model CDN, DNS and private backups stay in place.
+
+Next confirm the main checks, publish via the configured Cloudflare workflow or signed-in local Wrangler, then verify the public host and www redirect. The README covers scheduled publishing, credentials and rollback. The next acquisition is a separate release.
+
 ### 2026-12-14 — 100 museum works across ten wings
 
 Codex on this Mac, branch `codex/world100-20261214`, release coordination via #109 on `767093fdc` (#159). The `world100` intake adds 100 public works for 4,127 in total. All 4,079 previous records stay intact, including the 52 hidden ones. Newest returns to the single latest batch. Three works join The Other Kingdom. The hero pool stays unchanged.
