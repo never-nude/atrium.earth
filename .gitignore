@@ -17,6 +17,10 @@ test-results/
 *.local
 .venv
 
+# Local Cloudflare tooling
+.wrangler/
+.dev.vars*
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

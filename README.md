@@ -8,6 +8,15 @@ poster previews, rendered WebP thumbnails, and optimized GLB previews are preser
 the old mixed public route taxonomy is replaced by canonical `/works/...` routes
 plus legacy redirects.
 
+## Production hosting
+
+The site uses Cloudflare Workers Static Assets, with the existing model CDN on R2. GitHub keeps source history and runs the release checks. Use the release coordinator in #109. Do not publish the old Pages workflow.
+
+- Build with Node 22, `npm ci`, `npm test` and `npm run build:cloudflare`. The last step validates the static asset limits and every local legacy redirect. It replaces hosting controls only in generated output.
+- On a push to main or the scheduled daily refresh, `.github/workflows/deploy.yml` checks the build, browsers and CDN. With the repository secret `CLOUDFLARE_API_TOKEN` and existing `R2_ACCOUNT_ID`, it deploys that same build and tests the public responses. Scope the token to Workers scripts for the hosting account and Workers routes for this zone, with zone read access. Keep tokens out of source and logs.
+- Without the token, a green main run means verified only. Scheduled runs report a missing publishing credential. From a clean copy of that exact tested revision, build as above and use signed-in Wrangler 4.173.1. Confirm main has not advanced. Run `wrangler deploy`, `wrangler deploy -c cloudflare/www.jsonc`, then `npm run check:cloudflare`. Check the public collection with `node scripts/check-collection-window.mjs https://atrium.earth/`.
+- The apex serves static files. The www Worker redirects to the apex, preserving paths and query strings. Neither route matches subdomains such as the model CDN. Keep the existing proxied DNS records. For rollback restore the last verified Worker version. Removing the two Worker routes exposes the previous origin and may return an older catalogue. Keep model objects and Drive recovery copies intact.
+
 ## Development
 
 ```sh
