@@ -1,0 +1,16 @@
+---
+import LookingTogether from '../../components/home/LookingTogether.astro';
+import V3Layout from '../../layouts/v3/V3Layout.astro';
+import { comparisons, type WeeklyPair } from '../../lib/programme';
+import '../../styles/v3/artwork.css';
+
+export function getStaticPaths() {
+  return comparisons.map(pair => ({ params: { slug: pair.slug }, props: { pair } }));
+}
+type Props = { pair: WeeklyPair };
+const { pair } = Astro.props;
+---
+<V3Layout title={`${pair.title} · Side by side`} description={pair.line} image={pair.a.thumbnailImage}>
+  <LookingTogether pair={pair} standalone />
+  <script>import '../../scripts/artwork-controls.js';</script>
+</V3Layout>

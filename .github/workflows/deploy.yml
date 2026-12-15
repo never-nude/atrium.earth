@@ -5,8 +5,8 @@ on:
     branches:
       - main
   schedule:
-    # Refresh date-based artwork and the three-day museum programme at 09:17 UTC.
-    # The daily rebuild keeps each programme selection for its full three-day slot.
+    # Refresh two-day heroes and Sunday pairings after midnight in New York.
+    # Exhibition changes keep their separate three-day UTC schedule.
     - cron: '17 9 * * *'
   workflow_dispatch:
 
@@ -20,7 +20,7 @@ concurrency:
 jobs:
   build:
     runs-on: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ATRIUM_RELEASE_RUNNER || 'ubuntu-latest' }}
-    timeout-minutes: 60
+    timeout-minutes: 90
     container:
       # Match the Playwright version in package-lock.json.
       image: mcr.microsoft.com/playwright:v1.61.1-resolute@sha256:6b3d024edb132382b0064c4ca56abec52d5df95b93c63dd61a81d3a37abdef7f
@@ -117,6 +117,24 @@ jobs:
         if: steps.publish.outputs.enabled == 'true'
         run: npm install --prefix "$RUNNER_TEMP/atrium-cli" --no-fund --no-audit wrangler@4.173.1
 
+      - name: Confirm the tested commit is still on main
+        if: steps.publish.outputs.enabled == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          const { GITHUB_API_URL, GITHUB_REPOSITORY, GITHUB_SHA, GH_TOKEN } = process.env;
+          const response = await fetch(`${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/git/ref/heads/main`, {
+            headers: { Authorization: `Bearer ${GH_TOKEN}`, Accept: 'application/vnd.github+json' },
+            redirect: 'error', signal: AbortSignal.timeout(30_000),
+          });
+          assert.equal(response.status, 200, 'Unable to verify the current main branch');
+          const head = await response.json();
+          assert.equal(head.object.type, 'commit');
+          assert.equal(head.object.sha, GITHUB_SHA, 'A newer release is now on main');
+          NODE
+
       - name: Publish the tested package on Cloudflare
         if: steps.publish.outputs.enabled == 'true'
         env:
@@ -124,7 +142,6 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           WRANGLER_SEND_METRICS: 'false'
         run: |
-          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
           cli="$RUNNER_TEMP/atrium-cli/node_modules/.bin/wrangler"
           "$cli" deploy --message "$GITHUB_SHA"
           "$cli" deploy -c cloudflare/www.jsonc --message "$GITHUB_SHA"

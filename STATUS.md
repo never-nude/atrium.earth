@@ -14,6 +14,24 @@ README describes the Astro sculpture museum. Inspect current source and deployme
 
 README.md was inspected for project context (observed blob `512ea6af19a98afa7d6e0b28e9ddf1dc7ce5f345`). Its existing statements are not new runtime verification.
 
+### 2026-12-15 — Two-day index heroes and Sunday comparisons
+
+Codex on this Mac, branch `codex/side-by-side-20261215` based on #162 at `e33e1e07`. The index opens with Winged Victory and rotates every two New York calendar days through 500 reviewed models. The 250 additions include 17 works from #162. General features and exhibitions retain their existing selections and timing.
+
+Balancing on Air opens the 52-pair queue on December 15. The first Sunday change is December 20. The archive at `/side-by-side/` includes Seated Figures and permanent interactive pair pages. The daily Cloudflare build checks live hero, comparison, archive and previous pair against its package. The production job allows 90 minutes for the growing collection and checks the exact main SHA directly with the read-only GitHub API. The earlier runner passed the build and browser checks but could not resolve its Git remote in the publication step.
+
+Local tests covered all 1,000 days, New York date boundaries, excluded comparisons, unique works and 10 MB inline previews. The build passed with 32,534 files, 4,327 public works, 200 on Newest, 4,655 model stages and 8,654 artwork images. Archive and pair pages passed at 390 and 1,280 px. Six new models opened at both phone and desktop sizes. Coordinate through #109. Hosting #161 went live from the signed-in Mac after verifying main. All 21 delivery checks and all 4,127 cards passed. The new API check accepted the current SHA and rejected an old one. Transfer 49664978125 delivered 200 GLBs. The complete readbacks matched all 701,439,772 bytes with CORS. Four model relays passed without local copies. The temporary transfer draft was removed. Next verify the #162 production release, archive and pages before the signed storage cleanup.
+
+### 2026-12-15 — 200 works across twelve collections
+
+Codex on this Mac, branch `codex/open200-20261215`, coordinating in #109. Intake `open200` is based on `7952a0878` (#161). All 4,179 prior records remain unchanged. The build contains 4,327 public works. Newest contains the 200 additions alone. Three works join The Other Kingdom. The existing homepage and exhibition rotation pools are unchanged.
+
+Reviewed eight pairs of views per work. All 200 serving GLBs match the provider originals (701,439,772 bytes). 1,595 of 1,600 comparison frames matched exactly. The remaining five were from Perfume Bottle with a Chain, with mean absolute differences below 0.001 per channel and a maximum of seven levels. The manifest records the underlying licences for 52 CC0, 122 CC BY and 26 CC BY-SA models. Private archive readback verified eight source packs, the recovery map, the frozen ledger and two review image archives.
+
+Local tests, 11,757-page build, 32,529-asset Workers validation, all new work pages, images, licences, collection pagination, browser markup and globe tests passed. Checked Newest and six 3D viewers at 1365 and 390 pixels. Next verify the hosting release before this merge, upload and verify the models, publish the checked build, and complete the receipt-based cleanup. See #109 for release status.
+
+The owner has authorized future releases of 50 works every six hours. Aim for two thirds showing people or a documented human theme and stop at 10,000 public works. Use one release at a time and the same provenance, private archive and live verification rules. The local Codex schedule depends on the coordinator Mac.
+
 ### 2026-12-15 — Cloudflare hosting
 
 Codex on this Mac, branch `codex/cloudflare-hosting-20261215`, coordinating in #109 on `5eec2da4f`. The catalogue remains at 4,127 public works. Workers Static Assets staging served 31,273 assets. Checked 6,895 legacy HTML routes locally. All 20 staging checks passed, including the full catalogue count and revision, Newest membership, JPEG, WebP, two GLBs, decoder and 404. Verified all 8,254 artwork image paths. Source remains in GitHub. Model CDN, DNS and private backups stay in place.

@@ -1,7 +1,7 @@
 import { exhibitionLeadForDate, isPreviewBudgetEligible, rotateContextWork } from './museum-programme.mjs';
 
 /** One set of artwork identities across every editorial slot on the homepage. */
-export function selectHomepageWorks({ programme, reviewed, previews, date, roomWorks, spatialWorks, wings, newestWorks }) {
+export function selectHomepageWorks({ programme, weeklyPair, reviewed, previews, date, roomWorks, spatialWorks, wings, newestWorks }) {
   const reviewedSlugs = new Set(reviewed.map(work => work.slug));
   const used = new Set([programme.hero.slug]);
   function reserve(work) {
@@ -9,14 +9,13 @@ export function selectHomepageWorks({ programme, reviewed, previews, date, roomW
     used.add(work.slug);
     return work;
   }
+  // A change of exhibition must never split or displace this week's pair.
+  const pair = weeklyPair ?? programme.pairings.find(({ a, b }) => !used.has(a.slug) && !used.has(b.slug));
+  if (pair) {
+    if (!reserve(pair.a) || !reserve(pair.b)) throw new Error('The weekly comparison collides with the index hero.');
+  }
   const lead = reserve(exhibitionLeadForDate(programme.focus, reviewedSlugs, previews, date, used));
   if (!lead) throw new Error(`Homepage exhibition ${programme.focus.slug} needs a distinct reviewed lead.`);
-
-  const pair = programme.pairings.find(({ a, b }) => !used.has(a.slug) && !used.has(b.slug));
-  if (pair) {
-    reserve(pair.a);
-    reserve(pair.b);
-  }
 
   // Pick the latest arrivals before reserving works for optional sections.
   const newest = [];

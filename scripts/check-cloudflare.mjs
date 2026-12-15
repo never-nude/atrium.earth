@@ -34,6 +34,24 @@ assert.deepEqual(links(newest), expected);
 for (const route of ['/', '/collection/', '/exhibitions/', '/ar-vr/', '/spatial-museum/', '/works/rodin/the-thinker/', expected[0], expected.at(-1)]) {
   const body = await (await get(route)).text();
   assert(body.includes('<title>') && body.includes('atrium.earth'), route);
+  if (route === '/') {
+    const built = (await read('index.html')).toString();
+    for (const attribute of ['data-programme-hero', 'data-comparison-works']) {
+      const marker = built.match(new RegExp(attribute + '="[^"]+"'))?.[0];
+      assert(marker && body.includes(marker), 'Live homepage does not match ' + attribute);
+    }
+    const archive = await (await get('/side-by-side/')).text();
+    const paths = html => [...html.matchAll(/href="(\/side-by-side\/[a-z0-9-]+\/)"/g)].map(m => m[1]);
+    const entries = paths((await read('side-by-side/index.html')).toString());
+    assert(entries.includes('/side-by-side/seated-figures/'));
+    assert.deepEqual(paths(archive), entries);
+    for (const href of new Set([entries[0], '/side-by-side/seated-figures/'])) {
+      const pair = await (await get(href)).text();
+      const expected = (await read(href.slice(1) + 'index.html')).toString().match(/data-comparison-works="[^"]+"/)?.[0];
+      assert(expected && pair.includes(expected), href);
+      if (href === entries[0]) assert(body.includes(expected), 'The current archive pair must match the homepage.');
+    }
+  }
 }
 for (const [route, target] of [['/rodin/the-thinker/', '/works/rodin/the-thinker/'], ['/rodin/','/collection/?maker=auguste-rodin']]) {
   assert((await (await get(route)).text()).includes('0; url=' + target),route);
