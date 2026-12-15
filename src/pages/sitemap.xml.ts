@@ -1,3 +1,4 @@
+import { comparisons } from '../lib/programme';
 import { works } from '../lib/catalog';
 import { absoluteUrl } from '../lib/urls';
 import { wings } from '../data/wings';
@@ -6,6 +7,8 @@ const staticRoutes = [
   '/',
   '/collection/',
   '/newest/',
+  '/side-by-side/',
+  ...comparisons.map(pair => `/side-by-side/${pair.slug}/`),
   '/wings/',
   ...wings.map((wing) => `/wings/${wing.id}/`),
   '/timeline/',

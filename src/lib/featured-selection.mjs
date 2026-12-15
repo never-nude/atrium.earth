@@ -3,13 +3,14 @@ import { interactivePreviewFor } from './first-view-models.mjs';
 // Curatorial membership is explicit: new imports never enter a featured pool
 // until this review is updated. Keep selection and rotation shared by all pages.
 export const FEATURED_WORK_COUNT = 365;
-export const HOMEPAGE_HERO_COUNT = 250;
+export const HOMEPAGE_HERO_COUNT = 500;
 export const HOMEPAGE_PREVIEW_LIMIT = 15 * 1024 * 1024;
 
 const ROTATION_EPOCH = Date.UTC(2026, 11, 10);
 const ROTATION_INTERVAL = 3 * 86_400_000;
-// The index has its own sequence but shares the existing UTC changeover days.
-const HERO_START_SLOT = featuredRotation(new Date(Date.UTC(2026, 11, 13))).slot;
+// Index dates are New York calendar days encoded as UTC midnights.
+const HERO_EPOCH = Date.UTC(2026, 11, 15);
+const HERO_INTERVAL = 2 * 86_400_000;
 
 export function featuredRotation(date) {
   const slot = Math.floor((date.getTime() - ROTATION_EPOCH) / ROTATION_INTERVAL);
@@ -89,7 +90,7 @@ export function homepageHeroSlugs({ review, featuredReview, catalog, renders, pr
 export function homepageHeroForDate(heroes, previews, date = new Date()) {
   if (!heroes?.length) throw new Error('A reviewed homepage hero sequence is required.');
   // Do not filter or reshuffle this sequence. A missing asset must not shift future dates.
-  const index = positiveMod(featuredRotation(date).slot - HERO_START_SLOT, heroes.length);
+  const index = positiveMod(Math.floor((date.getTime() - HERO_EPOCH) / HERO_INTERVAL), heroes.length);
   const hero = heroes[index];
   if (!hasFeaturedPreview(hero, previews)) throw new Error('The scheduled homepage hero needs a registered preview size.');
   return hero;

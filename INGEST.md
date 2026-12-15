@@ -269,14 +269,23 @@ repairing metadata, rerendering thumbnails, or replacing a model derivative.
 
 ## Standing featured collection
 
-The homepage opening viewer rotates through the 250 entries in
-`src/data/homepage-heroes.json` in file order. The first three-day UTC slot
-starts on December 13, 2026. A complete cycle lasts 750 days. To change one
+The homepage opening viewer rotates through the 500 entries in
+`src/data/homepage-heroes.json` in file order. Each work appears for two
+New York calendar days starting December 15, 2026. A cycle lasts 1,000 days. To change one
 future slot, replace its entry in place and record a visual reason. Review
 silhouette, surface, motion, attribution and breadth across the public catalog.
 Each entry needs a distinct delivered model, a rendered thumbnail and an
 interactive preview of at most 10,000,000 bytes. The existing 3,000,000-byte
 auto-start limit and full work-page models remain unchanged.
+
+The homepage comparison changes on Sundays in New York, independently of
+the three-day UTC exhibition rotation. Each daily production build publishes
+the current selection and its archive at `/side-by-side/`. Keep previous
+entries and their permanent slugs in `src/data/side-by-side.json`. Append
+new entries to the end of the queue. The scheduler reserves every hero for
+the coming week and defers clashing pairs. Review future changes against
+published pairings so no past comparison moves. Use `ATRIUM_PROGRAMME_DATE`
+with a calendar date to test both clocks.
 
 The 365 works in `src/data/featured-works.json` still govern wing highlights,
 exhibitions, homepage pairings and other editorial placements. The opening

@@ -6,13 +6,14 @@ import { v3WorkRoute } from '../../lib/v3';
 import { withBase } from '../../lib/urls';
 import { shortWorkTitle } from '../../lib/work-titles';
 
-type Props = { pair?: V3Pairing };
-const { pair } = Astro.props;
+type Props = { pair?: V3Pairing; standalone?: boolean };
+const { pair, standalone = false } = Astro.props;
+const Heading = standalone ? 'h1' : 'h2';
 const works = pair ? [pair.a, pair.b] : [];
 ---
 
-{pair && <section data-compare id="look-closely" class="looking-together" aria-labelledby="pairs-title" data-home-section="comparisons" data-comparison-works={works.map(work => work.slug).join('|')}>
-  <header class="looking-together__heading"><p class="v3-kicker">Side by side</p><h2 id="pairs-title">{pair.title}</h2><p class="looking-together__reading">{pair.line}</p></header>
+{pair && <section data-compare id="look-closely" class="looking-together" aria-labelledby="pairs-title" data-home-section={standalone ? undefined : "comparisons"} data-comparison-works={works.map(work => work.slug).join('|')}>
+  <header class="looking-together__heading"><p class="v3-kicker">Side by side</p><Heading id="pairs-title">{pair.title}</Heading><p class="looking-together__reading">{pair.line}</p></header>
   <CompareTools />
   <div class="looking-together__works">
     {works.map(work => <figure>
@@ -22,14 +23,17 @@ const works = pair ? [pair.a, pair.b] : [];
       <figcaption><h3>{shortWorkTitle(work.title)}</h3><p>{[work.maker || work.culture, work.displayDate].filter(Boolean).join(' · ')}</p><a href={withBase(v3WorkRoute(work))}>View work <span aria-hidden="true">↗</span></a></figcaption>
     </figure>)}
   </div>
-  <p class="looking-together__note">Works shown at different scales.</p>
+  <footer class="looking-together__footer">
+    <p class="looking-together__note">Works shown at different scales.</p>
+    <a href={withBase('/side-by-side/')}>{standalone ? 'All pairings' : 'Past pairings'} <span aria-hidden="true">→</span></a>
+  </footer>
 </section>}
 
 <style>
   .looking-together { max-width: var(--v3-max); margin: auto; padding: 54px var(--v3-pad) 56px; border-top: 1px solid var(--v3-line); scroll-margin-top: 66px; }
   .looking-together__heading { max-width: 78ch; margin-bottom: 27px; }
   .looking-together__heading .v3-kicker { margin: 0 0 16px; }
-  .looking-together h2 { margin: 0 0 17px; font-size: clamp(29px, 3.2vw, 44px); font-weight: 500; line-height: 1.13; letter-spacing: -.035em; }
+  .looking-together :is(h1, h2) { margin: 0 0 17px; font-size: clamp(29px, 3.2vw, 44px); font-weight: 500; line-height: 1.13; letter-spacing: -.035em; }
   .looking-together__reading { max-width: 70ch; margin: 0; color: var(--v3-muted); font-size: 15px; line-height: 1.75; }
   .looking-together__works { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px; }
   .looking-together figure { min-width: 0; margin: 0; }
@@ -52,7 +56,9 @@ const works = pair ? [pair.a, pair.b] : [];
   .looking-together h3 { margin: 0 0 7px; font-size: 19px; font-weight: 500; line-height: 1.35; letter-spacing: -.02em; }
   .looking-together figcaption p { margin: 0 0 8px; color: var(--v3-muted); font-size: 13px; line-height: 1.6; }
   .looking-together figcaption a { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; color: var(--v3-signal); font-size: 13px; text-underline-offset: 4px; }
-  .looking-together__note { max-width: 85ch; margin: 23px 0 0; color: var(--v3-faint); font-size: 13px; line-height: 1.75; }
+  .looking-together__footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; margin-top: 23px; }
+  .looking-together__footer a { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; color: var(--v3-signal); font-size: 14px; text-underline-offset: 4px; }
+  .looking-together__note { margin: 0; color: var(--v3-faint); font-size: 13px; line-height: 1.75; }
   @media (max-width: 650px) {
     .looking-together { padding-top: 38px; padding-bottom: 40px; }
     .looking-together__works { gap: 12px; }

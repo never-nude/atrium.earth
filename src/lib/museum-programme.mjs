@@ -102,7 +102,7 @@ function comparisonKey(slugs) {
  * taxonomy inference or input mutation occurs here. The homepage section order
  * stays fixed; selected members and ordering inside sections can change.
  */
-export function buildMuseumProgramme({ date, programmes, exhibitions, homepageWorks, heroWorks, previews, pairings = [], rooms = [] }) {
+export function buildMuseumProgramme({ date, indexDate, programmes, exhibitions, homepageWorks, heroWorks, previews, pairings = [], rooms = [] }) {
   const calendar = programmeCalendar(date);
   const availableExhibitions = uniqueBy(exhibitions ?? [], exhibition => exhibition.slug)
     .filter(exhibition => Array.isArray(exhibition.works) && exhibition.works.length > 0);
@@ -118,7 +118,7 @@ export function buildMuseumProgramme({ date, programmes, exhibitions, homepageWo
   const focusConfig = focuses[positiveMod(slot, focuses.length)];
   const focus = bySlug.get(focusConfig.exhibitionId);
   const focusSlugs = new Set(focus.works.map(work => work.slug));
-  const hero = homepageHeroForDate(heroWorks, previews, day);
+  const hero = homepageHeroForDate(heroWorks, previews, indexDate ?? day);
   const focusIntro = focusConfig.focusIntro || focus.invitation || '';
   const layout = PROGRAMME_LAYOUTS[0];
   const homepageSlugs = new Set((homepageWorks ?? [])
