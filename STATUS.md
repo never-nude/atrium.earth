@@ -14,6 +14,12 @@ README describes the Astro sculpture museum. Inspect current source and deployme
 
 README.md was inspected for project context (observed blob `512ea6af19a98afa7d6e0b28e9ddf1dc7ce5f345`). Its existing statements are not new runtime verification.
 
+### 2026-12-15 — Publisher preflight and coordinator fallback
+
+Codex on this Mac, branch `codex/worker-publish-check-20261215` from `bed59141`. Release #162 including #163 is live via the signed-in Mac. All production gates passed on run 49665974367 through main verification. Cloudflare rejected the GitHub credential before upload. Both Workers were published locally. Confirmed 24 delivery checks, 4,327 unique cards, 200 new pages with 400 thumbnails and interactive linked views on both pair pages. Validation-only run 49672722380 uses the identical release tree for the signed offload workflow.
+
+This branch adds a manual read-only publisher check. Run 49673068640 rejected the configured credential format before making an API request. The build and publication job was skipped as intended. The check accepts a single token or standard quoted or Bearer forms and never runs pasted commands. Keep this branch out of production while the credential needs replacement. Verify the new repository secret privately before the next unattended deployment. Continue using the signed-in coordinator route and receipt workflow when needed.
+
 ### 2026-12-15 — Two-day index heroes and Sunday comparisons
 
 Codex on this Mac, branch `codex/side-by-side-20261215` based on #162 at `e33e1e07`. The index opens with Winged Victory and rotates every two New York calendar days through 500 reviewed models. The 250 additions include 17 works from #162. General features and exhibitions retain their existing selections and timing.
