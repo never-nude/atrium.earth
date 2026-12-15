@@ -8,7 +8,7 @@ import LookingTogether from '../components/home/LookingTogether.astro';
 import WorldSignature from '../components/WorldSignature.astro';
 import V3Layout from '../layouts/v3/V3Layout.astro';
 import { collectionCount, v3WorkRoute } from '../lib/v3';
-import { currentProgramme, programmeDate } from '../lib/programme';
+import { comparisons, currentProgramme, programmeDate } from '../lib/programme';
 import { selectHomepageWorks } from '../lib/homepage-selection.mjs';
 import spatialManifest from '../../public/spatial-museum/collection-manifest.json';
 import { inlinePreviewMap as previews, featuredWorks, workBySlug, type Work } from '../lib/catalog';
@@ -20,7 +20,7 @@ import { wingSummaries } from '../lib/wings';
 const { hero: featuredWork } = currentProgramme;
 const room = currentProgramme.room ?? spatialManifest.rooms[0];
 const selection = selectHomepageWorks({
-  programme: currentProgramme, reviewed: featuredWorks, previews, date: programmeDate,
+  programme: currentProgramme, weeklyPair: comparisons[0], reviewed: featuredWorks, previews, date: programmeDate,
   roomWorks: (room?.slugs ?? []).map(workBySlug).filter((work): work is Work => Boolean(work)),
   spatialWorks: arVrFeatured, wings: wingSummaries, newestWorks,
 });

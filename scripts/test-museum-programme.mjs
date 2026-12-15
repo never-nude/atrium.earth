@@ -1,3 +1,6 @@
+import { indexCalendarDay } from '../src/lib/museum-date.mjs';
+import { pairArchive } from '../src/lib/side-by-side.mjs';
+import { interactivePreviewFor } from '../src/lib/first-view-models.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -121,7 +124,9 @@ for (let slot = 0; slot < FEATURED_WORK_COUNT; slot++) {
   assert.equal(programme.heroPrompt, focus.has(programme.hero.slug) ? programme.focusIntro : GENERAL_HERO_PROMPT);
   for (const offset of [1, 2]) {
     const nextDay = buildMuseumProgramme({ ...inputs, date: new Date(date.getTime() + offset * DAY) });
-    assert.equal(nextDay.hero, programme.hero);
+    const index = Math.floor((slot * 3 + offset - 5) / 2);
+    assert.equal(nextDay.hero, heroWorks.at(index % HOMEPAGE_HERO_COUNT));
+    heroSlugs.add(nextDay.hero.slug);
     assert.equal(nextDay.focus, programme.focus);
     assert.equal(nextDay.rotationKey, programme.rotationKey);
     assert.deepEqual(nextDay.pairings, programme.pairings);
@@ -146,7 +151,8 @@ for (let slot = 0; slot < FEATURED_WORK_COUNT; slot++) {
 }
 assert.equal(heroSlugs.size, HOMEPAGE_HERO_COUNT);
 assert.deepEqual(heroSlugs, heroPool);
-assert.equal(after.hero, heroWorks[0]);
+assert.equal(after.hero, heroWorks.at(-1));
+assert.equal(forDate('2026-12-15').hero, heroWorks[0]);
 assert.throws(() => buildMuseumProgramme({ ...inputs, date: day('2026-12-13'), heroWorks: undefined }), /hero sequence/);
 assert.equal(forDate('2026-12-09T23:59:59.999Z').focus.slug, programmes.focuses.at(-1).exhibitionId);
 assert.equal(forDate('2026-12-10').focus.slug, 'the-work-of-the-surface');
@@ -240,6 +246,58 @@ for (let offset = 0; offset < FEATURED_WORK_COUNT * 3; offset += 3) {
   assert.equal(selection.newest.length, 4);
 }
 
+// Exercise the same derivative bindings that the interactive viewer receives.
+const firstViews = read('../src/data/first-view-models.json');
+const interactive = homepageWorks.map(work => {
+  const model = interactivePreviewFor(work.slug, previews[work.slug], firstViews[work.slug]);
+  return { ...work, interactiveModelGlb: model?.url, interactiveModelBytes: model?.bytes };
+});
+const calendar = read('../src/data/side-by-side.json');
+const archiveInputs = { calendar, reviewed: interactive, previews, heroes: heroWorks, exclusions: programmes.comparisonExclusions };
+const archiveOn = date => pairArchive({ ...archiveInputs, date });
+const releaseDay = parseProgrammeDate('2026-12-15');
+const opened = archiveOn(releaseDay);
+assert.deepEqual(opened.map(pair => pair.slug), ['balancing-on-air', 'seated-figures']);
+assert.deepEqual([opened[1].a.slug, opened[1].b.slug], ['rodin/the-thinker', 'sub-saharan-africa/seated-figure-middle-niger']);
+assert.deepEqual(archiveOn(indexCalendarDay(new Date('2026-12-20T04:59:59Z'))), opened);
+const sunday = archiveOn(indexCalendarDay(new Date('2026-12-20T05:00:00Z')));
+assert.deepEqual(sunday.slice(1), opened);
+assert.equal(sunday[0].slug, 'a-face-in-motion');
+assert.equal(indexCalendarDay(new Date('2027-07-04T03:59Z')).getUTCDay(), 6);
+assert.equal(indexCalendarDay(new Date('2027-07-04T04:00Z')).getUTCDay(), 0);
+const firstPair = calendar.weeks[0];
+assert.throws(() => pairArchive({ ...archiveInputs, date: releaseDay, exclusions: [[firstPair.b, firstPair.a]] }), /excluded/);
+assert.throws(() => pairArchive({ ...archiveInputs, date: releaseDay, reviewed: interactive.filter(w => w.slug !== firstPair.a) }), /Invalid/);
+assert.throws(() => pairArchive({ ...archiveInputs, date: releaseDay, calendar: { ...calendar, weeks: [firstPair, firstPair] } }), /duplicate/);
+const archiveIds = new Set();
+let yesterday;
+for (let i = 0; i < 2 * HOMEPAGE_HERO_COUNT; i++) {
+  const date = new Date(+releaseDay + i * DAY);
+  const history = archiveOn(date);
+  const pair = history[0];
+  if (yesterday) {
+    assert.equal(pair.slug !== yesterday.slug, date.getUTCDay() === 0);
+    if (pair.slug !== yesterday.slug) {
+      assert.equal(new Set([pair.a.slug, pair.b.slug, yesterday.a.slug, yesterday.b.slug]).size, 4);
+      assert.equal(history[1].slug, yesterday.slug);
+    }
+  }
+  archiveIds.add(pair.slug);
+  assert.equal(history.length, archiveIds.size + 1);
+  assert.equal(history.at(-1).slug, 'seated-figures');
+  for (const delta of [0, 1]) {
+    // Evening in New York can be the following UTC programme day.
+    const utc = new Date(+date + delta * DAY);
+    const programme = buildMuseumProgramme({ ...inputs, date: utc, indexDate: date });
+    assert.equal(programme.hero, heroWorks[Math.floor(i / 2)]);
+    const selection = selectHomepageWorks({ ...selectionArgs, programme, date: utc, weeklyPair: pair });
+    assert.equal(selection.pair, pair);
+    assert.equal(new Set([programme.hero.slug, pair.a.slug, pair.b.slug, selection.lead.slug]).size, 4);
+  }
+  yesterday = pair;
+}
+assert.equal(archiveIds.size, calendar.weeks.length);
+
 const heldLead = { slug: 'unreviewed', hasPreview: true };
 assert.equal(exhibitionLeadForDate({ slug: 'empty', works: [heldLead] }, reviewedSlugs, { unreviewed: { bytes: 8 } }, collisionDate), null);
 
@@ -277,4 +335,4 @@ assert.notEqual(invalidDateCheck.status, 0);
 assert.match(invalidDateCheck.stderr, /Invalid programme date/u);
 
 assert.equal(JSON.stringify(programmes), programmesBefore, 'Programme comparison decisions remain immutable.');
-console.log(`Museum programme passed: 250 index heroes, 365 editorial selections, eight featured exhibitions and all exhibition covers across three-day UTC slots. Comparison safeguards, stable layout and immutable inputs passed.`);
+console.log(`Museum programme passed: 500 two-day index heroes, 365 editorial selections, eight featured exhibitions and all exhibition covers across three-day UTC slots. Comparison safeguards, stable layout and immutable inputs passed.`);

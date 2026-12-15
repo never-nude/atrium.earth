@@ -1,0 +1,51 @@
+---
+import V3Layout from '../../layouts/v3/V3Layout.astro';
+import { comparisons } from '../../lib/programme';
+import { withBase } from '../../lib/urls';
+import { shortWorkTitle } from '../../lib/work-titles';
+
+const dates = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' });
+const intro = 'Turn two works together in 3D. A new pairing every Sunday.';
+---
+<V3Layout title="Side by side" description={intro} image={comparisons[0].a.thumbnailImage}>
+  <div class="archive">
+    <header>
+      <p class="v3-kicker">Pairing archive</p>
+      <h1 class="v3-display">Side by side</h1>
+      <p>{intro}</p>
+    </header>
+    <ol>
+      {comparisons.map(({ slug, title, start, a, b }, i) => (
+        <li>
+          <a href={withBase(`/side-by-side/${slug}/`)}>
+            <div class="plates">
+              {[a, b].map(work => (
+                <img src={withBase(work.thumbnailImage)} alt="" loading={i === 0 ? 'eager' : 'lazy'} width="400" height="500" />
+              ))}
+            </div>
+            <p class="v3-kicker">
+              {i === 0 && 'This week · '}
+              {start ? <time datetime={start}>{dates.format(new Date(start))}</time> : 'Previously on view'}
+            </p>
+            <h2>{title} <span aria-hidden="true">→</span></h2>
+            <p>{shortWorkTitle(a.title)} &amp; {shortWorkTitle(b.title)}</p>
+          </a>
+        </li>
+      ))}
+    </ol>
+  </div>
+</V3Layout>
+<style>
+  .archive { max-width: var(--v3-max); margin: auto; padding: clamp(44px, 6vw, 90px) var(--v3-pad); }
+  h1 { margin: 14px 0; font-size: clamp(46px, 6vw, 84px); }
+  p { margin: 0; line-height: 1.55; }
+  p:not(.v3-kicker) { color: var(--v3-muted); }
+  ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px 32px; margin: 42px 0; padding: 0; list-style: none; }
+  a { display: block; color: inherit; text-decoration: none; }
+  .plates { display: grid; grid-template-columns: 1fr 1fr; padding: 5% 2%; border-block: 1px solid var(--v3-line); margin-bottom: 18px; }
+  img { width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: contain; }
+  h2 { display: flex; justify-content: space-between; gap: 16px; margin: 10px 0; font-weight: 500; letter-spacing: -.03em; font-size: clamp(23px, 2.5vw, 34px); line-height: 1.15; }
+  span, a:is(:hover, :focus-visible) h2 { color: var(--v3-signal); }
+  li p:last-child { font-size: 14px; }
+  @media (max-width: 760px) { ol { grid-template-columns: 1fr; gap: 36px; } }
+</style>

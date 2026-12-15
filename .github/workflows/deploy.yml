@@ -5,8 +5,8 @@ on:
     branches:
       - main
   schedule:
-    # Refresh date-based artwork and the three-day museum programme at 09:17 UTC.
-    # The daily rebuild keeps each programme selection for its full three-day slot.
+    # Refresh two-day heroes and Sunday pairings after midnight in New York.
+    # Exhibition changes keep their separate three-day UTC schedule.
     - cron: '17 9 * * *'
   workflow_dispatch:
 
@@ -20,7 +20,7 @@ concurrency:
 jobs:
   build:
     runs-on: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ATRIUM_RELEASE_RUNNER || 'ubuntu-latest' }}
-    timeout-minutes: 60
+    timeout-minutes: 90
     container:
       # Match the Playwright version in package-lock.json.
       image: mcr.microsoft.com/playwright:v1.61.1-resolute@sha256:6b3d024edb132382b0064c4ca56abec52d5df95b93c63dd61a81d3a37abdef7f
@@ -124,7 +124,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           WRANGLER_SEND_METRICS: 'false'
         run: |
-          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          test "$(git -c safe.directory="$GITHUB_WORKSPACE" ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
           cli="$RUNNER_TEMP/atrium-cli/node_modules/.bin/wrangler"
           "$cli" deploy --message "$GITHUB_SHA"
           "$cli" deploy -c cloudflare/www.jsonc --message "$GITHUB_SHA"

@@ -34,7 +34,7 @@ const heroInputs = {
 };
 const bySlug = new Map(visible.map(work => [work.slug, work]));
 const lineup = homepageHeroSlugs(heroInputs).map(slug => bySlug.get(slug));
-assert.equal(lineup.length, 250);
+assert.equal(lineup.length, 500);
 assert.equal(new Set(lineup.map(work => previews[work.slug].url)).size, HOMEPAGE_HERO_COUNT);
 assert.ok(lineup.some(work => !allowed.has(work.slug)), 'The index can draw on the wider collection.');
 for (const [i, work] of lineup.entries()) {
@@ -45,7 +45,7 @@ for (const [i, work] of lineup.entries()) {
 const first = lineup[0].slug;
 const heroSequence = changes => homepageHeroSlugs({ ...heroInputs, ...changes });
 const changeFirst = changes => ({ ...heroReview, works: [{ ...heroReview.works[0], ...changes }, ...heroReview.works.slice(1)] });
-assert.throws(() => heroSequence({ review: { ...heroReview, works: heroReview.works.slice(1) } }), /exactly 250/);
+assert.throws(() => heroSequence({ review: { ...heroReview, works: heroReview.works.slice(1) } }), /exactly 500/);
 assert.throws(() => heroSequence({ review: changeFirst({ slug: lineup[1].slug }) }), /Duplicate homepage hero/);
 assert.throws(() => heroSequence({ review: changeFirst({ reason: '' }) }), /curatorial reason/);
 assert.throws(() => heroSequence({ renders: new Set() }), /public render/);
@@ -66,12 +66,12 @@ assert.throws(() => limit(10_000_001), /interactive preview/);
 // scheduled rotation, an old spotlight window nor a fallback can escape review.
 const heroes = new Set();
 const weekly = new Set();
-for (let slot = -FEATURED_WORK_COUNT; slot < FEATURED_WORK_COUNT; slot++) {
-  const heroDate = new Date(Date.UTC(2026, 11, 10) + slot * 3 * 86_400_000);
+for (let slot = -HOMEPAGE_HERO_COUNT; slot < HOMEPAGE_HERO_COUNT; slot++) {
+  const heroDate = new Date(Date.UTC(2026, 11, 15) + slot * 2 * 86_400_000);
   const hero = homepageHeroForDate(lineup, previews, heroDate);
-  assert.equal(hero, lineup[((slot - 1) % HOMEPAGE_HERO_COUNT + HOMEPAGE_HERO_COUNT) % HOMEPAGE_HERO_COUNT]);
-  assert.equal(homepageHeroForDate(lineup, previews, new Date(+heroDate + 3 * 86_400_000 - 1)), hero);
-  assert.equal(homepageHeroForDate(lineup, previews, new Date(+heroDate + 750 * 86_400_000)), hero);
+  assert.equal(hero, lineup[(slot % HOMEPAGE_HERO_COUNT + HOMEPAGE_HERO_COUNT) % HOMEPAGE_HERO_COUNT]);
+  assert.equal(homepageHeroForDate(lineup, previews, new Date(+heroDate + 2 * 86_400_000 - 1)), hero);
+  assert.equal(homepageHeroForDate(lineup, previews, new Date(+heroDate + 1000 * 86_400_000)), hero);
   assert.ok(previews[hero.slug].bytes > 0, hero.slug);
   assert.equal(homepageHeroForDate(lineup, previews, heroDate).slug, hero.slug);
   heroes.add(hero.slug);
@@ -107,4 +107,4 @@ const noModel = visible.map(work => work.slug === selected[0].slug ? { ...work, 
 assert.throws(() => buildFeaturedSelection(review, noModel, renders), /public model/);
 assert.throws(() => homepageHeroForDate(lineup, {}), /preview size/);
 assert.throws(() => featuredForDate([]), /reviewed featured/);
-console.log(`Featured collection: ${selected.length} reviewed works; ${heroes.size} rotating index heroes; full weekly and three-day rotations, future imports, public/model/render gates and failure paths passed.`);
+console.log(`Featured collection: ${selected.length} reviewed works; ${heroes.size} rotating index heroes; full weekly and two-day rotations, future imports, public/model/render gates and failure paths passed.`);

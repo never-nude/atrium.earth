@@ -3,7 +3,15 @@ import spatialManifest from '../../public/spatial-museum/collection-manifest.jso
 import { homepageHeroes, inlinePreviewMap as previews, homepageFeaturedWorks, type Work } from './catalog';
 import { exhibitions, pairings, type V3Exhibition, type V3Pairing } from './v3';
 import { buildMuseumProgramme } from './museum-programme.mjs';
-import { programmeDate } from './museum-date.mjs';
+import { programmeDate, indexDate } from './museum-date.mjs';
+import pairCalendar from '../data/side-by-side.json';
+import { pairArchive } from './side-by-side.mjs';
+
+export type WeeklyPair = V3Pairing & { slug: string; start: string | null };
+export const comparisons: WeeklyPair[] = pairArchive({
+  date: indexDate, calendar: pairCalendar, reviewed: homepageFeaturedWorks, heroes: homepageHeroes,
+  previews, exclusions: programmes.comparisonExclusions,
+});
 
 export type ProgrammeLayout = 'exhibition-first';
 export type ProgrammeSection = 'wings' | 'galleries' | 'ar-vr' | 'comparisons' | 'exhibitions';
@@ -25,7 +33,7 @@ export type MuseumProgramme = {
 };
 
 export const currentProgramme = buildMuseumProgramme({
-  date: programmeDate,
+  date: programmeDate, indexDate,
   programmes,
   exhibitions,
   homepageWorks: homepageFeaturedWorks,
