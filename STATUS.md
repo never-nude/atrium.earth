@@ -14,6 +14,14 @@ README describes the Astro sculpture museum. Inspect current source and deployme
 
 README.md was inspected for project context (observed blob `512ea6af19a98afa7d6e0b28e9ddf1dc7ce5f345`). Its existing statements are not new runtime verification.
 
+### 2026-12-16 — Third intake of 50 museum works
+
+The Mac release coordinator is preparing `codex/intake20261216c` from `203698a7` under #109. PR #166 is live with 4,427 public works. This intake preserves all 4,479 existing records and adds 50 for a proposed visible total of 4,477. Newest contains the 50 additions alone. The selection includes 26 depictions of people, eight objects with documented human stories and 16 other works. Jane Austen’s portable desk, a Shang oracle bone and the figurehead of the Agnes are among the additions. The existing calendar, heroes and archived pairings are unchanged.
+
+Independent review and local QA passed. All 400 paired views matched, and nine source packs covering 776,404,348 original bytes passed recovery checks with the restore map and ledger. Local checks covered the tests, 12,152-page build, Cloudflare package, all 4,477 distinct cards, the 50 new pages and licences and 100 thumbnails, the world browser suite and six viewers each at 390 and 1,365 pixels.
+
+Next steps are PR review, immutable model verification and coordinated publication. Require successful full checks on the merged revision before any signed-in Mac fallback. Confirm delivery, recovery and the publication receipt before scoped cleanup.
+
 ### 2026-12-16 — Second intake of 50 museum works
 
 The release coordinator is preparing `codex/intake20261216b` from `577b70ea` under #109. PR #165 is live with 4,377 visible works. This intake preserves all 4,429 existing records and adds 50 works for a proposed public total of 4,427. Newest contains the 50 additions alone. The 27 depictions of people and six works with documented human stories include an Athenian amphora, two offering bearers in a single scan and a shell bracelet collected on Cook’s third voyage. The other 17 include a Han tomb dog. The homepage and exhibition schedules are unchanged.
