@@ -14,6 +14,14 @@ README describes the Astro sculpture museum. Inspect current source and deployme
 
 README.md was inspected for project context (observed blob `512ea6af19a98afa7d6e0b28e9ddf1dc7ce5f345`). Its existing statements are not new runtime verification.
 
+### 2026-12-16 — Second intake of 50 museum works
+
+The release coordinator is preparing `codex/intake20261216b` from `577b70ea` under #109. PR #165 is live with 4,377 visible works. This intake preserves all 4,429 existing records and adds 50 works for a proposed public total of 4,427. Newest contains the 50 additions alone. The 27 depictions of people and six works with documented human stories include an Athenian amphora, two offering bearers in a single scan and a shell bracelet collected on Cook’s third voyage. The other 17 include a Han tomb dog. The homepage and exhibition schedules are unchanged.
+
+Independent local review passed. All 400 paired views matched. Ten private archive packs, the recovery map and the ledger passed readback for 851,819,976 original bytes. Local tests, the 12,022-page build, Cloudflare packaging, the 4,427-card collection, all 50 pages, licences and 100 thumbnails, the world browser suite and six viewers each at 390 and 1,365 pixels passed.
+
+Next steps are PR review, immutable model verification, coordinated publication and live checks. Check the actual Cloudflare publish result and use the documented signed-in fallback if needed. Keep the signed recovery and publication evidence before scoped cleanup.
+
 ### 2026-12-16 — 50 museum works in 13 wings
 
 Codex on the Mac is coordinating `codex/intake20261216a` against `bed59141` under #109. This batch includes 24 depictions of people, nine documented human themes and 17 other works. It preserves the 4,379 earlier records and adds 50 visible works for a proposed total of 4,377. Newest contains this intake alone. The homepage and exhibition calendars are unchanged.
