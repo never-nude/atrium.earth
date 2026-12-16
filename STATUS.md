@@ -14,6 +14,16 @@ README describes the Astro sculpture museum. Inspect current source and deployme
 
 README.md was inspected for project context (observed blob `512ea6af19a98afa7d6e0b28e9ddf1dc7ce5f345`). Its existing statements are not new runtime verification.
 
+### 2026-12-16 — Fourth intake of 50 museum works
+
+The Mac release coordinator is preparing `codex/intake20261216d` from `6dc130a5` under #109. PR #167 is live with 4,477 public works. The new batch preserves all 4,529 existing records and adds 50 for a proposed total of 4,527 public works. Newest contains only these 50. There are 22 depictions of people, 11 objects with documented human stories and 17 other works, including a stone moai from Rapa Nui and a bell from the Mary Rose.
+
+The geographic rules now recognize the island in “Rapa Nui, Chile” and the Lemko cultural designation. Five works move out of Unfiled, including three existing Rapa Nui works. Four new works lack evidence for a single continent and remain accessible through Unfiled. The hero pool, exhibitions, comparison archive and rotation schedules are unchanged.
+
+Independent review and local QA passed. All 400 paired views matched. Twelve private source packs cover 1,088,520,064 original bytes, with signed receipts for every pack, the restore map and ledger. Local tests passed for the 12,281-page build, Cloudflare package, 4,527 public cards, 50 new pages with credits and 100 thumbnails, the world browser suite and six viewers each at 390 and 1,365 pixels.
+
+Next steps are PR review, immutable model verification and coordinated publication. Require full validation of the merged tree before a signed-in Mac release. Confirm delivery, recovery and signed publication evidence before scoped cleanup.
+
 ### 2026-12-16 — Third intake of 50 museum works
 
 The Mac release coordinator is preparing `codex/intake20261216c` from `203698a7` under #109. PR #166 is live with 4,427 public works. This intake preserves all 4,479 existing records and adds 50 for a proposed visible total of 4,477. Newest contains the 50 additions alone. The selection includes 26 depictions of people, eight objects with documented human stories and 16 other works. Jane Austen’s portable desk, a Shang oracle bone and the figurehead of the Agnes are among the additions. The existing calendar, heroes and archived pairings are unchanged.

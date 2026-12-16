@@ -46,7 +46,7 @@ for (const place of worldPlaces.places) {
 // Bounded geographic cultural scopes, read only from the culture field. Never
 // apply this vocabulary to artists, titles, notes, museums or raw search text.
 const culturalScopes: Record<WingId, string[]> = {
-  europe: ['European', 'French', 'Italian', 'German', 'Polish', 'Danish', 'Swedish', 'Norwegian', 'Finnish', 'British', 'English', 'Scottish', 'Irish', 'Welsh', 'Spanish', 'Portuguese', 'Dutch', 'Flemish', 'Belgian', 'Austrian', 'Swiss', 'Czech', 'Romanian', 'Bulgarian', 'Hungarian', 'Etruscan', 'Attic', 'Cycladic', 'Andalusi', 'Gumelnita'],
+  europe: ['European', 'French', 'Italian', 'German', 'Polish', 'Lemko', 'Danish', 'Swedish', 'Norwegian', 'Finnish', 'British', 'English', 'Scottish', 'Irish', 'Welsh', 'Spanish', 'Portuguese', 'Dutch', 'Flemish', 'Belgian', 'Austrian', 'Swiss', 'Czech', 'Romanian', 'Bulgarian', 'Hungarian', 'Etruscan', 'Attic', 'Cycladic', 'Andalusi', 'Gumelnita'],
   asia: ['Asian', 'Chinese', 'Japanese', 'Korean', 'Indian', 'Tibetan', 'Nepalese', 'Nepali', 'Cambodian', 'Khmer', 'Thai', 'Vietnamese', 'Indonesian', 'Javanese', 'Balinese', 'Iranian', 'Persian', 'Sogdian', 'Mesopotamian', 'Assyrian', 'Babylonian', 'Sumerian', 'Anatolian', 'Palmyrene', 'Joseon', 'Goryeo'],
   africa: ['African', 'Egyptian', 'Nigerian', 'Yoruba', 'Edo (Kingdom of Benin)', 'Edo, Kingdom of Benin', 'Baule', 'Fang', 'Senufo', 'Dogon', 'Kongo', 'Kuba', 'Guro', 'Bamileke', 'Bamum', 'Bamana', 'Bambara', 'Luba', 'Lulua', 'Songye', 'Makonde', 'Chokwe', 'Dan peoples', 'Baga', 'Mende', 'Akan', 'Asante', 'Ashanti', 'Igbo', 'Tuareg', 'Bwa', 'Kota', 'Lobi', 'Djenne'],
   americas: ['American', 'Mesoamerican', 'Moche', 'Inca', 'Maya', 'Mayan', 'Aztec', 'Zapotec', 'Nazca', 'Nasca', 'Mapuche', 'Diaguita', 'Taino', 'Mexican', 'Peruvian', 'Colombian', 'Ecuadorian', 'Bolivian', 'Brazilian', 'Canadian', 'Inuit', 'Haida', 'Tlingit', 'Olmec', 'Veracruz', 'Chimu', 'Chancay', 'Paracas'],
@@ -95,7 +95,11 @@ export function assignWing(work: WingAssignmentInput): WingId | 'unfiled' {
 
   const holdingPlaces = [data.museum, work.museum, data.current_location, work.current_location, data.displayed_at, work.displayed_at].map(normalized).filter(Boolean);
   const geography = [data.origin_country, work.origin_country, data.place, data.geography, work.place, work.geography, data.original_location, work.original_location];
-  const geographicResults = geography.filter((value) => !holdingPlaces.includes(normalized(value)))
+  // Rapa Nui belongs to Chile politically and to Oceania geographically.
+  // Ignore only the redundant country when the island itself is documented.
+  const origins = geography.filter((value) => !holdingPlaces.includes(normalized(value)));
+  const fromRapaNui = origins.some((value) => /\b(?:rapa nui|easter island)\b/u.test(normalized(value)));
+  const geographicResults = origins.filter((value) => !(fromRapaNui && normalized(value) === 'chile'))
     .map((value) => continentFor(value)).filter((value) => value !== undefined);
   if (geographicResults.length) {
     const continents = new Set(geographicResults);
