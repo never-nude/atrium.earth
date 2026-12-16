@@ -14,6 +14,14 @@ README describes the Astro sculpture museum. Inspect current source and deployme
 
 README.md was inspected for project context (observed blob `512ea6af19a98afa7d6e0b28e9ddf1dc7ce5f345`). Its existing statements are not new runtime verification.
 
+### 2026-12-16 — 50 museum works in 13 wings
+
+Codex on the Mac is coordinating `codex/intake20261216a` against `bed59141` under #109. This batch includes 24 depictions of people, nine documented human themes and 17 other works. It preserves the 4,379 earlier records and adds 50 visible works for a proposed total of 4,377. Newest contains this intake alone. The homepage and exhibition calendars are unchanged.
+
+All 400 paired views matched. The original models total 567,396,980 bytes. Private archive and recovery readbacks passed. Local tests, the 11,890-page build, package checks, both thumbnails and licences for all 50 pages, the 4,377-card collection, the world browser suite and six viewer checks at each of 390 and 1,365 pixels passed.
+
+Next steps are to verify immutable model transfer, review the PR and publish the tested revision under #109. Check the actual publisher outcome before treating a green run as a deployment. Use the documented signed-in fallback if needed. Verify live pages and signed recovery before scoped cleanup.
+
 ### 2026-12-15 — Two-day index heroes and Sunday comparisons
 
 Codex on this Mac, branch `codex/side-by-side-20261215` based on #162 at `e33e1e07`. The index opens with Winged Victory and rotates every two New York calendar days through 500 reviewed models. The 250 additions include 17 works from #162. General features and exhibitions retain their existing selections and timing.
