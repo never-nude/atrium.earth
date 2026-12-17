@@ -14,6 +14,16 @@ README describes the Astro sculpture museum. Inspect current source and deployme
 
 README.md was inspected for project context (observed blob `512ea6af19a98afa7d6e0b28e9ddf1dc7ce5f345`). Its existing statements are not new runtime verification.
 
+### 2026-12-17 — Second intake of 50 works
+
+The Mac release coordinator prepared `codex/intake20261217b` from `ec30190f` under #109. PR #169 is live with 4,577 public works. The proposed 4,627 preserve every previous record, including 52 that remain hidden. Newest shows the new 50 alone. The rotating hero pool, comparison archive and exhibition schedule are unchanged.
+
+The batch includes 27 depictions of people, seven specific human stories and 16 other subjects. Highlights include a four-pointed Wari hat, three Cycladic figures in marble, a Japanese stone warrior and a suitcase from the Kluger house. Four source-backed map assignments identify India, Italy, Gandhara and the Levant. Three works remain in Unfiled because the evidence does not support a single geographic wing.
+
+Independent review and local checks passed. All 50 models preserve the source bytes. Of 400 comparisons, 392 matched pixel for pixel. Eight views of the Cycladic group show a change in framing because the viewer hides a separate display block. The carved base remains visible. Seven verified source packs, recovery map and ledger cover 624,890,884 bytes. Local checks covered the 12,528-page build, Cloudflare package, 4,627 distinct public cards, all 50 pages and 100 thumbnails, world browser tests and six viewers each at 390 and 1,365 pixels.
+
+The coordinator will check model delivery, publish and verify both hosts, then complete bounded offload. See #109 for the outcome. The last automatic publisher failed at Cloudflare authentication. The signed-in publication path remains available after validation.
+
 ### 2026-12-17 — First intake of 50 works
 
 The release coordinator prepared `codex/intake20261217a` from `9a8dd4c7` under #109. PR #168 is live with 4,527 public works. This batch preserves all 4,579 previous records and brings the proposed visible count to 4,577. Newest contains exactly the new 50. The hero pool, exhibition schedule and weekly pairings remain unchanged.
