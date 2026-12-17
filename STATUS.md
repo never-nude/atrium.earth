@@ -14,6 +14,16 @@ README describes the Astro sculpture museum. Inspect current source and deployme
 
 README.md was inspected for project context (observed blob `512ea6af19a98afa7d6e0b28e9ddf1dc7ce5f345`). Its existing statements are not new runtime verification.
 
+### 2026-12-17 — First intake of 50 works
+
+The release coordinator prepared `codex/intake20261217a` from `9a8dd4c7` under #109. PR #168 is live with 4,527 public works. This batch preserves all 4,579 previous records and brings the proposed visible count to 4,577. Newest contains exactly the new 50. The hero pool, exhibition schedule and weekly pairings remain unchanged.
+
+The selection includes 26 depictions of people, seven documented human stories and 17 other works. Examples include a Haniwa head with mizura hairstyle, the Rongo Stone at Cornwall Park and an Ethiopian medical manuscript. Two Bonn works were excluded after conflicting license records surfaced. The published models carry 43 CC BY, four CC BY-SA and three CC0 credits.
+
+Independent review and local checks passed. All 400 paired views matched. Eight private source packs cover 706,103,672 original bytes, with verified receipts for all eight, the restore map and the ledger. Local QA covered the 12,404-page build, Workers package, 4,577 distinct public cards, 50 licensed pages, both thumbnails per work, the world browser suite and six viewers each at 390 and 1,365 pixels.
+
+Production transfer, publication checks and receipt-backed offload remain with the coordinator. See #109 for the release outcome.
+
 ### 2026-12-16 — Fourth intake of 50 museum works
 
 The Mac release coordinator is preparing `codex/intake20261216d` from `6dc130a5` under #109. PR #167 is live with 4,477 public works. The new batch preserves all 4,529 existing records and adds 50 for a proposed total of 4,527 public works. Newest contains only these 50. There are 22 depictions of people, 11 objects with documented human stories and 17 other works, including a stone moai from Rapa Nui and a bell from the Mary Rose.
